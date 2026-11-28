@@ -11,6 +11,7 @@ import { formatShortDate } from '../core/date';
 import { isoFromMillis, nowIso, today } from '../core/clock';
 import { rp } from '../core/money';
 import { saveNewTransaction, type SaveOutcome } from '../core/tx/save';
+import { suggestFromDescription } from '../core/tx/suggest';
 import { validateTx, type TxFormValues } from '../core/tx/validate';
 import type { Db } from '../data/db/types';
 import { getImportApp } from '../data/repo/importApps';
@@ -148,11 +149,14 @@ export async function saveQueueItem(db: Db, id: number, options: SaveOptions = {
   if (item.category_id === null) return { ok: false, message: txFieldErrorMessage({ code: 'category_required', type: item.kind }, rp, formatShortDate).text };
 
   const data = await getTxFormData(db);
+  // saved without opening it ("save all"): the sub-category this merchant was filed under before, when it is of the
+  // same category. The check screen always says which, "none" included.
+  const before = options.subcategoryId === undefined ? suggestFromDescription(item.merchant || item.app_name, item.kind, data) : null;
   const values: TxFormValues = {
     type: item.kind,
     amount: item.amount_idr,
     categoryId: item.category_id,
-    subcategoryId: options.subcategoryId ?? null,
+    subcategoryId: options.subcategoryId !== undefined ? options.subcategoryId : before?.categoryId === item.category_id ? before.subcategoryId : null,
     accountId: item.account_id,
     toAccountId: null,
     date: item.occurred_at.slice(0, 10),

@@ -18,7 +18,7 @@ async function sample(db: Db): Promise<Db> {
   return db;
 }
 
-const DRAFT: ScanDraft = { description: ' Toko Sumber Rejeki ', date: '2026-10-28', dateFromReceipt: true, totals: [48000], amount: 48000, categoryId: 3, accountId: 2 };
+const DRAFT: ScanDraft = { description: ' Toko Sumber Rejeki ', date: '2026-10-28', dateFromReceipt: true, totals: [48000], amount: 48000, categoryId: 3, subcategoryId: null, accountId: 2 };
 
 describe('saving a scan', () => {
   test('one expense row with source scan, rupiah value on the day, and the balance moved in the view', async () => {

@@ -305,6 +305,7 @@ export function draftFormValues(draft: Draft): TxFormValues {
     type: draft.type ?? 'expense',
     amount: draft.amount ?? 0,
     categoryId: draft.categoryId,
+    subcategoryId: draft.subcategoryId,
     accountId: draft.accountId,
     toAccountId: draft.toAccountId,
     date: draft.date,

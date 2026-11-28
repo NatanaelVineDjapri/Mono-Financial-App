@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { HeaderRow } from '@/components/HeaderRow';
 import { Icon } from '@/components/Icon';
 import { useHideAmounts } from '@/components/hide-amounts-store';
+import { categoryWithSub } from '@/core/categoryLabel';
 import { today, nowIso } from '@/core/clock';
 import { addDays, daysBetween, formatShortDate } from '@/core/date';
 import { rp, shown } from '@/core/money';
@@ -69,7 +70,7 @@ function DueCard({
   onSkip: () => void;
 }) {
   const hidden = useHideAmounts(st => st.hidden);
-  const sub = `${due.category_name} · ${due.account_name} · ${recurringDay(due.day_of_month)}`;
+  const sub = `${categoryWithSub(due.category_name, due.subcategory_name)} · ${due.account_name} · ${recurringDay(due.day_of_month)}`;
   const isOverdue = due.due_on < today();
   return (
     <View

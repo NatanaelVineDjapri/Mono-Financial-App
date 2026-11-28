@@ -72,6 +72,7 @@ export interface ConfirmRecurringInput {
   dueOn: string;
   accountId: number;
   categoryId: number;
+  subcategoryId?: number | null;
   amount: number; // the real amount; may differ from the template's estimate (amount_varies)
   date?: string;
   description?: string;
@@ -89,7 +90,7 @@ export async function confirmRecurring(db: Db, input: ConfirmRecurringInput, now
       const account = await accountsRepo.getAccount(txn, input.accountId);
       if (!account || account.type === 'forex') throw new DomainError('recurring_needs_idr_account');
       const saved = await addExpense(txn, {
-        accountId: input.accountId, currency: 'IDR', categoryId: input.categoryId, amount: input.amount,
+        accountId: input.accountId, currency: 'IDR', categoryId: input.categoryId, subcategoryId: input.subcategoryId ?? null, amount: input.amount,
         occurredOn: input.date ?? input.dueOn, description: input.description, source: 'recurring',
       }, now);
       result.transactionId = saved.id;

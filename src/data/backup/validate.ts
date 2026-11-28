@@ -73,7 +73,8 @@ function checkInternalReferences(data: BackupData): BackupTable | null {
     if (g.account_id !== null && !accountIds.has(g.account_id)) return 'goals';
   }
   for (const r of data.recurring) {
-    const c = row<{ account_id: unknown; category_id: unknown }>(r);
+    const c = row<{ account_id: unknown; category_id: unknown; subcategory_id?: unknown }>(r);
+    if (c.subcategory_id != null && !subcategoryIds.has(c.subcategory_id)) return 'recurring';
     if (!accountIds.has(c.account_id)) return 'recurring';
     if (!categoryIds.has(c.category_id)) return 'recurring';
   }

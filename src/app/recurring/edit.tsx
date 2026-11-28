@@ -31,6 +31,7 @@ import { useDb } from '@/data/db/DbProvider';
 import { queryKeys } from '@/data/queryKeys';
 import { listAccountsForForm } from '@/data/repo/accounts';
 import { listCategories } from '@/data/repo/categories';
+import { listSubcategories } from '@/data/repo/subcategories';
 import { getRecurring } from '@/data/repo/recurring';
 import { guessAccountLogo } from '@/features/accounts/logos';
 import { DomainError } from '@/domain/errors';
@@ -67,6 +68,8 @@ import {
   recurringStopTitle,
   recurringDateDecrease,
   recurringDateIncrease,
+  subcategoryLabel,
+  subcategoryNone,
 } from '@/i18n';
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -160,6 +163,7 @@ export default function RecurringEditScreen() {
   const [amount, setAmount] = useState(0);
   const [varies, setVaries] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [subcategoryId, setSubcategoryId] = useState<number | null>(null);
   const [accountId, setAccountId] = useState<number | null>(null);
   const [day, setDay] = useState(1);
   const [firstDue, setFirstDue] = useState(today());
@@ -184,6 +188,7 @@ export default function RecurringEditScreen() {
     setAmount(existing.amount);
     setVaries(!!existing.amount_varies);
     setCategoryId(existing.category_id);
+    setSubcategoryId(existing.subcategory_id);
     setAccountId(existing.account_id);
     setDay(existing.day_of_month);
     setFirstDue(existing.first_due_on);
@@ -191,6 +196,14 @@ export default function RecurringEditScreen() {
     setRemind(!!existing.remind);
     initializedRef.current = true;
   }, [existing]);
+
+  // the active ones of the chosen category, and the template's own even if it was archived since
+  const { data: allSubs = [] } = useQuery({
+    queryKey: [...queryKeys.categories, 'subcategories', 'recurring', categoryId],
+    queryFn: () => listSubcategories(db, { categoryId: categoryId as number, includeArchived: true }),
+    enabled: categoryId != null,
+  });
+  const subcategories = allSubs.filter(s => s.category_id === categoryId && (!s.archived || s.id === existing?.subcategory_id));
 
   const idrAccounts = accounts.filter(a => a.type !== 'forex');
   const selectedAccount = idrAccounts.find(a => a.id === accountId) ?? null;
@@ -214,7 +227,7 @@ export default function RecurringEditScreen() {
     if (accountId == null || categoryId == null) return;
     const input = {
       name: name.trim(), amount, amountVaries: varies, accountId,
-      categoryId, dayOfMonth: day, firstDueOn: firstDue,
+      categoryId, subcategoryId: subcategories.some(s => s.id === subcategoryId) ? subcategoryId : null, dayOfMonth: day, firstDueOn: firstDue,
       endOn: endOn || null, remind,
     };
     setSaveErr('');
@@ -232,7 +245,7 @@ export default function RecurringEditScreen() {
     await qc.invalidateQueries();
     router.back();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, amount, varies, accountId, categoryId, day, firstDue, endOn, remind, isEditing, recurringId]);
+  }, [name, amount, varies, accountId, categoryId, subcategoryId, subcategories, day, firstDue, endOn, remind, isEditing, recurringId]);
 
   const onStop = useCallback(async () => {
     if (!recurringId) return;
@@ -296,11 +309,26 @@ export default function RecurringEditScreen() {
                 key={c.id}
                 label={c.name}
                 selected={categoryId === c.id}
-                onPress={() => setCategoryId(c.id)}
+                onPress={() => {
+                  if (c.id !== categoryId) setSubcategoryId(null);
+                  setCategoryId(c.id);
+                }}
               />
             ))}
           </View>
         </View>
+
+        {subcategories.length > 0 && (
+          <View style={s.section} testID="recurring-subcategories">
+            <Text style={s.sectionLabel}>{subcategoryLabel()}</Text>
+            <View style={s.chips}>
+              <Chip label={subcategoryNone()} selected={subcategoryId == null} onPress={() => setSubcategoryId(null)} />
+              {subcategories.map(sub => (
+                <Chip key={sub.id} label={sub.name} selected={subcategoryId === sub.id} onPress={() => setSubcategoryId(sub.id)} />
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Pay from (IDR accounts only) */}
         <View style={s.section}>

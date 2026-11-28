@@ -16,6 +16,7 @@ import { addDebts } from './v14_debts';
 import { addPortfolio } from './v15_portfolio';
 import { addStockTrades } from './v16_stock_trades';
 import { addSubcategoryBudgets } from './v17_subcategory_budgets';
+import { addRecurringSubcategory } from './v18_recurring_subcategory';
 
 export type Migration = (db: Db) => Promise<void>;
 
@@ -43,6 +44,7 @@ export type Migration = (db: Db) => Promise<void>;
 //   14 -> 15: stock portfolios, positions and fetched prices; net worth may add them (a setting).
 //   15 -> 16: stock trades (buy, sell, dividend, already owned); quantity and average now come from them.
 //   16 -> 17: budgets for sub-categories, inside their category's budget.
+//   17 -> 18: a fixed expense can carry a sub-category.
 export const migrations: Record<number, Migration> = {
   1: addScanSource,
   2: addImportAppSettings,
@@ -60,6 +62,7 @@ export const migrations: Record<number, Migration> = {
   14: addPortfolio,
   15: addStockTrades,
   16: addSubcategoryBudgets,
+  17: addRecurringSubcategory,
 };
 
 // The schema_version a database reaches once every migration above has run (never written by hand).

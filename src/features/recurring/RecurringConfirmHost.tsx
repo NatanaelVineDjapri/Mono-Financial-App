@@ -12,6 +12,7 @@ import { useHideAmounts } from '@/components/hide-amounts-store';
 
 import { nowIso } from '@/core/clock';
 import { addDays, formatShortDate } from '@/core/date';
+import { categoryWithSub } from '@/core/categoryLabel';
 import { rp, shown } from '@/core/money';
 import { useDb } from '@/data/db/DbProvider';
 import { DomainError } from '@/domain/errors';
@@ -73,7 +74,7 @@ function Sheet({ due }: { due: NonNullable<ReturnType<typeof useConfirmSheet['ge
     try {
       await confirmRecurring(
         db,
-        { recurringId: due.recurring_id, dueOn: due.due_on, accountId: due.account_id, categoryId: due.category_id, amount, date: due.due_on, description: due.name },
+        { recurringId: due.recurring_id, dueOn: due.due_on, accountId: due.account_id, categoryId: due.category_id, subcategoryId: due.subcategory_id, amount, date: due.due_on, description: due.name },
         nowIso(),
       );
       await qc.invalidateQueries();
@@ -111,7 +112,7 @@ function Sheet({ due }: { due: NonNullable<ReturnType<typeof useConfirmSheet['ge
           <Text style={s.sub}>{recurringConfirmDue(formatShortDate(due.due_on))}</Text>
 
           <AmountField label={recurringAmount()} value={amount} onChangeValue={setAmount} helperText={recurringUsualAmount()} />
-          <InfoRow label={recurringCategory()} value={due.category_name} />
+          <InfoRow label={recurringCategory()} value={categoryWithSub(due.category_name, due.subcategory_name)} />
           <InfoRow label={recurringPayFrom()} value={acctName} />
           <InfoRow label={recurringDate()} value={formatShortDate(due.due_on)} />
 

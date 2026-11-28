@@ -29,6 +29,7 @@ import type { AiErrorCode } from '@/features/ai_chat/client';
 import { errorMessage } from '@/features/ai_chat/messages';
 import type { TidyContext, TidyResult } from '@/features/ai_chat/receiptTidy';
 import { ErrorLine, parseDigits, type ErrorView } from '@/features/transactions/form/formParts';
+import { SubcategoryRow } from '@/features/transactions/form/formParts';
 import { AccountSheet, CategorySheet, DateSheet } from '@/features/transactions/form/formSheets';
 import { useAddSubmit } from '@/features/transactions/form/useTxForm';
 import {
@@ -99,7 +100,7 @@ export function ReceiptReview({ parsed, imageUri, data, lastAccountId, today, on
   const hidden = useHideAmounts(s => s.hidden);
   const submit = useAddSubmit(data, 'scan');
 
-  const [draft, setDraft] = useState<ScanDraft>(() => toDraft(parsed, { accounts: data.accounts, categories: data.categories, lastAccountId }));
+  const [draft, setDraft] = useState<ScanDraft>(() => toDraft(parsed, { accounts: data.accounts, categories: data.categories, subcategories: data.subcategories, history: data.history, lastAccountId }));
   const [typing, setTyping] = useState(false); // the total is being typed, not picked
   const [sheet, setSheet] = useState<SheetName>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -279,6 +280,8 @@ export function ReceiptReview({ parsed, imageUri, data, lastAccountId, today, on
             </ReviewRow>
             {errorView('category') && <ErrorLine error={errorView('category') as ErrorView} testID="review-category-error" />}
 
+            <SubcategoryRow subcategories={(data.subcategories ?? []).filter(s => s.categoryId === draft.categoryId)} selectedId={draft.subcategoryId} onSelect={subcategoryId => patch({ subcategoryId })} />
+
             <ReviewRow label={receiptAccountLabel()} onPress={() => setSheet('account')} flagged={!!errorView('account')} testID="review-account">
               <Text style={styles.value}>{account?.name ?? ''}</Text>
               {after != null && draft.amount > 0 && <Text style={styles.caption}>{receiptBalanceAfter(shown(rp(after), hidden))}</Text>}
@@ -366,7 +369,7 @@ export function ReceiptReview({ parsed, imageUri, data, lastAccountId, today, on
         onSelect={id => {
           markEdited('category');
           setAiCategory(false);
-          patch({ categoryId: id });
+          patch(id === draft.categoryId ? { categoryId: id } : { categoryId: id, subcategoryId: null });
           setSheet(null);
         }}
         onClose={() => setSheet(null)}

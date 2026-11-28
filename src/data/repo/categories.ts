@@ -166,7 +166,7 @@ export async function getCategoryLinks(db: Db, id: number): Promise<CategoryLink
 export async function moveCategory(db: Db, from: number, to: number, now: string): Promise<void> {
   const both = { $from: from, $to: to };
   await db.runAsync('update transactions set category_id = $to, subcategory_id = null, updated_at = $now where category_id = $from', { ...both, $now: now });
-  await db.runAsync('update recurring set category_id = $to where category_id = $from', both);
+  await db.runAsync('update recurring set category_id = $to, subcategory_id = null where category_id = $from', both);
   await db.runAsync('update import_queue set category_id = $to where category_id = $from', both);
   await db.runAsync('update import_merchant_memory set category_id = $to where category_id = $from', both);
 }

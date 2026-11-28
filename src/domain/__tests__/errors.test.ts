@@ -13,6 +13,7 @@ async function fixture() {
   const db = openTestDb();
   // The v1 baseline (these tests need its guards without the later ones) plus the one column the repo now writes.
   await db.execAsync('ALTER TABLE transactions ADD COLUMN subcategory_id INTEGER');
+  await db.execAsync('ALTER TABLE recurring ADD COLUMN subcategory_id INTEGER');
   const bca = await createAccount(db, { name: 'BCA', type: 'bank', openingBalance: 1000000, openingDate: '2026-01-01' }, NOW);
   const valas = await createAccount(db, { name: 'Valas', type: 'forex', openingBalance: 0, openingDate: '2026-01-01' }, NOW);
   await addPocket(db, valas, 'USD', 10000, '2026-01-01');

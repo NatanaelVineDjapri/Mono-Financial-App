@@ -85,7 +85,7 @@ describe('toDraft and toFormValues', () => {
   });
 
   test('it becomes an expense for the same form rules and the same save function as the manual form', () => {
-    expect(toFormValues(draft)).toEqual({ type: 'expense', amount: 48000, categoryId: SHOPPING, accountId: 2, toAccountId: null, date: '2026-10-28', description: 'Toko Sumber Rejeki', note: '' });
+    expect(toFormValues(draft)).toEqual({ type: 'expense', amount: 48000, categoryId: SHOPPING, subcategoryId: null, accountId: 2, toAccountId: null, date: '2026-10-28', description: 'Toko Sumber Rejeki', note: '' });
   });
 
   test('a receipt with no shop name leaves it empty', () => {

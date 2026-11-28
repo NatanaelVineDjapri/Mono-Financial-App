@@ -3,7 +3,8 @@
 // be saved. Nothing is written here and no balance is computed: "balance after" is read by the
 // screen from the account's balance, like the manual form does.
 import { addDays } from '../../core/date';
-import { validateTx, type FormAccount, type FormCategory, type TxFieldError, type TxFormValues } from '../../core/tx/validate';
+import { suggestFromDescription, type DescriptionUse } from '../../core/tx/suggest';
+import { validateTx, type FormAccount, type FormCategory, type FormSubcategory, type TxFieldError, type TxFormValues } from '../../core/tx/validate';
 import { matchAccount, matchCategory } from '../ai_chat/match';
 import type { ParsedReceipt } from './parse';
 
@@ -14,6 +15,7 @@ export interface ScanDraft {
   totals: number[]; // the candidates, best first (the chips)
   amount: number; // the one chosen, or typed
   categoryId: number | null;
+  subcategoryId: number | null; // optional, inside the category
   accountId: number | null;
 }
 
@@ -51,6 +53,8 @@ export interface DraftContext {
   accounts: readonly FormAccount[];
   categories: readonly FormCategory[];
   lastAccountId: number | null; // the account used most recently, if any
+  subcategories?: readonly FormSubcategory[];
+  history?: readonly DescriptionUse[]; // how this shop was filed before
 }
 
 // The account to start on: the one used last when it is still there and in rupiah, otherwise the
@@ -62,13 +66,17 @@ export function defaultAccountId(accounts: readonly FormAccount[], lastAccountId
 
 export function toDraft(parsed: ParsedReceipt, ctx: DraftContext): ScanDraft {
   const totals = parsed.totals.map(t => t.amount);
+  const categoryId = guessCategoryId(parsed.merchant, ctx.categories);
+  // the sub-category the person used for this shop, only inside the category the rules chose
+  const before = parsed.merchant ? suggestFromDescription(parsed.merchant, 'expense', ctx) : null;
   return {
     description: parsed.merchant ?? '',
     date: parsed.date,
     dateFromReceipt: parsed.dateFromReceipt,
     totals,
     amount: totals[0] ?? 0,
-    categoryId: guessCategoryId(parsed.merchant, ctx.categories),
+    categoryId,
+    subcategoryId: before && before.categoryId === categoryId ? before.subcategoryId : null,
     accountId: defaultAccountId(ctx.accounts, ctx.lastAccountId),
   };
 }
@@ -79,6 +87,7 @@ export function toFormValues(draft: ScanDraft): TxFormValues {
     type: 'expense',
     amount: draft.amount,
     categoryId: draft.categoryId,
+    subcategoryId: draft.subcategoryId,
     accountId: draft.accountId,
     toAccountId: null,
     date: draft.date,
@@ -133,6 +142,7 @@ export function applyTidy(
   if (!edited.has('category')) {
     const match = matchCategory(proposal.category, 'expense', [...ctx.categories]);
     if (match.item && (match.kind === 'exact' || match.kind === 'alias' || match.kind === 'fuzzy')) {
+      if (match.item.id !== next.categoryId) next.subcategoryId = null;
       next.categoryId = match.item.id;
       aiCategory = true;
     }

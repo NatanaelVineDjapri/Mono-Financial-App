@@ -177,6 +177,7 @@ describe('saving', () => {
       type: 'expense',
       amount: 48000,
       categoryId: SHOPPING,
+      subcategoryId: null,
       accountId: 1,
       toAccountId: null,
       date: '2026-10-28',
