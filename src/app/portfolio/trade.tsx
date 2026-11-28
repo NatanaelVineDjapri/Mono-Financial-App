@@ -426,7 +426,7 @@ export default function TradeScreen() {
               label={kind === 'buy' ? tradeTotalOut() : tradeTotalIn()}
               value={money(kind === 'buy' ? -(moved as number) : (moved as number), true)}
               strong
-              color={kind === 'buy' ? MonoColors.negative : MonoColors.accent}
+              color={kind === 'buy' ? MonoColors.negative : MonoColors.positive}
             />
             {kind === 'buy' && held > 0 && holding && (
               <>

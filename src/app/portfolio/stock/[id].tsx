@@ -95,7 +95,7 @@ function TradeLine({ trade, onPress }: { trade: TradeRow; onPress: () => void })
         <Text style={styles.sub}>{detail}</Text>
       </View>
       <View style={styles.rowValues}>
-        {trade.kind !== 'open' && <Text style={[styles.rowAmount, { color: amount < 0 ? MonoColors.negative : MonoColors.accent }]}>{shown(rp(amount, true), hidden)}</Text>}
+        {trade.kind !== 'open' && <Text style={[styles.rowAmount, { color: amount < 0 ? MonoColors.negative : MonoColors.positive }]}>{shown(rp(amount, true), hidden)}</Text>}
         <Text style={styles.sub}>{formatShortDate(trade.traded_on)}</Text>
       </View>
     </Pressable>

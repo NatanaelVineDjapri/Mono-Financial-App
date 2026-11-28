@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowValues: { alignItems: 'flex-end', gap: 2, flexShrink: 1 },
   code: { ...MonoText.bodyStrong, color: MonoColors.text },
-  gain: { ...MonoText.figureRow, color: MonoColors.accent },
+  gain: { ...MonoText.figureRow, color: MonoColors.positive },
   roundIcon: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: '#2A2A2B', backgroundColor: '#1D1D1E', alignItems: 'center', justifyContent: 'center' },
   modeBlock: { gap: 8 },
   empty: { alignItems: 'center', paddingHorizontal: 16, paddingVertical: 48, gap: 10 },

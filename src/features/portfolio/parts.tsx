@@ -1,6 +1,6 @@
 // Shared pieces of the portfolio screens, after the owner's "M · Portofolio" boards with the gold swapped for the app's
 // silver: the silver-edged card, the stock tile (logo or letters), profit and loss, the price chart, notes and the name
-// sheet. Silver marks a gain and a muted grey a loss, each with its sign and an arrow (never colour alone).
+// sheet. A gain is green and a loss red, each with its sign and an arrow (never colour alone).
 import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Polygon, Polyline, Rect, Stop, SvgXml, Text as SvgText } from 'react-native-svg';
@@ -84,7 +84,8 @@ export function StockTile({ symbol, size = 44 }: { symbol: string; size?: number
   );
 }
 
-export const profitColor = (profit: number) => (profit > 0 ? MonoColors.accent : MonoColors.textSecond);
+// green for a gain, red for a loss, as everywhere in the app (the owner asked)
+export const profitColor = (profit: number) => (profit > 0 ? MonoColors.positive : profit < 0 ? MonoColors.negative : MonoColors.textSecond);
 
 // "+Rp1.100.000 · +5,95%"
 export function ProfitText({ profit, bp, size = 'small', icon = true }: { profit: number; bp: number | null; size?: 'small' | 'large'; icon?: boolean }) {
