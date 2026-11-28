@@ -21,6 +21,7 @@ import { deleteStock, deleteTrade, holdingProfit, type TradeKind, type TradeRow 
 import { codeOf, Note, PriceChart, profitColor, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
 import { PricesSheet } from '@/features/portfolio/PricesSheet';
 import { usePriceHistory, usePriceUpdate, useStock } from '@/features/portfolio/usePortfolio';
+import { useLogoDownload } from '@/features/portfolio/useStockLogos';
 import {
   backLabel,
   cancelLabel,
@@ -112,6 +113,7 @@ export default function StockScreen() {
   const { data } = useStock(id);
   usePriceUpdate(true);
   usePriceHistory(data?.holding?.symbol ?? null);
+  useLogoDownload(data?.holding ? [data.holding] : []);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState<'stock' | TradeRow | null>(null);
   const [failed, setFailed] = useState<string | null>(null);

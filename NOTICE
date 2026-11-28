@@ -37,3 +37,6 @@ The files come from the trawangan project (Apache License 2.0), whose notice ask
 
 Changed here: a viewBox added to some vector files, and only part of the set is bundled. Nine bank issuers use the
 app's own bank art instead (see above).
+
+Logos of US stocks are downloaded on the phone from logoapi.sh when a stock is held (its terms allow caching in an
+app and ask for no attribution). All marks belong to their owners.

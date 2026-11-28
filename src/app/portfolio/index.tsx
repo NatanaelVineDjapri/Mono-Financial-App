@@ -37,6 +37,7 @@ import {
 import { codeOf, GlowCard, NameSheet, Note, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
 import { PricesSheet } from '@/features/portfolio/PricesSheet';
 import { usePortfolio, usePriceUpdate } from '@/features/portfolio/usePortfolio';
+import { useLogoDownload } from '@/features/portfolio/useStockLogos';
 import {
   backLabel,
   cancelLabel,
@@ -132,6 +133,7 @@ export default function PortfolioScreen() {
   const hidden = useHideAmounts(s => s.hidden);
   const { data } = usePortfolio();
   const { update, updating, error } = usePriceUpdate(true);
+  useLogoDownload(data?.holdings ?? []);
   const [scope, setScope] = useState<number | null>(null); // null: all
   const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
   const [menu, setMenu] = useState(false);

@@ -18,6 +18,7 @@ import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 import { STOCK_BANK_ART, STOCK_PICTURES, STOCK_VECTORS } from './stockLogos';
+import { useStockLogos } from './useStockLogos';
 
 // "BBCA.JK" is shown as "BBCA".
 export const codeOf = (symbol: string) => symbol.replace(/\.JK$/i, '');
@@ -49,6 +50,7 @@ export function GlowCard({ children, testID }: { children: ReactNode; testID?: s
 export function StockTile({ symbol, size = 44 }: { symbol: string; size?: number }) {
   const key = symbol.toUpperCase();
   const box = { width: size, height: size, borderRadius: Math.round(size * 0.32) };
+  const downloaded = useStockLogos()[symbol];
   const vector = STOCK_VECTORS[key];
   if (vector) {
     return (
@@ -72,6 +74,14 @@ export function StockTile({ symbol, size = 44 }: { symbol: string; size?: number
     return (
       <View style={[styles.tile, styles.plate, box]} testID={`logo-${key}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Image source={picture} style={{ width: side, height: side }} resizeMode="contain" fadeDuration={0} />
+      </View>
+    );
+  }
+  if (downloaded) {
+    const side = Math.round(size * 0.68);
+    return (
+      <View style={[styles.tile, styles.plate, box]} testID={`logo-${key}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <SvgXml xml={downloaded} width={side} height={side} preserveAspectRatio="xMidYMid meet" />
       </View>
     );
   }

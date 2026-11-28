@@ -1,0 +1,64 @@
+// Logos on demand: what is asked for, what a downloaded picture must look like, and what is remembered.
+import { openMigratedTestDb } from '../../../data/db/openTestDb';
+import { listStockLogoRows } from '../../../data/repo/stockLogos';
+import { cleanSvg, downloadMissingLogos, isUsStock, logoPath, logoUrl } from '../logoDownload';
+import { writeLogo } from '../logoFiles';
+
+jest.mock('../logoFiles', () => ({ writeLogo: jest.fn(async () => undefined), readLogo: jest.fn() }));
+
+const SVG = '<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z" fill="#76b900"/></svg>';
+const NOW = '2026-11-29T10:00:00+07:00';
+const stock = (symbol: string, currency = 'USD', exchange = 'NASDAQ') => ({ symbol, currency, exchange });
+const asked: string[] = [];
+const answer = (status: number, body = '') => ({ status, ok: status < 300, text: async () => body });
+
+beforeEach(() => {
+  asked.length = 0;
+  jest.mocked(writeLogo).mockClear();
+  global.fetch = jest.fn(async (url: string) => {
+    asked.push(url);
+    if (url.includes('SOFI')) return answer(200, '<svg><style>.a{fill:red}</style></svg>');
+    if (url.includes('ZZZ')) return answer(404);
+    if (url.includes('BUSY')) return answer(429);
+    return answer(200, SVG);
+  }) as unknown as typeof fetch;
+});
+
+test('only US listings, only the code is sent', () => {
+  expect([isUsStock(stock('NVDA')), isUsStock(stock('BRK-B')), isUsStock(stock('VOD.L', 'GBP')), isUsStock(stock('BBCA.JK', 'IDR'))]).toEqual([true, true, false, false]);
+  expect(logoUrl('brk-b')).toBe('https://logoapi.sh/icon/ticker/BRK.B.svg?fallback=none');
+  expect(logoPath(stock('SOUN', 'USD', 'NYSE Arca'))).toBe('stocks/NYSEArca/SOUN.svg');
+});
+
+test('only a plain vector is drawn', () => {
+  expect(cleanSvg(SVG)?.startsWith('<svg')).toBe(true);
+  for (const bad of ['<html></html>', '<svg><script>x()</script></svg>', '<svg><image href="data:image/png;base64,AA"/></svg>', '<svg onload="x()"></svg>', '<svg><path fill="url(https://x.test/a)"/></svg>', '<svg><a href="https://x.test"></a></svg>']) {
+    expect(cleanSvg(bad)).toBeNull();
+  }
+  expect(cleanSvg('<svg><linearGradient id="g"/><path fill="url(#g)"/></svg>')).not.toBeNull();
+});
+
+test('each held stock is asked once; a missing one is remembered; a busy service is tried again later', async () => {
+  const db = await openMigratedTestDb();
+  // AAPL is bundled with the app and BBCA is not a US stock: neither is asked for
+  const held = [stock('AAPL'), stock('BBCA.JK', 'IDR', 'Jakarta'), stock('SOUN'), stock('SOUN'), stock('ZZZ'), stock('SOFI')];
+  expect(await downloadMissingLogos(db, held, NOW)).toBe(1);
+  expect(asked.map(u => u.split('/').pop())).toEqual(['SOUN.svg?fallback=none', 'ZZZ.svg?fallback=none', 'SOFI.svg?fallback=none']);
+  expect(writeLogo).toHaveBeenCalledTimes(1);
+  expect((await listStockLogoRows(db)).map(r => [r.symbol, r.logo_path])).toEqual([
+    ['SOFI', null],
+    ['SOUN', 'stocks/NASDAQ/SOUN.svg'],
+    ['ZZZ', null],
+  ]);
+
+  asked.length = 0;
+  await downloadMissingLogos(db, held, '2026-12-05T10:00:00+07:00');
+  expect(asked).toEqual([]);
+  await downloadMissingLogos(db, held, '2027-01-05T10:00:00+07:00'); // the missing ones, a month on
+  expect(asked).toHaveLength(2);
+
+  asked.length = 0;
+  await downloadMissingLogos(db, [stock('BUSY'), stock('NEXT')], NOW);
+  expect(asked).toHaveLength(1); // stops, notes nothing
+  expect((await listStockLogoRows(db)).some(r => r.symbol === 'BUSY')).toBe(false);
+});
