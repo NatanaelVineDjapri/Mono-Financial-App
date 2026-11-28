@@ -3,41 +3,99 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { nowIso } from '@/core/clock';
+import { nowIso, today as todayLocal } from '@/core/clock';
+import { addMonths } from '@/core/date';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite } from '@/data/queryKeys';
-import { listAccountsForForm } from '@/data/repo/accounts';
 import { refreshRates } from '@/domain/fx';
-import { getLastQuoteFetch, getNetWorthMode, listPortfolios, listPositions, listSymbols, saveQuotes } from '@/domain/portfolio';
+import {
+  getHolding,
+  getNetWorthMode,
+  getPriceStatus,
+  listCashAccounts,
+  listDividends,
+  listHoldings,
+  listPortfolios,
+  listPrices,
+  listTrades,
+  savePriceHistory,
+  saveQuotes,
+  symbolsToFetch,
+  listSymbols,
+} from '@/domain/portfolio';
 
-import { fetchQuotes, type StockError } from './yahoo';
+import { fetchHistory, fetchQuotes, type StockError } from './yahoo';
 
 const STALE_MS = 5 * 60 * 1000;
 
-export function usePortfolios() {
+export function usePortfolio() {
   const db = useDb();
+  const year = todayLocal().slice(0, 4);
   return useQuery({
-    queryKey: ['portfolio', 'list'],
-    queryFn: async () => ({ portfolios: await listPortfolios(db), mode: await getNetWorthMode(db), fetchedAt: await getLastQuoteFetch(db) }),
+    queryKey: ['portfolio', 'all'],
+    queryFn: async () => ({
+      portfolios: await listPortfolios(db),
+      holdings: await listHoldings(db),
+      dividends: await listDividends(db, year),
+      status: await getPriceStatus(db),
+      mode: await getNetWorthMode(db),
+      year,
+    }),
     staleTime: 0,
   });
 }
 
-export function usePositions(portfolioId: number) {
+export function useStock(positionId: number) {
   const db = useDb();
-  return useQuery({ queryKey: ['portfolio', 'positions', portfolioId], queryFn: () => listPositions(db, portfolioId), staleTime: 0 });
+  return useQuery({
+    queryKey: ['portfolio', 'stock', positionId],
+    queryFn: async () => {
+      const holding = await getHolding(db, positionId);
+      return {
+        holding,
+        trades: holding ? await listTrades(db, positionId) : [],
+        prices: holding ? await listPrices(db, holding.symbol, addMonths(todayLocal(), -6)) : [],
+        quote: holding?.as_of ? { asOf: holding.as_of, source: holding.price_source ?? 'yahoo' } : null,
+      };
+    },
+    staleTime: 0,
+  });
 }
 
-// The rupiah accounts a portfolio's cash can be.
+// The chart's past prices, asked for once per stock per run of the app.
+export function usePriceHistory(symbol: string | null) {
+  const db = useDb();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!symbol) return;
+    void queryClient
+      .fetchQuery({
+        queryKey: ['portfolio', 'history', symbol],
+        queryFn: async () => {
+          const result = await fetchHistory(symbol);
+          if (!result.ok || result.value.length === 0) return false;
+          await savePriceHistory(db, symbol, result.value);
+          await queryClient.invalidateQueries({ queryKey: ['portfolio', 'stock'] });
+          return true;
+        },
+        staleTime: Infinity,
+      })
+      .catch(() => undefined);
+  }, [symbol, db, queryClient]);
+}
+
+// The rupiah accounts money can leave or enter, in the shape the account picker takes.
 export function useCashAccounts() {
   const db = useDb();
   return useQuery({
     queryKey: ['portfolio', 'cash-accounts'],
-    queryFn: async () => (await listAccountsForForm(db)).filter(a => a.type !== 'forex').map(a => ({ id: a.id, name: a.name, type: a.type, icon: a.icon, balance: a.balance, openingDate: a.opening_date })),
+    queryFn: async () => (await listCashAccounts(db)).map(a => ({ id: a.id, name: a.name, type: a.type, icon: a.icon, balance: a.balance, openingDate: a.opening_date })),
+    staleTime: 0,
   });
 }
 
-// `auto`: update on opening when the prices are older than five minutes.
+// `auto`: update on opening when the prices are older than five minutes, leaving alone what was typed in lately. The
+// button (`update()`) asks for everything held.
 export function usePriceUpdate(auto: boolean) {
   const db = useDb();
   const queryClient = useQueryClient();
@@ -45,36 +103,39 @@ export function usePriceUpdate(auto: boolean) {
   const [error, setError] = useState<StockError | null>(null);
   const running = useRef(false);
 
-  const update = useCallback(async () => {
-    if (running.current) return;
-    running.current = true;
-    setUpdating(true);
-    setError(null);
-    try {
-      const symbols = await listSymbols(db);
-      if (symbols.length > 0) {
-        const { quotes, failed } = await fetchQuotes(symbols);
-        await saveQuotes(db, quotes, nowIso());
-        // rates for foreign stocks (its own throttle; no foreign currency, nothing is asked)
-        await refreshRates(db, nowIso());
-        setError(failed);
-        await invalidateAfterWrite(queryClient);
+  const run = useCallback(
+    async (onlyDue: boolean) => {
+      if (running.current) return;
+      running.current = true;
+      setUpdating(true);
+      setError(null);
+      try {
+        const symbols = onlyDue ? await symbolsToFetch(db, nowIso()) : await listSymbols(db);
+        if (symbols.length > 0) {
+          const { quotes, failed } = await fetchQuotes(symbols);
+          await saveQuotes(db, quotes, nowIso());
+          // rates for foreign stocks (its own throttle; no foreign currency, nothing is asked)
+          await refreshRates(db, nowIso());
+          setError(failed);
+          await invalidateAfterWrite(queryClient);
+        }
+      } catch {
+        setError('invalid');
+      } finally {
+        running.current = false;
+        setUpdating(false);
       }
-    } catch {
-      setError('invalid');
-    } finally {
-      running.current = false;
-      setUpdating(false);
-    }
-  }, [db, queryClient]);
+    },
+    [db, queryClient],
+  );
 
   useEffect(() => {
     if (!auto) return;
     void (async () => {
-      const last = await getLastQuoteFetch(db);
-      if (!last || Date.now() - new Date(last).getTime() > STALE_MS) await update();
+      const last = await getPriceStatus(db);
+      if (!last || Date.now() - new Date(last.at).getTime() > STALE_MS) await run(true);
     })().catch(() => undefined);
-  }, [auto, db, update]);
+  }, [auto, db, run]);
 
-  return { update, updating, error };
+  return { update: useCallback(() => run(false), [run]), updating, error };
 }

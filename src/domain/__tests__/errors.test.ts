@@ -138,7 +138,7 @@ describe('throwDomainError recognises all 14 guard codes', () => {
   });
 
   test('all 14 codes are known (forex_account_exists needs the migrated schema and is exercised in features/valas)', () => {
-    expect(GUARD_CODES.length).toBe(16);
+    expect(GUARD_CODES.length).toBe(17); // linked_to_trade is exercised in portfolio.test.ts
   });
 });
 

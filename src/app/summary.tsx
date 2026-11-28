@@ -19,6 +19,7 @@ import { formatDayMonth, formatShortDate, monthAbbrev, monthLabel } from '@/core
 import { rp, shown } from '@/core/money';
 import type { HistoryMonths, HistoryRow, SummaryData, SummaryRange } from '@/domain/summary';
 import { useAccountsOverview } from '@/features/accounts/useAccountsOverview';
+import { WorthSplitCard } from '@/features/portfolio/WorthSplitCard';
 import { CategoryBreakdown } from '@/features/summary/CategoryBreakdown';
 import { SpendingCalendar } from '@/features/summary/SpendingCalendar';
 import { TotalsCard } from '@/features/summary/TotalsCard';
@@ -85,6 +86,7 @@ function CurrentTab({ hidden }: { hidden: boolean }) {
   const { data } = useSummary(range);
   return (
     <View style={styles.block} testID="summary-current">
+      <WorthSplitCard />
       <View style={styles.chips}>
         {RANGES.map(r => <Chip key={r} label={summaryRangeName(r)} selected={r === range} onPress={() => setRange(r)} testID={`summary-range-${r}`} />)}
       </View>

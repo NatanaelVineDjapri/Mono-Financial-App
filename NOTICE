@@ -27,3 +27,13 @@ not affiliated with or endorsed by any of them.
   natwest, bank-of-communications, smbc, westpac, kasikornbank. Editor metadata and CSS removed.
 - stockbit: redrawn from the icon of the Stockbit app (no open-licensed source was found).
 - Country flags: HatScripts/circle-flags (MIT), through react-native-svg-circle-country-flags.
+
+Stock logos (src/features/portfolio/stockLogos.ts, assets/stock-logos)
+--------------------------------------------------------------------
+The marks belong to their companies and only identify a stock. MONO is not affiliated with or endorsed by any of them.
+The files come from the trawangan project (Apache License 2.0), whose notice asks for this line:
+
+  "Based on trawangan (https://github.com/KaleksananBarqi/trawangan), Created by Kaleksanan Barqi Aji Massani"
+
+Changed here: a viewBox added to some vector files, and only part of the set is bundled. Nine bank issuers use the
+app's own bank art instead (see above).

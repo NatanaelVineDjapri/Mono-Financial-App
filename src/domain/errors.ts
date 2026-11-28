@@ -20,6 +20,7 @@ export const GUARD_CODES = [
   'forex_account_exists',
   'card_link_needs_ewallet',
   'subcategory_category_mismatch',
+  'linked_to_trade',
 ] as const;
 
 export type GuardCode = (typeof GUARD_CODES)[number];

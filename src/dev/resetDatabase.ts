@@ -8,6 +8,11 @@ const DELETE_ORDER = [
   'import_queue',
   'import_merchant_memory',
   'recurring_events',
+  'stock_trades',
+  'stock_quotes',
+  'stock_prices',
+  'positions',
+  'portfolios',
   'transactions',
   'recurring',
   'account_currencies',
@@ -22,7 +27,8 @@ const DELETE_ORDER = [
 export async function clearEnteredData(txn: Db): Promise<void> {
   await txn.runAsync("update meta set value = '1' where key = 'guards_off'");
   for (const table of DELETE_ORDER) {
-    await txn.execAsync(`delete from ${table}`);
+    // a database that has not reached the migration that made a table has nothing to clear
+    if (await txn.getFirstAsync("select 1 as x from sqlite_master where type = 'table' and name = $name", { $name: table })) await txn.execAsync(`delete from ${table}`);
   }
   await txn.runAsync("update meta set value = '0' where key = 'guards_off'");
 }

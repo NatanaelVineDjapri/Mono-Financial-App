@@ -9,17 +9,19 @@ import type { BackupData, BackupFile, BackupTable, Sha256Hex } from './export';
 const SUPPORTED_SCHEMA_VERSION = LATEST_SCHEMA_VERSION;
 
 // The schema version in which a backup table first appeared (the others have been there from the start).
-const TABLE_SINCE: Partial<Record<BackupTable, number>> = { transaction_locations: 9, card_links: 12, subcategories: 13, debts: 14, portfolios: 15, positions: 15 };
+const TABLE_SINCE: Partial<Record<BackupTable, number>> = { transaction_locations: 9, card_links: 12, subcategories: 13, debts: 14, portfolios: 15, positions: 15, stock_trades: 16, stock_quotes: 16, stock_prices: 16 };
 
 // Every checksum a file of `version` may legitimately carry: the tables as written by the app of that time, i.e. leaving
 // out any subset of the tables that did not exist yet.
-async function checksumCandidates(data: BackupData, version: number, sha256Hex: Sha256Hex): Promise<string[]> {
+async function checksumCandidates(data: BackupData, version: number, sha256Hex: Sha256Hex, wanted: string): Promise<string[]> {
   const late = (Object.entries(TABLE_SINCE) as [BackupTable, number][]).filter(([, since]) => version < since).map(([table]) => table);
   const out: string[] = [];
-  for (let mask = 0; mask < 1 << late.length; mask++) {
+  // the likeliest first (all the later tables left out), so the caller can stop at the first match
+  for (let mask = (1 << late.length) - 1; mask >= 0; mask--) {
     const left = new Set(late.filter((_, i) => (mask >> i) & 1));
     const ordered = Object.fromEntries(BACKUP_TABLES.filter(t => !left.has(t)).map(t => [t, data[t]]));
     out.push(`sha256:${await sha256Hex(JSON.stringify(ordered))}`);
+    if (out[out.length - 1] === wanted) break;
   }
   return out;
 }
@@ -89,7 +91,38 @@ function checkInternalReferences(data: BackupData): BackupTable | null {
   for (const r of data.card_links) {
     if (!accountIds.has(row<{ account_id: unknown }>(r).account_id)) return 'card_links';
   }
+  for (const r of data.portfolios) {
+    const f = row<{ invest_account_id?: unknown }>(r);
+    if (f.invest_account_id != null && !accountIds.has(f.invest_account_id)) return 'portfolios';
+  }
+  const positionIds = idSet('positions');
+  for (const r of data.stock_trades) {
+    const t = row<{ position_id: unknown; cash_tx_id: unknown; fee_tx_id: unknown }>(r);
+    if (!positionIds.has(t.position_id)) return 'stock_trades';
+    if (t.cash_tx_id != null && !transactionIds.has(t.cash_tx_id)) return 'stock_trades';
+    if (t.fee_tx_id != null && !transactionIds.has(t.fee_tx_id)) return 'stock_trades';
+  }
   return null;
+}
+
+// Before version 16 a position carried its own quantity and average price. Each becomes a holding "already owned", in
+// memory only, and net worth keeps leaving the stocks out unless the file said otherwise (the default of that time).
+function upgradePositions(data: BackupData, counts: BackupFile['counts']): void {
+  const old = data.positions as { id: number; qty_e4?: number; avg_price_e4?: number; created_at: string; updated_at?: string }[];
+  if (!old.some(p => p.qty_e4 !== undefined)) return;
+  data.stock_trades = old.map((p, i) => ({ id: i + 1, position_id: p.id, kind: 'open', traded_on: p.created_at.slice(0, 10), qty_e4: p.qty_e4, price_e4: p.avg_price_e4, fee_idr: 0, amount_idr: 0, cash_tx_id: null, fee_tx_id: null, created_at: p.created_at }));
+  data.positions = old.map(p => {
+    const rest: Record<string, unknown> = { ...p };
+    delete rest.qty_e4;
+    delete rest.avg_price_e4;
+    delete rest.updated_at;
+    return rest;
+  });
+  counts.stock_trades = data.stock_trades.length;
+  if (!data.settings.some(s => row<{ key: unknown }>(s).key === 'portfolio_net_worth')) {
+    data.settings = [...data.settings, { key: 'portfolio_net_worth', value: 'off' }];
+    counts.settings = data.settings.length;
+  }
 }
 
 export async function validateBackup(raw: string, sha256Hex: Sha256Hex): Promise<ValidationResult> {
@@ -132,7 +165,7 @@ export async function validateBackup(raw: string, sha256Hex: Sha256Hex): Promise
 
   // The checksum was made over the tables that existed when the file was written, so a file from before a table
   // existed is checked with and without it.
-  const accepted = await checksumCandidates(file.data as BackupData, file.schema_version, sha256Hex);
+  const accepted = await checksumCandidates(file.data as BackupData, file.schema_version, sha256Hex, file.checksum as string);
   if (!accepted.includes(file.checksum as string)) {
     return { ok: false, reason: 'checksum_mismatch' };
   }
@@ -141,6 +174,8 @@ export async function validateBackup(raw: string, sha256Hex: Sha256Hex): Promise
   if (brokenTable) {
     return { ok: false, reason: 'broken_reference', table: brokenTable };
   }
+
+  if (file.schema_version < 16) upgradePositions(file.data as BackupData, file.counts as BackupFile['counts']);
 
   return { ok: true, file: file as BackupFile };
 }

@@ -79,6 +79,11 @@ export type IconName =
   | 'shield'
   | 'trend'
   | 'pulse'
+  // Portfolio: a falling price, a purchase, a sale, a dividend.
+  | 'trend-down'
+  | 'buy'
+  | 'sell'
+  | 'coin'
   // Card scan: contactless waves, the same crossed out, and a plain bank card.
   | 'nfc'
   | 'nfc-off'
@@ -153,6 +158,10 @@ const PATHS: Partial<Record<IconName, string>> = {
   pencil: 'M4 20 L4.5 16 L15.5 5 a2.1 2.1 0 0 1 3 3 L7.5 19 Z M13.5 7 L17 10.5',
   shield: 'M12 3 l7 3 v5 c0 4.5 -3 8 -7 10 c-4 -2 -7 -5.5 -7 -10 V6 Z',
   trend: 'M3 17 l6 -6 4 4 8 -8 M15 7 h6 v6',
+  'trend-down': 'M3 7 l6 6 4 -4 8 8 M15 17 h6 v-6',
+  buy: 'M7 17 L17 7 M9 7 H17 V15',
+  sell: 'M17 7 L7 17 M15 17 H7 V9',
+  coin: 'M12 3.5 a8.5 8.5 0 1 0 0.001 0 Z M12 7 V17 M14.5 9.8 c0 -1 -1 -1.6 -2.5 -1.6 s-2.5 0.6 -2.5 1.6 1 1.4 2.5 1.8 2.5 0.8 2.5 1.8 -1 1.6 -2.5 1.6 -2.5 -0.6 -2.5 -1.6',
   pulse: 'M3 12 h4 l2.5 -6 4 12 2.5 -6 H21',
 };
 

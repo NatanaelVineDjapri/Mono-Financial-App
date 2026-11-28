@@ -139,6 +139,8 @@ const LICENSES = [
   { name: 'React Native Reanimated', license: 'MIT License' },
   { name: 'Zustand', license: 'MIT License' },
   { name: 'Lucide Icons', license: 'ISC License' },
+  // the wording its notice asks for
+  { name: 'Stock logos. Based on trawangan (https://github.com/KaleksananBarqi/trawangan), Created by Kaleksanan Barqi Aji Massani', license: 'Apache License 2.0' },
 ] as const;
 
 export default function SettingsScreen() {

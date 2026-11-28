@@ -16,6 +16,9 @@ const CLEARED_BEFORE_RESTORE = ['import_queue', 'import_merchant_memory', 'impor
 
 // Children before parents, so every delete is FK-safe at the moment it runs.
 const DELETE_ORDER: BackupTable[] = [
+  'stock_trades',
+  'stock_quotes',
+  'stock_prices',
   'recurring_events',
   'transaction_locations',
   'card_links',

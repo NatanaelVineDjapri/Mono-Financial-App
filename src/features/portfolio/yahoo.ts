@@ -71,6 +71,28 @@ export async function fetchQuote(symbol: string): Promise<StockResult<Quote>> {
   return quote ? { ok: true, value: quote } : { ok: false, error: 'invalid' };
 }
 
+// Closing prices of the last six months, one a week, for the chart.
+export function historyFromChart(body: unknown): { date: string; priceE4: number }[] {
+  const result = (body as { chart?: { result?: { meta?: { currency?: unknown }; timestamp?: unknown[]; indicators?: { quote?: { close?: unknown[] }[] } }[] } }).chart?.result?.[0];
+  const times = result?.timestamp;
+  const closes = result?.indicators?.quote?.[0]?.close;
+  if (!result || !Array.isArray(times) || !Array.isArray(closes)) return [];
+  const divide = typeof result.meta?.currency === 'string' && HUNDREDTHS[result.meta.currency] ? 100 : 1;
+  const out: { date: string; priceE4: number }[] = [];
+  times.forEach((time, i) => {
+    const close = closes[i];
+    if (typeof time !== 'number' || typeof close !== 'number') return;
+    const priceE4 = Math.round((close / divide) * 10000);
+    if (priceE4 > 0) out.push({ date: new Date(time * 1000).toISOString().slice(0, 10), priceE4 });
+  });
+  return out;
+}
+
+export async function fetchHistory(symbol: string): Promise<StockResult<{ date: string; priceE4: number }[]>> {
+  const result = await getJson(`${BASE}/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1wk`);
+  return result.ok ? { ok: true, value: historyFromChart(result.value) } : result;
+}
+
 // One symbol at a time; stops early when there is no connection or the service says to slow down.
 export async function fetchQuotes(symbols: readonly string[]): Promise<{ quotes: Quote[]; failed: StockError | null }> {
   const quotes: Quote[] = [];
