@@ -38,9 +38,7 @@ export function useLogoDownload(stocks: readonly LogoStock[]): void {
   const wanted = stocks.map(s => `${s.symbol}:${s.currency}`).join(',');
   useEffect(() => {
     if (!wanted) return;
-    void downloadMissingLogos(db, stocks, nowIso())
-      .then(arrived => (arrived > 0 ? queryClient.invalidateQueries({ queryKey: KEY }) : undefined))
-      .catch(() => undefined);
+    void downloadMissingLogos(db, stocks, nowIso(), () => queryClient.invalidateQueries({ queryKey: KEY })).catch(() => undefined);
     // `wanted` stands for the stocks: the list itself is new on every read
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, db, queryClient]);

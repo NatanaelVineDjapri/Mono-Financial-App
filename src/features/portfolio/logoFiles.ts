@@ -5,7 +5,7 @@ export async function writeLogo(path: string, text: string): Promise<void> {
   const parts = path.split('/');
   const name = parts.pop() as string;
   const folder = new Directory(Paths.document, ...parts);
-  if (!folder.exists) folder.create({ intermediates: true });
+  if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
   const file = new File(folder, name);
   if (!file.exists) file.create();
   file.write(text);

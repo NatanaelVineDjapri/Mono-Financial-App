@@ -1,7 +1,7 @@
 // Logos on demand: what is asked for, what a downloaded picture must look like, and what is remembered.
 import { openMigratedTestDb } from '../../../data/db/openTestDb';
 import { listStockLogoRows } from '../../../data/repo/stockLogos';
-import { cleanSvg, downloadMissingLogos, isUsStock, logoPath, logoUrl } from '../logoDownload';
+import { cleanSvg, downloadMissingLogos, isUsStock, logoPath, logoUrl, usSearchResults } from '../logoDownload';
 import { writeLogo } from '../logoFiles';
 
 jest.mock('../logoFiles', () => ({ writeLogo: jest.fn(async () => undefined), readLogo: jest.fn() }));
@@ -28,6 +28,11 @@ test('only US listings, only the code is sent', () => {
   expect([isUsStock(stock('NVDA')), isUsStock(stock('BRK-B')), isUsStock(stock('VOD.L', 'GBP')), isUsStock(stock('BBCA.JK', 'IDR'))]).toEqual([true, true, false, false]);
   expect(logoUrl('brk-b')).toBe('https://logoapi.sh/icon/ticker/BRK.B.svg?fallback=none');
   expect(logoPath(stock('SOUN', 'USD', 'NYSE Arca'))).toBe('stocks/NYSEArca/SOUN.svg');
+});
+
+test('search results: only bare codes are US listings', () => {
+  const found = ['SOUN', 'BRK-B', 'VOD.L', 'BBCA.JK', '7203.T'].map(symbol => ({ symbol, exchange: 'X' }));
+  expect(usSearchResults(found).map(s => s.symbol)).toEqual(['SOUN', 'BRK-B']);
 });
 
 test('only a plain vector is drawn', () => {
@@ -58,7 +63,9 @@ test('each held stock is asked once; a missing one is remembered; a busy service
   expect(asked).toHaveLength(2);
 
   asked.length = 0;
-  await downloadMissingLogos(db, [stock('BUSY'), stock('NEXT')], NOW);
-  expect(asked).toHaveLength(1); // stops, notes nothing
-  expect((await listStockLogoRows(db)).some(r => r.symbol === 'BUSY')).toBe(false);
+  const arrivals = jest.fn();
+  expect(await downloadMissingLogos(db, [stock('BUSY'), stock('BA'), stock('BB'), stock('BC'), stock('NEXT')], NOW, arrivals)).toBe(3);
+  expect(asked).toHaveLength(4); // the group in flight finishes; no further group
+  expect(arrivals).toHaveBeenCalledTimes(1);
+  expect((await listStockLogoRows(db)).some(r => r.symbol === 'BUSY' || r.symbol === 'NEXT')).toBe(false);
 });

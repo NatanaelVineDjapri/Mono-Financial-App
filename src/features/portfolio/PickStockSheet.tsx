@@ -27,7 +27,9 @@ import {
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
+import { usSearchResults } from './logoDownload';
 import { codeOf, InputSheet, quantityText, StockTile } from './parts';
+import { useLogoDownload } from './useStockLogos';
 import { searchSymbols, type SymbolMatch } from './yahoo';
 
 export interface PickedStock {
@@ -81,6 +83,8 @@ export function PickStockSheet({ visible, holdings, selected, onlyHeld = false, 
   const wanted = query.trim().toLowerCase();
   const own = [...held.values()].filter(h => (!onlyHeld || h.total > 0) && (!wanted || h.symbol.toLowerCase().includes(wanted) || h.name.toLowerCase().includes(wanted)));
   const found = (matches ?? []).filter(m => !held.has(m.symbol));
+  // the US results get their logos while the list is on screen
+  useLogoDownload(usSearchResults(found));
 
   const search = async () => {
     if (!query.trim() || busy) return;

@@ -1,4 +1,4 @@
-// Logos of US stocks the person holds, from logoapi.sh (free, no key; its terms allow caching in an app). CLAUDE.md
+// Logos of US stocks the person holds or finds in a search, from logoapi.sh (free, no key; its terms allow caching in an app). CLAUDE.md
 // rule 8: one of the places that may reach the network, only while a portfolio screen is used, and what leaves the phone
 // is the stock's code. Each is fetched once and kept as a file; stock_logos keeps the path. The marks belong to their
 // companies. Indonesian and other markets are not covered by this service.
@@ -21,6 +21,11 @@ export interface LogoStock {
 
 // A US listing: a bare code (no ".L" or ".JK" market suffix) priced in dollars.
 export const isUsStock = (s: Pick<LogoStock, 'symbol' | 'currency'>): boolean => s.currency === 'USD' && /^[A-Z]{1,5}([-.][A-Z])?$/.test(s.symbol.toUpperCase());
+
+// A search result has no currency yet: the search service gives US listings a bare code ("SOUN", "BRK-B") and every
+// other market a suffix ("VOD.L", "BBCA.JK").
+export const usSearchResults = (matches: readonly { symbol: string; exchange: string }[]): LogoStock[] =>
+  matches.filter(m => /^[A-Z]{1,5}(-[A-Z])?$/.test(m.symbol)).map(m => ({ symbol: m.symbol, currency: 'USD', exchange: m.exchange }));
 
 export const logoUrl = (symbol: string) => `${BASE}/${encodeURIComponent(symbol.toUpperCase().replace('-', '.'))}.svg?fallback=none`;
 
@@ -55,9 +60,12 @@ async function ask(symbol: string): Promise<Answer> {
   }
 }
 
-// The held US stocks that have no picture yet. Returns how many arrived. Offline or a busy service: nothing is noted,
-// so the next visit asks again.
-export async function downloadMissingLogos(db: Db, stocks: readonly LogoStock[], now: string): Promise<number> {
+const AT_ONCE = 4;
+
+// The US stocks among these that have no picture yet, a few at a time; `onArrived` runs after each group that brought
+// one, so a list fills in as they come. Returns how many arrived. Offline or a busy service: nothing is noted, so the
+// next visit asks again.
+export async function downloadMissingLogos(db: Db, stocks: readonly LogoStock[], now: string, onArrived?: () => unknown): Promise<number> {
   const known = new Map((await listStockLogoRows(db)).map(r => [r.symbol, r]));
   const wanted = new Map<string, LogoStock>();
   for (const s of stocks) {
@@ -66,17 +74,27 @@ export async function downloadMissingLogos(db: Db, stocks: readonly LogoStock[],
     if (row && (row.logo_path != null || new Date(now).getTime() - new Date(row.checked_at).getTime() < RETRY_MISSING_MS)) continue;
     wanted.set(s.symbol, s);
   }
+  const queue = [...wanted.values()];
   let arrived = 0;
-  for (const stock of wanted.values()) {
-    const answer = await ask(stock.symbol);
-    if (answer.kind === 'later') break;
-    let path: string | null = null;
-    if (answer.kind === 'logo') {
-      path = logoPath(stock);
-      await writeLogo(path, answer.svg);
-      arrived++;
+  for (let i = 0; i < queue.length; i += AT_ONCE) {
+    const group = queue.slice(i, i + AT_ONCE);
+    const answers = await Promise.all(group.map(s => ask(s.symbol)));
+    let fresh = 0;
+    // written one after another: the database takes one write at a time
+    for (const [n, answer] of answers.entries()) {
+      if (answer.kind === 'later') continue;
+      const stock = group[n];
+      let path: string | null = null;
+      if (answer.kind === 'logo') {
+        path = logoPath(stock);
+        await writeLogo(path, answer.svg);
+        fresh++;
+      }
+      await saveStockLogoRow(db, { symbol: stock.symbol, exchange: stock.exchange, logo_path: path, checked_at: now });
     }
-    await saveStockLogoRow(db, { symbol: stock.symbol, exchange: stock.exchange, logo_path: path, checked_at: now });
+    arrived += fresh;
+    if (fresh > 0) onArrived?.();
+    if (answers.some(a => a.kind === 'later')) break;
   }
   return arrived;
 }
