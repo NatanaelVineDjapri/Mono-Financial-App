@@ -40,3 +40,6 @@ app's own bank art instead (see above).
 
 Logos of US stocks are downloaded on the phone from logoapi.sh when a stock is held (its terms allow caching in an
 app and ask for no attribution). All marks belong to their owners.
+
+Logos of some Indonesian listed companies (src/features/portfolio/stockIssuers.ts): idn-finlogos, assets under CC BY-NC
+4.0 (non-commercial use only), as for the bank logos above.

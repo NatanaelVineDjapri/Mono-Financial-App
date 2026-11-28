@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Polygon, Polyline, Rect, Stop, SvgXml, Text as SvgText } from 'react-native-svg';
 
-import { BrandLogo, logoRatio } from '@/components/BankCard/BrandLogo';
+import { BRAND_ART } from '@/components/BankCard/cardAssets';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
@@ -17,7 +17,8 @@ import { closeLabel, portfolioErrorText, portfolioLots, portfolioName, portfolio
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
-import { STOCK_BANK_ART, STOCK_PICTURES, STOCK_VECTORS } from './stockLogos';
+import { ISSUER_ART, ISSUER_SLUGS } from './stockIssuers';
+import { STOCK_PICTURES, STOCK_VECTORS } from './stockLogos';
 import { useStockLogos } from './useStockLogos';
 
 // "BBCA.JK" is shown as "BBCA".
@@ -59,12 +60,14 @@ export function StockTile({ symbol, size = 44 }: { symbol: string; size?: number
       </View>
     );
   }
-  const art = STOCK_BANK_ART[key];
+  // a company's own artwork (mostly banks), wide or square, fitted on the plate
+  const slug = ISSUER_SLUGS[key];
+  const art = slug ? (BRAND_ART[slug] ?? ISSUER_ART[slug]) : undefined;
   if (art) {
-    const width = size - 8;
+    const side = size - 8;
     return (
       <View style={[styles.tile, styles.plate, box]} testID={`logo-${key}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <BrandLogo slug={art} width={width} height={Math.min(width, width / logoRatio(art))} />
+        <SvgXml xml={art} width={side} height={side} preserveAspectRatio="xMidYMid meet" />
       </View>
     );
   }

@@ -1,7 +1,7 @@
 // Stock logos bundled with the app (nothing is fetched). Files from https://github.com/KaleksananBarqi/trawangan
 // (Apache-2.0, credited in NOTICE and on the licences screen); the marks belong to their companies and only identify
 // the stock. Keys are Yahoo symbols: Indonesian ones end in ".JK". A stock not here shows the letters of its code.
-// Generated once from those files; the bank issuers reuse the app's own vector bank art.
+// Generated once from those files. Banks and a few other issuers have sharper art in stockIssuers.ts, which wins.
 
 // favicon-like pictures, drawn on a white plate
 export const STOCK_PICTURES: Record<string, number> = {
@@ -37,19 +37,6 @@ export const STOCK_PICTURES: Record<string, number> = {
   'TOWR.JK': require('../../../assets/stock-logos/towr.png'),
   'TPIA.JK': require('../../../assets/stock-logos/tpia.png'),
   'UNVR.JK': require('../../../assets/stock-logos/unvr.png'),
-};
-
-// bank issuers: the key is a bank art slug
-export const STOCK_BANK_ART: Record<string, string> = {
-  'ARTO.JK': 'jago',
-  'BBCA.JK': 'bca',
-  'BBNI.JK': 'bni',
-  'BBRI.JK': 'bri',
-  'BBTN.JK': 'btn',
-  'BDMN.JK': 'danamon',
-  'BMRI.JK': 'mandiri',
-  'BNGA.JK': 'cimb-niaga',
-  'BRIS.JK': 'bsi',
 };
 
 // vector tiles that fill the square

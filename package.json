@@ -79,7 +79,8 @@
     "lint": "expo lint",
     "test": "jest",
     "ai-eval": "jest --config scripts/jest.ai-eval.config.js",
-    "gen-card-assets": "node --experimental-strip-types tools/gen-card-assets.ts"
+    "gen-card-assets": "node --experimental-strip-types tools/gen-card-assets.ts",
+    "gen-stock-art": "node --experimental-strip-types tools/gen-stock-art.ts"
   },
   "jest": {
     "projects": [
