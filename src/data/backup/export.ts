@@ -1,4 +1,4 @@
-// DATABASE.md section 7. Twenty tables: portfolios, their positions, stock trades and prices, debts, the earlier thirteen plus subcategories (optional labels inside a category), after card_links (an e-money card paired with an
+// DATABASE.md section 7. Twenty-one tables: sub-category budgets, portfolios, their positions, stock trades and prices, debts, the earlier thirteen plus subcategories (optional labels inside a category), after card_links (an e-money card paired with an
 // e-wallet account, last 4 digits and fingerprint only). Also account_currencies, fx_rates and transaction_locations. Not included: currencies (static seed), meta
 // (recreated), backup_log (device-local), and the Gemini key (secure storage).
 import type { Db } from '../db/types';
@@ -24,6 +24,7 @@ export const BACKUP_TABLES = [
   'stock_trades',
   'stock_quotes',
   'stock_prices',
+  'subcategory_budgets',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];

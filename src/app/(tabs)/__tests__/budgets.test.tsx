@@ -56,6 +56,7 @@ const OCTOBER: BudgetOverview = {
     used_bp: 8514,
   },
   totalSpent: 4257000,
+  subs: [],
   categories: [
     row(3, 'Shopping', 700000, 812000, 11600),
     row(4, 'Bills', 1200000, 1150000, 9583),

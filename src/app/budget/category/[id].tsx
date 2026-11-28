@@ -22,6 +22,7 @@ import type { BudgetCategoryRow } from '@/domain/budget';
 import type { TxListRow } from '@/domain/transactionsList';
 import { BudgetBar } from '@/features/budgets/BudgetBar';
 import { CategoryHistoryChart } from '@/features/budgets/CategoryHistoryChart';
+import { SubBudgetList } from '@/features/budgets/SubBudgetList';
 import { useCategoryBudgetDetail } from '@/features/budgets/useBudgets';
 import { useStatsCollapsed } from '@/features/transactions/statsStore';
 import {
@@ -42,6 +43,7 @@ import {
   raiseBudgetNote,
   retryLabel,
   spentLabel,
+  subBudgetsSection,
   txKindLabel,
   txRowAccessibilityLabel
 } from '@/i18n';
@@ -190,6 +192,13 @@ export default function CategoryReviewScreen() {
             <Text style={styles.body}>{noBudgetForCategoryMessage(categoryName, monthLabel(month))}</Text>
           )}
         </View>
+
+        {data.subs.length > 0 && (
+          <View style={styles.card} testID="category-subs">
+            <Text style={styles.capLabel}>{subBudgetsSection()}</Text>
+            <SubBudgetList subs={data.subs} hidden={hidden} />
+          </View>
+        )}
 
         {budget && (
           <CategoryHistoryChart history={data.history} limit={budget.limit_amount} hidden={hidden} testID="category-history" />

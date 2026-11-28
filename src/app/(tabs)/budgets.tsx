@@ -29,6 +29,7 @@ import type { BudgetCategoryRow, BudgetMonthRow, BudgetOverview } from '@/domain
 import { BudgetBar, budgetBarLabel, type BudgetFigures } from '@/features/budgets/BudgetBar';
 import { MonthSheet } from '@/features/budgets/MonthSheet';
 import { SavingsCard } from '@/features/budgets/SavingsCard';
+import { SubBudgetList } from '@/features/budgets/SubBudgetList';
 import { useBudgetOverview } from '@/features/budgets/useBudgets';
 import {
   addBudgetLabel,
@@ -259,6 +260,11 @@ function BudgetsScreen() {
               <Rise key={row.budget_id} order={Math.min(index, 8) + 2}>
                 {index > 0 && <View style={styles.divider} />}
                 <CategoryRow row={row} hidden={hidden} onPress={() => openCategory(row.category_id)} />
+                {data.subs.some(s => s.category_id === row.category_id) && (
+                  <View style={styles.subs}>
+                    <SubBudgetList subs={data.subs.filter(s => s.category_id === row.category_id)} hidden={hidden} />
+                  </View>
+                )}
               </Rise>
             ))}
           </View>
@@ -321,6 +327,7 @@ const styles = StyleSheet.create({
   listCard: { backgroundColor: MonoColors.card, borderRadius: radius.md, overflow: 'hidden' },
   divider: { height: 1, backgroundColor: MonoColors.border },
   categoryRow: { paddingVertical: 12, paddingHorizontal: 12, gap: 10 },
+  subs: { paddingLeft: 24, paddingRight: 12, paddingBottom: 12 },
   pressed: { backgroundColor: MonoColors.raised },
   categoryTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
   categoryIcon: {

@@ -35,6 +35,7 @@ const guardMessages: Record<GuardCode, (ctx: GuardMessageContext) => string> = {
   card_link_needs_ewallet: () => 'Hanya akun e-wallet yang bisa ditautkan ke kartu.',
   subcategory_category_mismatch: () => 'Sub-kategori itu milik kategori lain. Pilih yang ada di kategori ini, atau kosongkan.',
   linked_to_trade: () => 'Catatan ini bagian dari transaksi saham. Ubah dari Portofolio.',
+  over_category_budget: () => 'Jumlah anggaran sub-kategori melebihi anggaran kategorinya.',
 };
 
 export function guardMessage(code: GuardCode, ctx: GuardMessageContext = {}): string {
@@ -1746,6 +1747,8 @@ export function txDbErrorMessage(
       return 'Choose a category that matches the transaction type.';
     case 'subcategory_category_mismatch':
       return 'Sub-kategori itu milik kategori lain. Pilih yang ada di kategori ini, atau kosongkan.';
+    case 'over_category_budget':
+      return 'Jumlah anggaran sub-kategori melebihi anggaran kategorinya.';
     case 'linked_to_trade':
       return 'Catatan ini bagian dari transaksi saham. Ubah dari Portofolio.';
     case 'insufficient_balance':
@@ -5286,3 +5289,10 @@ export const portfolioErrorText = (code: string): string => {
     default: return 'Layanan harga tidak menjawab dengan benar. Coba lagi nanti.';
   }
 };
+
+export const subBudgetsLabel = () => `Sub-kategori (opsional)`;
+export const subBudgetsHelp = () => `Batas di dalam anggaran ini. Kosongkan kalau tidak perlu.`;
+export const subBudgetsNone = () => `Tambahkan sub-kategori di Kategori untuk memberi batas masing-masing.`;
+export const subBudgetsAllocated = (sum: string, limit: string) => `${sum} dari ${limit} dibagi ke sub-kategori`;
+export const subBudgetsOver = (amount: string) => `Sub-kategori melebihi anggaran ini ${amount}. Turunkan salah satu atau naikkan anggarannya.`;
+export const subBudgetsSection = () => `Sub-kategori`;

@@ -60,6 +60,11 @@ import {
   saveBudgetLabel,
   saveLimitLabel,
   stepLabel,
+  subBudgetsAllocated,
+  subBudgetsHelp,
+  subBudgetsLabel,
+  subBudgetsNone,
+  subBudgetsOver,
   thisBudgetLabel,
   totalAllocatedLabel,
   totalMonthlyLimitLabel,
@@ -162,6 +167,7 @@ function BudgetForm({ mode, context, preselectCategoryId }: { mode: Mode; contex
   const [amount, setAmount] = useState(initialAmount);
   const [repeat, setRepeat] = useState(initialRepeat);
   const [raisedLimit, setRaisedLimit] = useState<number | null>(null);
+  const [subAmounts, setSubAmounts] = useState<Record<number, number>>(() => (mode === 'edit' ? context.subLimits : {}));
   const [showErrors, setShowErrors] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -180,7 +186,11 @@ function BudgetForm({ mode, context, preselectCategoryId }: { mode: Mode; contex
   const noCategoriesLeft = mode === 'add' && context.availableCategories.length === 0;
   const amountError = showErrors && amount <= 0 ? amountAboveZeroMessage() : undefined;
   const categoryError = showErrors && mode === 'add' && selectedCategory === null ? chooseCategoryMessage() : undefined;
-  const saveDisabled = check.status === 'over' || noCategoriesLeft;
+  const categoryForSubs = mode === 'edit' ? context.editing!.category_id : selectedCategory;
+  const subcategories = mode === 'limit' ? [] : context.subcategories.filter(s => s.category_id === categoryForSubs);
+  const subTotal = subcategories.reduce((sum, s) => sum + (subAmounts[s.id] ?? 0), 0);
+  const subOver = Math.max(subTotal - amount, 0);
+  const saveDisabled = check.status === 'over' || noCategoriesLeft || subOver > 0;
   const money = (v: number) => shown(rp(v), hidden);
 
   const title = mode === 'limit' ? monthlyLimitTitle() : mode === 'edit' ? editCategoryBudgetTitle() : addCategoryBudgetLabel();
@@ -202,6 +212,7 @@ function BudgetForm({ mode, context, preselectCategoryId }: { mode: Mode; contex
           limitAmount: amount,
           repeat,
           monthlyLimit: raisedLimit ?? undefined,
+          subLimits: subcategories.length > 0 ? subcategories.map(s => ({ subcategoryId: s.id, limitAmount: subAmounts[s.id] ?? 0 })) : undefined,
         });
       }
       await invalidateAfterWrite(queryClient);
@@ -271,6 +282,33 @@ function BudgetForm({ mode, context, preselectCategoryId }: { mode: Mode; contex
           error={amountError}
           testID="budget-amount"
         />
+
+        {mode !== 'limit' && categoryForSubs !== null && (
+          <View style={styles.section} testID="sub-budgets">
+            <Text style={styles.stepLabel}>{subBudgetsLabel()}</Text>
+            <Text style={styles.helper}>{subcategories.length > 0 ? subBudgetsHelp() : subBudgetsNone()}</Text>
+            {subcategories.map(s => (
+              <AmountField
+                key={s.id}
+                label={s.name}
+                value={subAmounts[s.id] ?? 0}
+                onChangeValue={value => {
+                  setSubAmounts(all => ({ ...all, [s.id]: value }));
+                  setSubmitError(null);
+                }}
+                testID={`sub-amount-${s.id}`}
+              />
+            ))}
+            {subOver > 0 ? (
+              <View style={styles.messageRow} accessibilityLiveRegion="polite" testID="sub-over">
+                <Icon name="alert" size={16} color={MonoColors.negative} />
+                <Text style={styles.errorText}>{subBudgetsOver(money(subOver))}</Text>
+              </View>
+            ) : (
+              subTotal > 0 && <Text style={styles.helper}>{subBudgetsAllocated(money(subTotal), money(amount))}</Text>
+            )}
+          </View>
+        )}
 
         <View style={styles.switchRow}>
           <View style={styles.switchText}>

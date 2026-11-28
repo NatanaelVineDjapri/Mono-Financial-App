@@ -16,6 +16,7 @@ const DELETE_ORDER = [
   'transactions',
   'recurring',
   'account_currencies',
+  'subcategory_budgets',
   'budgets',
   'goals',
   'fx_rates',

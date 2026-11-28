@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { openMigratedTestDb, openTestDb } from '../../db/openTestDb';
+import { openMigratedTestDb } from '../../db/openTestDb';
 import {
     createBudget,
     deleteMonthlyLimit,
@@ -18,7 +18,7 @@ import { listCategories } from '../categories';
 
 describe('budgets repo', () => {
   test('setMonthlyLimit inserts then updates the same month', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb();
     await setMonthlyLimit(db, '2026-10', 5000000);
     expect(await getMonthlyLimit(db, '2026-10')).toEqual({ month: '2026-10', amount: 5000000, repeat: 1 });
 
@@ -27,7 +27,7 @@ describe('budgets repo', () => {
   });
 
   test('create a budget and read its status', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb();
     await setMonthlyLimit(db, '2026-10', 5000000);
     const categoryId = (await listCategories(db, { kind: 'expense' }))[0].id;
     await createBudget(db, { categoryId, month: '2026-10', limitAmount: 700000 });
@@ -37,7 +37,7 @@ describe('budgets repo', () => {
   });
 
   test('deleting a monthly limit with budgets still on it is blocked (budgets_exist_for_month)', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb();
     await setMonthlyLimit(db, '2026-10', 5000000);
     const categoryId = (await listCategories(db, { kind: 'expense' }))[0].id;
     await createBudget(db, { categoryId, month: '2026-10', limitAmount: 700000 });
@@ -45,14 +45,14 @@ describe('budgets repo', () => {
   });
 
   test('a budget over the monthly limit is blocked (over_monthly_limit)', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb();
     await setMonthlyLimit(db, '2026-10', 500000);
     const categoryId = (await listCategories(db, { kind: 'expense' }))[0].id;
     await expect(createBudget(db, { categoryId, month: '2026-10', limitAmount: 700000 })).rejects.toThrow(/over_monthly_limit/);
   });
 
   test('getMonthBudget aggregates allocated and spent', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb();
     await setMonthlyLimit(db, '2026-10', 5000000);
     const categoryId = (await listCategories(db, { kind: 'expense' }))[0].id;
     const budgetId = await createBudget(db, { categoryId, month: '2026-10', limitAmount: 700000 });
@@ -90,7 +90,7 @@ describe('Budgets screen queries (Fase 4.4)', () => {
 
   test('getBudgetOverview on a month without transactions or a limit', async () => {
     const db = await sampleDb();
-    expect(await getBudgetOverview(db, '2026-09')).toEqual({ month: '2026-09', limit: null, totalSpent: 0, categories: [] });
+    expect(await getBudgetOverview(db, '2026-09')).toEqual({ month: '2026-09', limit: null, totalSpent: 0, categories: [], subs: [] });
   });
 
   test('transfers never count as spent', async () => {

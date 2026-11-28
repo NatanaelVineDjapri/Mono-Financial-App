@@ -38,6 +38,7 @@ const guardMessages: Record<GuardCode, (ctx: GuardMessageContext) => string> = {
   card_link_needs_ewallet: () => 'Only an e-wallet account can be linked to a card.',
   subcategory_category_mismatch: () => 'That sub-category belongs to another category. Choose one of this category, or none.',
   linked_to_trade: () => 'This record belongs to a stock trade. Change it from Portfolio.',
+  over_category_budget: () => 'The sub-category budgets add up to more than the category budget.',
 };
 
 export function guardMessage(code: GuardCode, ctx: GuardMessageContext = {}): string {
@@ -1748,6 +1749,8 @@ export function txDbErrorMessage(
       return 'Choose a category that matches the transaction type.';
     case 'subcategory_category_mismatch':
       return 'That sub-category belongs to another category. Choose one of this category, or none.';
+    case 'over_category_budget':
+      return 'The sub-category budgets add up to more than the category budget.';
     case 'linked_to_trade':
       return 'This record belongs to a stock trade. Change it from Portfolio.';
     case 'insufficient_balance':
@@ -5289,3 +5292,10 @@ export const portfolioErrorText = (code: string): string => {
     default: return 'The price service did not answer as expected. Try again later.';
   }
 };
+
+export const subBudgetsLabel = () => `Sub-categories (optional)`;
+export const subBudgetsHelp = () => `A limit inside this budget. Leave empty for none.`;
+export const subBudgetsNone = () => `Add sub-categories in Categories to give each its own limit.`;
+export const subBudgetsAllocated = (sum: string, limit: string) => `${sum} of ${limit} given to sub-categories`;
+export const subBudgetsOver = (amount: string) => `Sub-categories are ${amount} over this budget. Lower one or raise the budget.`;
+export const subBudgetsSection = () => `Sub-categories`;

@@ -102,6 +102,67 @@ export async function getMonthBudget(db: Db, month: string): Promise<MonthBudget
   return db.getFirstAsync<MonthBudgetRow>('select * from v_month_budget where month = $month', { $month: month });
 }
 
+// ---------------------------------------------------------------- sub-category budgets (migration 16 -> 17)
+
+// One sub-category's budget inside its category's budget of a month, with what was spent (from the views).
+export interface SubBudgetRow {
+  month: string;
+  category_id: number;
+  budget_id: number;
+  subcategory_id: number;
+  subcategory: string;
+  limit_amount: number;
+  spent: number;
+  remaining: number; // negative when over
+  over_by: number;
+  used_bp: number;
+  archived: number;
+}
+
+export async function listSubBudgets(db: Db, month: string): Promise<SubBudgetRow[]> {
+  return db.getAllAsync<SubBudgetRow>(
+    `select month, category_id, budget_id, subcategory_id, subcategory, limit_amount, spent, remaining,
+            max(-remaining, 0) as over_by, used_bp, archived
+       from v_subcategory_budget_status where month = $month order by sort_order, subcategory_id`,
+    { $month: month },
+  );
+}
+
+export interface SubcategoryChoice {
+  id: number;
+  category_id: number;
+  name: string;
+}
+
+// The sub-categories that can be given a budget in a month: the active ones, and archived ones that still have one.
+export async function listSubcategoriesForBudget(db: Db, month: string): Promise<SubcategoryChoice[]> {
+  return db.getAllAsync<SubcategoryChoice>(
+    `select s.id, s.category_id, s.name from subcategories s
+      where s.archived = 0 or s.id in (select subcategory_id from v_subcategory_budget_status where month = $month)
+      order by s.sort_order, s.id`,
+    { $month: month },
+  );
+}
+
+export async function deleteSubBudgets(db: Db, budgetId: number): Promise<void> {
+  await db.runAsync('delete from subcategory_budgets where budget_id = $id', { $id: budgetId });
+}
+
+export async function insertSubBudget(db: Db, budgetId: number, subcategoryId: number, limitAmount: number): Promise<void> {
+  await db.runAsync('insert into subcategory_budgets (budget_id, subcategory_id, limit_amount) values ($budget, $sub, $limit)', { $budget: budgetId, $sub: subcategoryId, $limit: limitAmount });
+}
+
+// A repeating budget carried into a new month takes its sub-category amounts along (archived sub-categories stay behind).
+export async function copySubBudgets(db: Db, fromBudgetId: number, toBudgetId: number): Promise<void> {
+  await db.runAsync(
+    `insert into subcategory_budgets (budget_id, subcategory_id, limit_amount)
+     select $to, sb.subcategory_id, sb.limit_amount from subcategory_budgets sb
+       join subcategories s on s.id = sb.subcategory_id
+      where sb.budget_id = $from and s.archived = 0`,
+    { $from: fromBudgetId, $to: toBudgetId },
+  );
+}
+
 // ---------------------------------------------------------------- Budgets screens (Fase 4.4)
 // Every figure below is read from the views (v_month_budget, v_budget_status,
 // v_category_spend, v_period_flow, v_tx). Nothing here is written back. over_by and the
@@ -141,6 +202,7 @@ export interface BudgetOverviewData {
   limit: BudgetMonthRow | null;
   totalSpent: number; // every expense in the period, also when there is no limit
   categories: BudgetCategoryRow[]; // most used first
+  subs: SubBudgetRow[]; // the month's sub-category budgets, each inside a category above
 }
 
 const BUDGET_CATEGORY_SELECT = `
@@ -169,14 +231,15 @@ export async function getPeriodExpense(db: Db, month: string): Promise<number> {
 }
 
 export async function getBudgetOverview(db: Db, month: string): Promise<BudgetOverviewData> {
-  const [limit, totalSpent, categories] = await Promise.all([
+  const [limit, totalSpent, categories, subs] = await Promise.all([
     getBudgetMonthRow(db, month),
     getPeriodExpense(db, month),
     db.getAllAsync<BudgetCategoryRow>(`${BUDGET_CATEGORY_SELECT} where s.month = $month order by s.used_bp desc, c.sort_order, c.id`, {
       $month: month,
     }),
+    listSubBudgets(db, month),
   ]);
-  return { month, limit, totalSpent, categories };
+  return { month, limit, totalSpent, categories, subs };
 }
 
 // The earliest month that has anything to show (a transaction or a monthly limit), so
@@ -200,10 +263,11 @@ export interface CategoryBudgetDetailData {
   monthlyLimit: number | null;
   allocated: number;
   transactions: TxListRow[]; // the category's expenses in the period, newest first
+  subs: SubBudgetRow[]; // its sub-category budgets that month
 }
 
 export async function getCategoryBudgetDetail(db: Db, categoryId: number, month: string): Promise<CategoryBudgetDetailData> {
-  const [category, budget, spendRow, monthRow, transactions] = await Promise.all([
+  const [category, budget, spendRow, monthRow, transactions, subs] = await Promise.all([
     db.getFirstAsync<CategoryBudgetDetailData['category']>('select id, name, kind, icon from categories where id = $id', { $id: categoryId }),
     db.getFirstAsync<BudgetCategoryRow>(`${BUDGET_CATEGORY_SELECT} where s.month = $month and s.category_id = $categoryId`, {
       $month: month,
@@ -217,6 +281,7 @@ export async function getCategoryBudgetDetail(db: Db, categoryId: number, month:
       $month: month,
     }),
     listTransactionsForFilter(db, { period: month, kind: 'expense', categoryIds: [categoryId] }),
+    listSubBudgets(db, month),
   ]);
   return {
     month,
@@ -226,6 +291,7 @@ export async function getCategoryBudgetDetail(db: Db, categoryId: number, month:
     monthlyLimit: monthRow?.monthly_limit ?? null,
     allocated: monthRow?.allocated ?? 0,
     transactions,
+    subs: subs.filter(s => s.category_id === categoryId),
   };
 }
 

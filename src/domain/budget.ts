@@ -13,7 +13,7 @@ import { listCategories } from '../data/repo/categories';
 import { DomainError, throwDomainError } from './errors';
 import { getMonthStartDay } from './transactionsList';
 
-export type { BudgetCategoryRow, BudgetMonthRow, BudgetWithCategoryRow } from '../data/repo/budgets';
+export type { BudgetCategoryRow, BudgetMonthRow, BudgetWithCategoryRow, SubBudgetRow, SubcategoryChoice } from '../data/repo/budgets';
 
 export function getBudgetStatus(db: Db, month: string): Promise<BudgetStatusRow[]> {
   return repo.listBudgetStatus(db, month);
@@ -110,7 +110,8 @@ export async function ensureMonth(db: Db, month: string): Promise<boolean> {
   const activeCategoryIds = new Set((await listCategories(db, { kind: 'expense' })).map(c => c.id));
   const prevBudgets = await repo.listBudgets(db, prevMonth);
   for (const budget of prevBudgets.filter(b => b.repeat && activeCategoryIds.has(b.category_id))) {
-    await repo.createBudget(db, { categoryId: budget.category_id, month, limitAmount: budget.limit_amount, repeat: true });
+    const id = await repo.createBudget(db, { categoryId: budget.category_id, month, limitAmount: budget.limit_amount, repeat: true });
+    await repo.copySubBudgets(db, budget.id, id);
   }
   return true;
 }
@@ -284,15 +285,21 @@ export interface BudgetFormContext {
   budgets: BudgetWithCategoryRow[];
   availableCategories: { id: number; name: string }[];
   editing: BudgetWithCategoryRow | null; // the category's budget this month, when it exists
+  subcategories: repo.SubcategoryChoice[]; // what can be given a budget inside a category
+  subLimits: Record<number, number>; // sub-category id -> its amount in the budget being edited
 }
 
 export async function getBudgetFormContext(db: Db, month: string, categoryId?: number): Promise<BudgetFormContext> {
-  const [limit, budgets, availableCategories] = await Promise.all([
+  const [limit, budgets, availableCategories, subcategories, subs] = await Promise.all([
     repo.getMonthlyLimit(db, month),
     repo.listBudgetsWithCategory(db, month),
     repo.listCategoriesWithoutBudget(db, month),
+    repo.listSubcategoriesForBudget(db, month),
+    repo.listSubBudgets(db, month),
   ]);
   return {
+    subcategories,
+    subLimits: Object.fromEntries(subs.filter(s => s.category_id === categoryId).map(s => [s.subcategory_id, s.limit_amount])),
     month,
     monthlyLimit: limit ? { amount: limit.amount, repeat: limit.repeat === 1 } : null,
     budgets,
@@ -309,6 +316,8 @@ export interface SaveBudgetInput {
   // Set (or raise) the month's limit in the same transaction, e.g. after "Raise monthly
   // limit to …" or for the month's first budget. Omit to keep the stored limit.
   monthlyLimit?: number;
+  // The sub-category amounts inside this budget, replacing the ones it had. Omit to keep them.
+  subLimits?: { subcategoryId: number; limitAmount: number }[];
 }
 
 // Creates or updates one category budget, plus the month's limit when given, in one
@@ -316,6 +325,12 @@ export interface SaveBudgetInput {
 export async function saveBudget(db: Db, input: SaveBudgetInput): Promise<number> {
   if (!Number.isInteger(input.limitAmount) || input.limitAmount <= 0) {
     throw new RangeError('A budget needs an amount above 0.');
+  }
+  const subs = input.subLimits?.filter(s => s.limitAmount > 0);
+  if (subs) {
+    if (subs.some(s => !Number.isInteger(s.limitAmount))) throw new RangeError('A budget needs a whole amount.');
+    const overBy = subs.reduce((sum, s) => sum + s.limitAmount, 0) - input.limitAmount;
+    if (overBy > 0) throw new DomainError('over_category_budget', { overBy });
   }
   let budgetId = 0;
   try {
@@ -335,12 +350,15 @@ export async function saveBudget(db: Db, input: SaveBudgetInput): Promise<number
       // Order matters for the AFTER triggers: raise the limit before the budget grows,
       // lower it only after the budget has shrunk.
       if (raising) await writeLimit();
+      // the old sub amounts go first, so a smaller budget is judged against the new ones
+      if (existing && subs) await repo.deleteSubBudgets(txn, existing.id);
       if (existing) {
         await repo.updateBudget(txn, existing.id, { limitAmount: input.limitAmount, repeat: input.repeat });
         budgetId = existing.id;
       } else {
         budgetId = await repo.createBudget(txn, { categoryId: input.categoryId, month: input.month, limitAmount: input.limitAmount, repeat: input.repeat });
       }
+      for (const s of subs ?? []) await repo.insertSubBudget(txn, budgetId, s.subcategoryId, s.limitAmount);
       if (limitChanges && !raising) await writeLimit();
     });
   } catch (err) {

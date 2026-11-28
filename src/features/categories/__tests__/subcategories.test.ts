@@ -2,7 +2,7 @@
 // with one (save, edit, undo, delete and put back, backup and restore).
 import { createHash } from 'crypto';
 
-import { openMigratedTestDb } from '../../../data/db/openTestDb';
+import { openMigratedTestDb, openTestDb } from '../../../data/db/openTestDb';
 import { runMigrations } from '../../../data/db/migrations';
 import type { Db } from '../../../data/db/types';
 import { exportBackup } from '../../../data/backup/export';
@@ -229,14 +229,8 @@ describe('backup and restore', () => {
 
 describe('migration 12 -> 13', () => {
   test('an existing database keeps every transaction (all without a sub-category) and gets the table and the guard', async () => {
-    const db: Db = await openMigratedTestDb();
-    // the database at version 12: the migrated one with the v13 objects taken away and the version put back
-    await db.execAsync(`
-      DROP TRIGGER trg_tx_subcategory_ins; DROP TRIGGER trg_tx_subcategory_upd; DROP INDEX ix_tx_subcategory;
-      ALTER TABLE transactions DROP COLUMN subcategory_id;
-      DROP TABLE subcategories;
-      UPDATE meta SET value = '12' WHERE key = 'schema_version';
-    `);
+    const db: Db = openTestDb();
+    await runMigrations(db, 1, 12); // the database as version 12 left it
     const acc = (await db.runAsync("insert into accounts (name, type, opening_balance, opening_date, created_at) values ('A', 'bank', 1000, '2026-01-01', ?)", [NOW])).lastInsertRowId;
     const cat = (await db.getFirstAsync<{ id: number }>("select id from categories where name = 'Food & drink'"))!.id;
     await db.runAsync(

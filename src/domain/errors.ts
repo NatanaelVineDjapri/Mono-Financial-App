@@ -21,6 +21,7 @@ export const GUARD_CODES = [
   'card_link_needs_ewallet',
   'subcategory_category_mismatch',
   'linked_to_trade',
+  'over_category_budget',
 ] as const;
 
 export type GuardCode = (typeof GUARD_CODES)[number];

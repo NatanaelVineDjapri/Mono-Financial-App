@@ -64,6 +64,8 @@ function context(overrides: Partial<BudgetFormContext> = {}): BudgetFormContext 
       { id: 10, name: 'Other' },
     ],
     editing: null,
+    subcategories: [],
+    subLimits: {},
     ...overrides,
   };
 }
@@ -196,3 +198,26 @@ describe('BudgetEditScreen — monthly limit mode', () => {
     expect(mockSetMonthlyLimit).toHaveBeenCalledWith({}, '2026-10', 5000000, true);
   });
 });
+
+describe('sub-category amounts inside the budget', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParams = { month: '2026-10' };
+  });
+
+  test('shown for the picked category, may not pass the budget, and are saved with it', async () => {
+    mockContext(context({ monthlyLimit: { amount: 6000000, repeat: true }, subcategories: [{ id: 21, category_id: 7, name: 'Rent' }, { id: 22, category_id: 8, name: 'Books' }] }));
+    const result = await renderScreen();
+    expect(result.queryByTestId('sub-budgets')).toBeNull();
+    await pickHousingAndType(result, '500000');
+    expect(result.getByTestId('sub-budgets')).toBeTruthy();
+    expect(result.queryByTestId('sub-amount-22')).toBeNull(); // another category's
+    await fireEvent.changeText(result.getByTestId('sub-amount-21'), '600000');
+    expect(result.getByTestId('sub-over')).toBeTruthy();
+    expect(saveButton(result).props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.changeText(result.getByTestId('sub-amount-21'), '400000');
+    expect(result.queryByTestId('sub-over')).toBeNull();
+    expect(saveButton(result).props.accessibilityState).toMatchObject({ disabled: false });
+  });
+});
+

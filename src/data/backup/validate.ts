@@ -9,7 +9,7 @@ import type { BackupData, BackupFile, BackupTable, Sha256Hex } from './export';
 const SUPPORTED_SCHEMA_VERSION = LATEST_SCHEMA_VERSION;
 
 // The schema version in which a backup table first appeared (the others have been there from the start).
-const TABLE_SINCE: Partial<Record<BackupTable, number>> = { transaction_locations: 9, card_links: 12, subcategories: 13, debts: 14, portfolios: 15, positions: 15, stock_trades: 16, stock_quotes: 16, stock_prices: 16 };
+const TABLE_SINCE: Partial<Record<BackupTable, number>> = { transaction_locations: 9, card_links: 12, subcategories: 13, debts: 14, portfolios: 15, positions: 15, stock_trades: 16, stock_quotes: 16, stock_prices: 16, subcategory_budgets: 17 };
 
 // Every checksum a file of `version` may legitimately carry: the tables as written by the app of that time, i.e. leaving
 // out any subset of the tables that did not exist yet.
@@ -94,6 +94,11 @@ function checkInternalReferences(data: BackupData): BackupTable | null {
   for (const r of data.portfolios) {
     const f = row<{ invest_account_id?: unknown }>(r);
     if (f.invest_account_id != null && !accountIds.has(f.invest_account_id)) return 'portfolios';
+  }
+  const budgetIds = idSet('budgets');
+  for (const r of data.subcategory_budgets) {
+    const s = row<{ budget_id: unknown; subcategory_id: unknown }>(r);
+    if (!budgetIds.has(s.budget_id) || !subcategoryIds.has(s.subcategory_id)) return 'subcategory_budgets';
   }
   const positionIds = idSet('positions');
   for (const r of data.stock_trades) {

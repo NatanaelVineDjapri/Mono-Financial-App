@@ -36,6 +36,7 @@ const SHOPPING: CategoryBudgetDetail = {
   spent: 812000,
   monthlyLimit: 5000000,
   allocated: 5000000,
+  subs: [],
   transactions: [
     {
       id: 5,
