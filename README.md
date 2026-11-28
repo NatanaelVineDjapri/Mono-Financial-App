@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Premium, local-only personal finance app for Android</strong><br/>
-  Charcoal &amp; gold · Expo + SQLite · 100% offline
+  Charcoal &amp; silver · Expo + SQLite · 100% offline
 </p>
 
 <p align="center">
@@ -19,26 +19,25 @@
 
 ## Overview
 
-**MONO** is a personal finance tracker built for the Indonesian market. Every transaction, budget and goal lives on-device in SQLite — no account, no cloud sync, no analytics. The design system is strictly monochrome with a single gold accent; colour is never the only signal.
+**MONO** tracks personal finances on-device with SQLite. No account, no cloud, no analytics. Monochrome UI with one silver accent — colour is never the only signal.
 
 ## Features
 
-| Feature | Description |
+| Feature | What it does |
 |---|---|
-| **Dashboard** | Net worth, cash flow chart (custom SVG), account carousel, budget & goal summaries |
-| **Transactions** | Add/edit with categories, subcategories, notes & location; filter, search, stats |
-| **AI Chat** | Natural language entry via Google Gemini — *"kopi 25rb pake gopay"* becomes a draft |
-| **Receipt Scan** | Camera capture → ML Kit OCR → AI tidying → draft |
-| **Budgets** | Per-category monthly limits, over-budget alerts, recurring carry-over |
-| **Goals** | Savings targets with progress tracking |
-| **Accounts** | Bank, cash, e-wallet, savings; multi-currency Valas with live exchange rates |
-| **NFC Card Link** | Tap an e-money card to link it to an account |
-| **Notification Import** | Auto-import transactions from banking app notifications |
-| **Recurring** | Fixed expenses with due-date reminders |
-| **Reports & Summary** | Trends, category breakdown, spending calendar, running net chart |
-| **AI Analysis** | Spending insights and budget recommendations |
-| **Backup & Restore** | Local file export with integrity validation |
-| **i18n** | Indonesian (primary) and English |
+| **Dashboard** | Net worth, cash flow chart, account carousel, budget & goal cards |
+| **Transactions** | CRUD with categories, subcategories, notes, location; filters and stats ring |
+| **AI Chat** | Natural language via Gemini — *"kopi 25rb pake gopay"* → draft |
+| **Receipt Scan** | Camera → ML Kit OCR → optional AI tidy → draft |
+| **Budgets** | Per-category monthly caps with over-budget alerts |
+| **Goals** | Savings targets linked to accounts |
+| **Accounts** | Bank, cash, e-wallet, savings; Valas pockets with exchange rates |
+| **NFC** | Tap e-money card (Mandiri, Flazz, TapCash, Brizzi) to read balance |
+| **Notification Import** | Grab transactions from banking app notifications |
+| **Recurring** | Fixed expenses, due-date reminders |
+| **Reports** | Trends, category breakdown, spending calendar, net chart |
+| **Backup** | Local file export/restore with integrity check |
+| **i18n** | Indonesian + English |
 
 ## Tech Stack
 
@@ -124,7 +123,7 @@ bunx eas-cli build --platform android --profile preview
 
 ## Design System
 
-Twelve colour tokens. Colour follows **meaning**, never decoration.
+Twelve tokens. Colour follows meaning, never decoration.
 
 ```
 bg         #0A0A0A    App background
@@ -136,7 +135,7 @@ textSecond #A3A3A3    Secondary text
 textMeta   #8A8A8A    Small captions (AA 5.6:1)
 textDisabled #737373  Disabled / placeholder
 border     #2B2B2B    Hairlines
-accent     #E3C27A    Gold: charts, progress, icon discs
+accent     #C7CDD6    Silver: charts, progress, icon discs
 positive   #4ADE80    Income, gains (+)
 negative   #FF6B6B    Losses, over-budget, errors (−)
 ```
