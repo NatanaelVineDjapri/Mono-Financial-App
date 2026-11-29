@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
 import { Card } from '@/components/Card';
 import { HeaderButton } from '@/components/HeaderButton';
 import { HeaderRow } from '@/components/HeaderRow';
@@ -179,12 +180,7 @@ export default function GoalsScreen() {
         testID="goals-scroll"
       >
         {!isLoading && goals.length === 0 && (
-          <View style={styles.empty}>
-            <Icon name="target" size={26} color={MonoColors.textDisabled} />
-            <Text style={styles.emptyTitle}>{goalsEmptyTitle()}</Text>
-            <Text style={styles.emptyBody}>{goalsEmptyBody()}</Text>
-            <Button label={addGoalLabel()} onPress={onAdd} icon="plus" testID="goals-add-empty" />
-          </View>
+          <EmptyState icon="target" title={goalsEmptyTitle()} body={goalsEmptyBody()} action={{ label: addGoalLabel(), onPress: onAdd, testID: 'goals-add-empty' }} />
         )}
 
         {goals.map(goal => {
@@ -219,11 +215,8 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
   backPressed: { opacity: 0.7 },
   backText: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  content: { paddingHorizontal: 16, gap: 12 },
+  content: { flexGrow: 1, paddingHorizontal: 16, gap: 12 },
 
-  empty: { alignItems: 'center', gap: 12, paddingTop: 48, paddingHorizontal: 24 },
-  emptyTitle: { ...MonoText.bodyStrong, color: MonoColors.text, textAlign: 'center' },
-  emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
 
   card: { padding: 16, gap: 9, borderRadius: 20 },
   cardNotLinked: { backgroundColor: '#101011', padding: 16, borderRadius: 20 },

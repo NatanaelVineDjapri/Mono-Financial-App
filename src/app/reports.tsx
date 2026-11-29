@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EmptyState } from '@/components/EmptyState';
 import { HeaderButton } from '@/components/HeaderButton';
 import { HeaderRow } from '@/components/HeaderRow';
 import { Icon } from '@/components/Icon';
@@ -124,11 +125,7 @@ export default function ReportsScreen() {
             <ActivityIndicator color={MonoColors.textSecond} />
           </View>
         ) : !report.hasData ? (
-          <View style={styles.empty} testID="reports-empty">
-            <Icon name="info" size={28} color={MonoColors.textDisabled} />
-            <Text style={styles.emptyTitle}>{reportsEmptyTitle()}</Text>
-            <Text style={styles.emptyBody}>{reportsEmptyBody()}</Text>
-          </View>
+          <EmptyState icon="info" title={reportsEmptyTitle()} body={reportsEmptyBody()} testID="reports-empty" />
         ) : (
           <>
             <RangeSelector value={range} onChange={setRange} />
@@ -172,10 +169,7 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
   backPressed: { opacity: 0.7 },
   backText: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  content: { paddingHorizontal: 16, gap: 12 },
+  content: { flexGrow: 1, paddingHorizontal: 16, gap: 12 },
   centerFill: { paddingTop: 48, alignItems: 'center' },
-  empty: { paddingTop: 64, paddingHorizontal: 24, alignItems: 'center', gap: 12 },
-  emptyTitle: { ...MonoText.titleM, color: MonoColors.text, textAlign: 'center' },
-  emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
   footer: { ...MonoText.caption, color: MonoColors.textMeta, paddingTop: 4 },
 });

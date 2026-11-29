@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Amount } from '@/components/Amount';
 import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { today as todayLocal } from '@/core/clock';
 import { formatShortDate } from '@/core/date';
@@ -86,26 +87,24 @@ export default function DebtsScreen() {
           </View>
         )}
         {data && debts.length === 0 && (
-          <View style={styles.empty} testID="debts-empty">
-            <Icon name="transfer" size={26} color={MonoColors.textSecond} />
-            <Text style={styles.emptyTitle}>{debtsEmptyTitle()}</Text>
-            <Text style={styles.emptyBody}>{debtsEmptyBody()}</Text>
-          </View>
+          <EmptyState icon="transfer" title={debtsEmptyTitle()} body={debtsEmptyBody()} action={{ label: debtsAdd(), onPress: () => router.push('/debt/new' as never), testID: 'debts-add' }} testID="debts-empty" />
         )}
         <Section title={debtsOwedToMe()} total={totals.owedToMe} rows={owing('lent')} onOpen={open} />
         <Section title={debtsIOwe()} total={totals.iOwe} rows={owing('borrowed')} onOpen={open} />
         <Section title={debtsSettled()} rows={debts.filter(d => d.remaining === 0)} onOpen={open} />
       </ScrollView>
-      <View style={[styles.bar, { paddingBottom: 16 + insets.bottom }]}>
-        <Button label={debtsAdd()} icon="plus" onPress={() => router.push('/debt/new' as never)} testID="debts-add" />
-      </View>
+      {!(data && debts.length === 0) && (
+        <View style={[styles.bar, { paddingBottom: 16 + insets.bottom }]}>
+          <Button label={debtsAdd()} icon="plus" onPress={() => router.push('/debt/new' as never)} testID="debts-add" />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: MonoColors.bg },
-  content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 20 },
+  content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 20 },
   section: { gap: 8 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   sectionLabel: { ...MonoText.label, color: MonoColors.textMeta, textTransform: 'uppercase' },
@@ -119,7 +118,6 @@ const styles = StyleSheet.create({
   sub: { ...MonoText.caption, color: MonoColors.textMeta, flexShrink: 1 },
   overdue: { color: MonoColors.negative },
   empty: { alignItems: 'center', gap: 12, padding: 32 },
-  emptyTitle: { ...MonoText.bodyStrong, color: MonoColors.text, textAlign: 'center' },
   emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
   bar: { paddingTop: 12, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: MonoColors.border },
 });

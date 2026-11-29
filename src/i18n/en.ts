@@ -5172,7 +5172,6 @@ export const portfolioInvestAccountName = (name: string) => `Stocks ${name}`;
 export const portfolioEmptyTitle = () => `No stocks yet`;
 export const portfolioEmptyBody = () => `Record your first purchase. The money leaves the account you pick, and the value follows the latest price.`;
 export const portfolioEmptyAction = () => `Record a purchase`;
-export const portfolioEmptyNote = () => `No brokerage account is connected. Everything stays on your phone.`;
 export const portfolioAddRecordA11y = () => `Record a stock trade`;
 export const stockLastPrice = () => `Last price`;
 export const stockRecordedOn = (date: string, source: string) => `Recorded ${date} · ${source}`;

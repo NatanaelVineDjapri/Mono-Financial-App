@@ -5169,7 +5169,6 @@ export const portfolioInvestAccountName = (name: string) => `Saham ${name}`;
 export const portfolioEmptyTitle = () => `Belum ada saham`;
 export const portfolioEmptyBody = () => `Catat pembelian pertamamu. Uangnya keluar dari akun yang kamu pilih, dan nilai sahamnya mengikuti harga terakhir.`;
 export const portfolioEmptyAction = () => `Catat pembelian`;
-export const portfolioEmptyNote = () => `Tidak tersambung ke akun sekuritas. Semua tersimpan di ponsel.`;
 export const portfolioAddRecordA11y = () => `Catat transaksi saham`;
 export const stockLastPrice = () => `Harga terakhir`;
 export const stockRecordedOn = (date: string, source: string) => `Dicatat ${date} · ${source}`;

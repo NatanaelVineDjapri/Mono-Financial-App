@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 
+import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { useDb } from '@/data/db/DbProvider';
 import { listNotifications, markAllRead, markRead } from '@/data/repo/notifications';
@@ -186,14 +187,7 @@ export default function NotificationsScreen() {
           </View>
           <Text style={styles.title}>{notifInboxTitle()}</Text>
         </View>
-        <View style={styles.empty}>
-          <Icon name="bell" size={26} color={MonoColors.textSecond} />
-          <Text style={styles.emptyTitle}>{notifEmptyTitle()}</Text>
-          <Text style={styles.emptyBody}>{notifEmptyBody()}</Text>
-          <Pressable style={styles.emptyBtn} onPress={() => router.push('/settings/notifications' as never)}>
-            <Text style={styles.emptyBtnText}>{notifEmptyButton()}</Text>
-          </Pressable>
-        </View>
+        <EmptyState icon="bell" title={notifEmptyTitle()} body={notifEmptyBody()} action={{ label: notifEmptyButton(), icon: 'slider', onPress: () => router.push('/settings/notifications' as never) }} />
       </View>
     );
   }
@@ -263,9 +257,4 @@ const styles = StyleSheet.create({
   itemTime: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 2 },
   actionBtn: { marginTop: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: MonoColors.border, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4 },
   actionBtnText: { ...MonoText.caption, color: MonoColors.text },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
-  emptyTitle: { ...MonoText.bodyStrong, color: MonoColors.text },
-  emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
-  emptyBtn: { marginTop: 8, borderWidth: 1, borderColor: MonoColors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 10 },
-  emptyBtnText: { ...MonoText.body, color: MonoColors.text },
 });

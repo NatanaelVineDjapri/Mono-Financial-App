@@ -5,6 +5,7 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EmptyState } from '@/components/EmptyState';
 import { Amount } from '@/components/Amount';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -53,11 +54,7 @@ export function ImportReviewView({ items, saving, onBack, onOpen, onSaveAll }: I
       </View>
 
       {items.length === 0 ? (
-        <View style={styles.empty} testID="import-review-empty">
-          <Icon name="bell" size={26} color={MonoColors.textSecond} />
-          <Text style={styles.emptyTitle}>{importReviewEmptyTitle()}</Text>
-          <Text style={styles.emptyBody}>{importReviewEmptyBody()}</Text>
-        </View>
+        <EmptyState icon="bell" title={importReviewEmptyTitle()} body={importReviewEmptyBody()} testID="import-review-empty" />
       ) : (
         <FlatList
           data={items}
@@ -150,9 +147,6 @@ const styles = StyleSheet.create({
   tagTextStrong: { ...MonoText.caption, color: MonoColors.text },
   tagPlaceholder: { color: MonoColors.textMeta },
 
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
-  emptyTitle: { ...MonoText.bodyStrong, color: MonoColors.text },
-  emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
 
   bar: { paddingTop: 12, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: '#272728', backgroundColor: MonoColors.bg },
 });

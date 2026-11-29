@@ -1678,7 +1678,6 @@ export const portfolioInvestAccountName = pick(en.portfolioInvestAccountName, id
 export const portfolioEmptyTitle = pick(en.portfolioEmptyTitle, id.portfolioEmptyTitle);
 export const portfolioEmptyBody = pick(en.portfolioEmptyBody, id.portfolioEmptyBody);
 export const portfolioEmptyAction = pick(en.portfolioEmptyAction, id.portfolioEmptyAction);
-export const portfolioEmptyNote = pick(en.portfolioEmptyNote, id.portfolioEmptyNote);
 export const portfolioAddRecordA11y = pick(en.portfolioAddRecordA11y, id.portfolioAddRecordA11y);
 export const stockLastPrice = pick(en.stockLastPrice, id.stockLastPrice);
 export const stockRecordedOn = pick(en.stockRecordedOn, id.stockRecordedOn);

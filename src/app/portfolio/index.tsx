@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Amount } from '@/components/Amount';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { EmptyState } from '@/components/EmptyState';
 import { Icon, type IconName } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { ListSkeleton } from '@/components/ListSkeleton';
@@ -55,7 +56,6 @@ import {
   portfolioEditPrices,
   portfolioEmptyAction,
   portfolioEmptyBody,
-  portfolioEmptyNote,
   portfolioEmptyTitle,
   portfolioErrorText,
   portfolioFootnote,
@@ -185,7 +185,7 @@ export default function PortfolioScreen() {
         </View>
 
         {portfolios.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
             <Chip label={portfolioAll()} selected={!selected} onPress={() => setScope(null)} testID="scope-all" />
             {portfolios.map(p => (
               <Chip key={p.id} label={p.name} selected={selected?.id === p.id} onPress={() => setScope(p.id)} testID={`scope-${p.id}`} />
@@ -197,15 +197,7 @@ export default function PortfolioScreen() {
         {!data ? (
           <ListSkeleton rows={4} testID="portfolio-skeleton" />
         ) : stocks.length === 0 && dividends.length === 0 ? (
-          <View style={styles.empty} testID="portfolio-empty">
-            <View style={styles.emptyIcon}>
-              <Icon name="trend" size={28} color={MonoColors.accent} />
-            </View>
-            <Text style={styles.emptyTitle}>{portfolioEmptyTitle()}</Text>
-            <Text style={styles.emptyBody}>{portfolioEmptyBody()}</Text>
-            <Button label={portfolioEmptyAction()} icon="plus" onPress={() => trade('buy')} testID="portfolio-first" />
-            <Text style={styles.emptyNote}>{portfolioEmptyNote()}</Text>
-          </View>
+          <EmptyState icon="trend" title={portfolioEmptyTitle()} body={portfolioEmptyBody()} action={{ label: portfolioEmptyAction(), onPress: () => trade('buy'), testID: 'portfolio-first' }} testID="portfolio-empty" />
         ) : (
           <>
             {stale && (
@@ -409,10 +401,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: MonoColors.bg },
   header: { paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   backText: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  content: { paddingHorizontal: 16, gap: 16 },
+  content: { flexGrow: 1, paddingHorizontal: 16, gap: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 },
   title: { ...MonoText.titleL, color: MonoColors.text, flex: 1 },
   square: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: '#2A2A2B', backgroundColor: '#1D1D1E', alignItems: 'center', justifyContent: 'center' },
+  chipsScroll: { flexGrow: 0 },
   chips: { gap: 8 },
   chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: MonoColors.border, backgroundColor: '#151516' },
   chipOn: { backgroundColor: MonoColors.text, borderColor: MonoColors.text },
@@ -451,11 +444,6 @@ const styles = StyleSheet.create({
   gain: { ...MonoText.figureRow, color: MonoColors.positive },
   roundIcon: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: '#2A2A2B', backgroundColor: '#1D1D1E', alignItems: 'center', justifyContent: 'center' },
   modeBlock: { gap: 8 },
-  empty: { alignItems: 'center', paddingHorizontal: 16, paddingVertical: 48, gap: 10 },
-  emptyIcon: { width: 96, height: 96, borderRadius: 32, borderWidth: 1, borderColor: MonoColors.border, backgroundColor: '#151516', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  emptyTitle: { ...MonoText.titleM, color: MonoColors.text, textAlign: 'center' },
-  emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center', marginBottom: 14 },
-  emptyNote: { ...MonoText.caption, color: MonoColors.textMeta, textAlign: 'center', marginTop: 4 },
   menu: { gap: 10 },
   menuTitle: { ...MonoText.titleM, color: MonoColors.text },
 });

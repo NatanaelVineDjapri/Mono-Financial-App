@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
 import { HeaderRow } from '@/components/HeaderRow';
 import { Icon } from '@/components/Icon';
 import { useHideAmounts } from '@/components/hide-amounts-store';
@@ -203,11 +204,7 @@ export default function RecurringScreen() {
       <View style={s.screen}>
         {backRow}
         <HeaderRow title={recurringTitle()} withTopInset={false} />
-        <View style={s.empty}>
-          <Icon name="refresh" size={26} color={MonoColors.textDisabled} />
-          <Text style={s.emptyBody}>{recurringEmpty()}</Text>
-          <Button label={recurringAdd()} onPress={() => router.push('/recurring/edit' as never)} />
-        </View>
+        <EmptyState icon="refresh" body={recurringEmpty()} action={{ label: recurringAdd(), onPress: () => router.push('/recurring/edit' as never) }} />
       </View>
     );
   }
@@ -309,8 +306,6 @@ const s = StyleSheet.create({
   upcomingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: MonoColors.border, minHeight: 56 },
   upcomingRight: { alignItems: 'flex-end', gap: 2 },
 
-  empty: { flex: 1, padding: 32, justifyContent: 'center', alignItems: 'center', gap: 16 },
-  emptyBody: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
 
   sub: { ...MonoText.bodyS, color: MonoColors.textMeta },
   note: { ...MonoText.bodyS, color: MonoColors.textMeta, textAlign: 'center' },
