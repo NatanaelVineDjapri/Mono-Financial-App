@@ -3,5 +3,14 @@
     "source.fixAll": "explicit",
     "source.organizeImports": "explicit",
     "source.sortMembers": "explicit"
-  }
+  },
+  // android/ is generated and node_modules holds native projects: the Java and Gradle extensions must not import or
+  // build them. Doing so ran Gradle beside the APK build and damaged a file in node_modules.
+  "java.import.gradle.enabled": false,
+  "java.import.exclusions": ["**/node_modules/**", "**/android/**", "**/.metadata/**", "**/archetype-resources/**", "**/META-INF/maven/**"],
+  "java.configuration.updateBuildConfiguration": "disabled",
+  "java.autobuild.enabled": false,
+  "java.gradle.buildServer.enabled": "off",
+  "gradle.autoDetect": "off",
+  "gradle.nestedProjects": false
 }

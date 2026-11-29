@@ -1,0 +1,9 @@
+// Used by tools/build-apk.ps1. The native (CMake) output goes under a short folder: Ninja 1.10 (CMake 3.22) cannot
+// create directories longer than 260 characters on Windows, which react-native-gesture-handler's paths pass.
+allprojects { p ->
+    p.afterEvaluate {
+        if (p.plugins.hasPlugin('com.android.application')) {
+            p.android.externalNativeBuild.cmake.buildStagingDirectory = new File('D:/b')
+        }
+    }
+}
