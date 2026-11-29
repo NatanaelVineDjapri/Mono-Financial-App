@@ -5299,3 +5299,5 @@ export const subBudgetsNone = () => `Add sub-categories in Categories to give ea
 export const subBudgetsAllocated = (sum: string, limit: string) => `${sum} of ${limit} given to sub-categories`;
 export const subBudgetsOver = (amount: string) => `Sub-categories are ${amount} over this budget. Lower one or raise the budget.`;
 export const subBudgetsSection = () => `Sub-categories`;
+export const portfolioCardEmpty = () => `Record your stocks and watch their value here.`;
+export const portfolioCardOpen = () => `Open`;

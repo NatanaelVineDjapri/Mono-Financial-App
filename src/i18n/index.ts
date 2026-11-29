@@ -1782,3 +1782,5 @@ export const subBudgetsNone = pick(en.subBudgetsNone, id.subBudgetsNone);
 export const subBudgetsAllocated = pick(en.subBudgetsAllocated, id.subBudgetsAllocated);
 export const subBudgetsOver = pick(en.subBudgetsOver, id.subBudgetsOver);
 export const subBudgetsSection = pick(en.subBudgetsSection, id.subBudgetsSection);
+export const portfolioCardEmpty = pick(en.portfolioCardEmpty, id.portfolioCardEmpty);
+export const portfolioCardOpen = pick(en.portfolioCardOpen, id.portfolioCardOpen);

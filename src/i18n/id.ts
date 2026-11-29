@@ -5296,3 +5296,5 @@ export const subBudgetsNone = () => `Tambahkan sub-kategori di Kategori untuk me
 export const subBudgetsAllocated = (sum: string, limit: string) => `${sum} dari ${limit} dibagi ke sub-kategori`;
 export const subBudgetsOver = (amount: string) => `Sub-kategori melebihi anggaran ini ${amount}. Turunkan salah satu atau naikkan anggarannya.`;
 export const subBudgetsSection = () => `Sub-kategori`;
+export const portfolioCardEmpty = () => `Catat sahammu dan pantau nilainya di sini.`;
+export const portfolioCardOpen = () => `Buka`;

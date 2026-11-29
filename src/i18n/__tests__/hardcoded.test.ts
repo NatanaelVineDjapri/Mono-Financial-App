@@ -33,6 +33,8 @@ const ALLOWED = [
   'data/db/migrations/v12_nfc_card_links.ts',
   // Category names the scan looks for in the person's own list (Indonesian ones included).
   'features/receipt/draft.ts',
+  // Generated: stock codes and logo drawings, not text (the code BUKA is not the word).
+  'features/portfolio/stockIssuers.ts',
   // Notification copy is Indonesian-only by design (spec: "Indonesian only — not language-switched")
   'features/notifications/copy.ts',
   'features/notifications/scheduler.ts',

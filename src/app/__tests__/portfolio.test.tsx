@@ -9,6 +9,8 @@ import type { Db } from '@/data/db/types';
 import { createAccount } from '@/domain/accounts';
 import { listHoldings, listPortfolios } from '@/domain/portfolio';
 
+import { PortfolioCard } from '@/features/portfolio/PortfolioCard';
+
 import PortfolioScreen from '../portfolio/index';
 import StockScreen from '../portfolio/stock/[id]';
 import TradeScreen from '../portfolio/trade';
@@ -67,6 +69,15 @@ test('buy, look, sell and undo', async () => {
   expect((await listHoldings(mockDb))[0]).toMatchObject({ symbol: 'BBCA.JK', qty_e4: 10_000_000, avg_price_e4: 50_000_000, market_idr: 6_000_000 });
   expect(await listPortfolios(mockDb)).toHaveLength(1);
   await buy.unmount();
+
+  // the Overview's way in
+  const open = jest.fn();
+  const card = await render(wrap(<PortfolioCard onOpen={open} />));
+  await waitFor(() => expect(card.getByText('Rp6.000.000')).toBeTruthy());
+  expect(card.getByText('+Rp1.000.000 · +20,00%')).toBeTruthy();
+  await press(card.getByTestId('overview-portfolio-open'));
+  expect(open).toHaveBeenCalled();
+  await card.unmount();
 
   mockParams = {};
   const main = await render(wrap(<PortfolioScreen />));

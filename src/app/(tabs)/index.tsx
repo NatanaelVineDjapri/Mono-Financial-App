@@ -17,6 +17,7 @@ import { defaultTransactionFilters, type TxTypeFilter } from '@/domain/transacti
 import { useAccountsOverview } from '@/features/accounts/useAccountsOverview';
 import { useBudgetOverview } from '@/features/budgets/useBudgets';
 import { AccountsCarousel } from '@/features/overview/AccountsCarousel';
+import { PortfolioCard } from '@/features/portfolio/PortfolioCard';
 import { BudgetSummaryCard, GoalCard } from '@/features/overview/BudgetGoalCards';
 import { CashFlowCard } from '@/features/overview/CashFlowCard';
 import { FixedExpensesCard } from '@/features/overview/FixedExpensesCard';
@@ -102,6 +103,7 @@ export default function OverviewScreen() {
   const onOpenSummary = useCallback(() => router.push('/summary' as never), [router]);
   const onOpenReports = useCallback(() => router.push('/reports' as never), [router]);
   const onOpenGoals = useCallback(() => router.push('/goals' as never), [router]);
+  const onOpenPortfolio = useCallback(() => router.push('/portfolio' as never), [router]);
   const onAddAccount = useCallback(() => router.push('/account/edit' as never), [router]);
   const onAddTransaction = useCallback(() => router.push('/tx/add' as never), [router]);
   const onSetBudget = useCallback(() => router.push('/budget/edit' as never), [router]);
@@ -188,6 +190,10 @@ export default function OverviewScreen() {
             />
           </Reveal>
         </View>
+
+        <Reveal order={3}>
+          <PortfolioCard onOpen={onOpenPortfolio} />
+        </Reveal>
 
         {quickRecords && quickRecords.length > 0 && (
           <Reveal order={3}>
