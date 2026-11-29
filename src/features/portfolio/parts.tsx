@@ -1,9 +1,9 @@
 // Shared pieces of the portfolio screens, after the owner's "M · Portofolio" boards with the gold swapped for the app's
-// silver: the silver-edged card, the stock tile (logo or letters), profit and loss, the price chart, notes and the name
+// silver: the market value card, the stock tile (logo or letters), profit and loss, the price chart, notes and the name
 // sheet. A gain is green and a loss red, each with its sign and an arrow (never colour alone).
 import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Polygon, Polyline, Rect, Stop, SvgXml, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Polygon, Polyline, Stop, SvgXml, Text as SvgText } from 'react-native-svg';
 
 import { BRAND_ART } from '@/components/BankCard/cardAssets';
 import { Button } from '@/components/Button';
@@ -30,20 +30,11 @@ export function quantityText(qtyE4: number, symbol: string): string {
   return lot > 1 && qtyE4 % (lot * 10_000) === 0 ? portfolioLots(formatE4(qtyE4 / lot)) : portfolioShares(formatE4(qtyE4));
 }
 
-export function GlowCard({ children, testID }: { children: ReactNode; testID?: string }) {
+// The market value card: plain, no bright edge (the owner asked).
+export function HeroCard({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
-    <View style={styles.glow} testID={testID}>
-      <Svg style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={MonoColors.accent} stopOpacity="0.65" />
-            <Stop offset="0.4" stopColor={MonoColors.accent} stopOpacity="0.14" />
-            <Stop offset="0.8" stopColor="#262627" stopOpacity="1" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" rx={21} fill="url(#edge)" />
-      </Svg>
-      <View style={styles.glowInner}>{children}</View>
+    <View style={styles.hero} testID={testID}>
+      {children}
     </View>
   );
 }
@@ -216,8 +207,7 @@ export function NameSheet({ visible, title, initialName, onSave, onClose }: { vi
 }
 
 const styles = StyleSheet.create({
-  glow: { padding: 1, borderRadius: 21 },
-  glowInner: { borderRadius: 20, backgroundColor: '#151516', padding: 20 },
+  hero: { borderRadius: 20, borderWidth: 1, borderColor: '#242425', backgroundColor: '#151516', padding: 20 },
   tile: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   plate: { backgroundColor: '#FFFFFF' },
   letters: { backgroundColor: '#1D1D1E', borderWidth: 1, borderColor: '#2A2A2B' },

@@ -34,7 +34,7 @@ import {
   type HoldingRow,
   type NetWorthMode,
 } from '@/domain/portfolio';
-import { codeOf, GlowCard, NameSheet, Note, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
+import { codeOf, HeroCard, NameSheet, Note, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
 import { PricesSheet } from '@/features/portfolio/PricesSheet';
 import { usePortfolio, usePriceUpdate } from '@/features/portfolio/usePortfolio';
 import { useLogoDownload } from '@/features/portfolio/useStockLogos';
@@ -217,7 +217,7 @@ export default function PortfolioScreen() {
               </Note>
             )}
 
-            <GlowCard testID="portfolio-total">
+            <HeroCard testID="portfolio-total">
               <Text style={styles.cap}>{stale ? portfolioMarketValueEstimate() : portfolioMarketValue()}</Text>
               <Amount value={totals.value} variant="displayS" style={styles.value} />
               {totals.profit != null ? (
@@ -264,7 +264,7 @@ export default function PortfolioScreen() {
               </View>
               {error && <Text style={styles.warn}>{portfolioErrorText(error)}</Text>}
               {totals.incomplete && <Text style={styles.warn}>{portfolioIncomplete()}</Text>}
-            </GlowCard>
+            </HeroCard>
 
             <View style={styles.actions}>
               <Button label={tradeBuyLabel()} icon="buy" onPress={() => trade('buy')} style={styles.action} testID="portfolio-buy" />
