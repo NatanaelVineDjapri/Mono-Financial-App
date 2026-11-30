@@ -1,16 +1,15 @@
 // Shared pieces of the portfolio screens, after the owner's "M · Portofolio" boards with the gold swapped for the app's
-// silver: the market value card, the stock tile (logo or letters), profit and loss, the price chart, notes and the name
+// silver: the market value card, the stock tile (logo or letters), profit and loss, notes and the name
 // sheet. A gain is green and a loss red, each with its sign and an arrow (never colour alone).
 import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Polygon, Polyline, Stop, SvgXml, Text as SvgText } from 'react-native-svg';
+import { SvgXml } from 'react-native-svg';
 
 import { BRAND_ART } from '@/components/BankCard/cardAssets';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { useHideAmounts } from '@/components/hide-amounts-store';
-import { monthAbbrev } from '@/core/date';
 import { pct, rp, shown, shownPct } from '@/core/money';
 import { formatE4, lotSize } from '@/core/price';
 import { closeLabel, portfolioErrorText, portfolioLots, portfolioName, portfolioNamePlaceholder, portfolioSave, portfolioShares } from '@/i18n';
@@ -108,51 +107,6 @@ export function Note({ icon = 'info', children, style }: { icon?: 'info' | 'aler
     <View style={[styles.note, style]}>
       <Icon name={icon} size={20} color={MonoColors.textSecond} />
       <View style={styles.noteBody}>{typeof children === 'string' ? <Text style={styles.noteText}>{children}</Text> : children}</View>
-    </View>
-  );
-}
-
-const CHART_HEIGHT = 120;
-const PAD = 14;
-
-// The closing prices over the months, oldest first; the newest point is the large one.
-export function PriceChart({ points, label }: { points: readonly { on_date: string; price_e4: number }[]; label: string }) {
-  const [width, setWidth] = useState(320);
-  if (points.length < 2) return null;
-  const low = Math.min(...points.map(p => p.price_e4));
-  const high = Math.max(...points.map(p => p.price_e4));
-  const x = (i: number) => PAD + (i * (width - PAD * 2)) / (points.length - 1);
-  const y = (price: number) => (high === low ? 55 : 20 + ((high - price) * 62) / (high - low));
-  const line = points.map((p, i) => `${x(i)},${y(p.price_e4)}`).join(' ');
-  // a month's name under its first point, at most six
-  const firsts = points.map((p, i) => ({ month: p.on_date.slice(0, 7), i })).filter((m, i, all) => i === 0 || all[i - 1].month !== m.month);
-  const every = Math.max(1, Math.ceil(firsts.length / 6));
-  const labels = firsts.filter((_, i) => (firsts.length - 1 - i) % every === 0);
-  const dots = points.length <= 12;
-  return (
-    <View onLayout={e => setWidth(e.nativeEvent.layout.width || 320)} accessible accessibilityRole="image" accessibilityLabel={label} testID="price-chart">
-      <Svg width={width} height={CHART_HEIGHT}>
-        <Defs>
-          <LinearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={MonoColors.accent} stopOpacity="0.22" />
-            <Stop offset="1" stopColor={MonoColors.accent} stopOpacity="0" />
-          </LinearGradient>
-        </Defs>
-        <Polygon points={`${line} ${x(points.length - 1)},90 ${x(0)},90`} fill="url(#area)" />
-        <Polyline points={line} fill="none" stroke={MonoColors.accent} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {points.map((p, i) =>
-          i === points.length - 1 ? (
-            <Circle key={p.on_date} cx={x(i)} cy={y(p.price_e4)} r={5} fill={MonoColors.accent} />
-          ) : dots ? (
-            <Circle key={p.on_date} cx={x(i)} cy={y(p.price_e4)} r={3} fill="#151516" stroke={MonoColors.accent} strokeWidth={1.5} />
-          ) : null,
-        )}
-        {labels.map(m => (
-          <SvgText key={m.month} x={x(m.i)} y={112} fill={MonoColors.textMeta} fontSize={11} textAnchor={m.i === 0 ? 'start' : m.i === points.length - 1 ? 'end' : 'middle'}>
-            {monthAbbrev(m.month)}
-          </SvgText>
-        ))}
-      </Svg>
     </View>
   );
 }

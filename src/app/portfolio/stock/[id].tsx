@@ -18,7 +18,8 @@ import { priceText } from '@/core/price';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite } from '@/data/queryKeys';
 import { deleteStock, deleteTrade, holdingProfit, type TradeKind, type TradeRow } from '@/domain/portfolio';
-import { codeOf, Note, PriceChart, profitColor, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
+import { codeOf, Note, profitColor, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
+import { PriceHistory } from '@/features/portfolio/PriceHistory';
 import { PricesSheet } from '@/features/portfolio/PricesSheet';
 import { usePriceHistory, usePriceUpdate, useStock } from '@/features/portfolio/usePortfolio';
 import { useLogoDownload } from '@/features/portfolio/useStockLogos';
@@ -35,7 +36,6 @@ import {
   priceSourceName,
   removeConfirmLabel,
   stockAverage,
-  stockChartA11y,
   stockChartManual,
   stockChartYahoo,
   stockDelete,
@@ -181,9 +181,9 @@ export default function StockScreen() {
                   <Text style={styles.chipText}>{portfolioEditPrices()}</Text>
                 </Pressable>
               </View>
-              {prices.length >= 2 && !hidden && (
+              {prices.length >= 2 && (
                 <>
-                  <PriceChart points={prices} label={stockChartA11y(codeOf(holding.symbol), priceText(prices[0].price_e4, holding.currency), priceText(prices[prices.length - 1].price_e4, holding.currency))} />
+                  <PriceHistory points={prices} code={codeOf(holding.symbol)} currency={holding.currency} hidden={hidden} />
                   <Text style={styles.sub}>{prices.some(p => p.source === 'yahoo') ? stockChartYahoo() : stockChartManual()}</Text>
                   <Pressable onPress={() => setShowTable(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: showTable }} style={styles.toggle} testID="price-table-toggle">
                     <Text style={styles.muted}>{chartTableToggleLabel(showTable)}</Text>
@@ -192,7 +192,7 @@ export default function StockScreen() {
                     monthly.map(p => (
                       <View key={p.on_date} style={styles.tableRow}>
                         <Text style={styles.muted}>{formatDayMonth(p.on_date)}</Text>
-                        <Text style={styles.tableValue}>{priceText(p.price_e4, holding.currency)}</Text>
+                        <Text style={styles.tableValue}>{shown(priceText(p.price_e4, holding.currency), hidden)}</Text>
                       </View>
                     ))}
                 </>
