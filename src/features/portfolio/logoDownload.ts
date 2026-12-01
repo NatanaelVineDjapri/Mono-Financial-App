@@ -1,6 +1,7 @@
 // Logos of stocks the person holds or finds in a search, for those not bundled with the app: US listings from logoapi.sh
 // (SVG; free, no key; its terms allow caching in an app) and Indonesian ones from Financial Modeling Prep's public company
-// pictures (PNG; free, no key, no stated licence: it may change or stop). CLAUDE.md rule 8: one of the places that may reach
+// pictures, then Stockbit's public logo files for what FMP lacks (new listings; PNG; free, no key, no stated licence: either
+// may change or stop). CLAUDE.md rule 8: one of the places that may reach
 // the network, only while a portfolio screen is used, and what leaves the phone is the stock's code. Each is fetched once and
 // kept as a file; stock_logos keeps the path. The marks belong to their companies. Other markets are not covered.
 import { listStockLogoRows, saveStockLogoRow } from '@/data/repo/stockLogos';
@@ -12,6 +13,7 @@ import { STOCK_PICTURES, STOCK_VECTORS } from './stockLogos';
 
 const US_BASE = 'https://logoapi.sh/icon/ticker';
 const IDX_BASE = 'https://financialmodelingprep.com/image-stock';
+const IDX_SECOND = 'https://assets.stockbit.com/logos/companies';
 const TIMEOUT_MS = 20_000;
 const MAX_BYTES = 100_000;
 const MAX_PNG_BYTES = 200_000;
@@ -36,8 +38,12 @@ export const logoSearchResults = (matches: readonly { symbol: string; exchange: 
     return currency ? [{ symbol: m.symbol, currency, exchange: m.exchange }] : [];
   });
 
-export const logoUrl = (symbol: string) =>
-  isIdxStock({ symbol }) ? `${IDX_BASE}/${encodeURIComponent(symbol.toUpperCase())}.png` : `${US_BASE}/${encodeURIComponent(symbol.toUpperCase().replace('-', '.'))}.svg?fallback=none`;
+// Where to ask, in order: the next one only when the one before has no logo.
+export const logoUrls = (symbol: string): string[] => {
+  const code = symbol.toUpperCase();
+  if (!isIdxStock({ symbol })) return [`${US_BASE}/${encodeURIComponent(code.replace('-', '.'))}.svg?fallback=none`];
+  return [`${IDX_BASE}/${encodeURIComponent(code)}.png`, `${IDX_SECOND}/${encodeURIComponent(code.replace(/\.JK$/, ''))}.png`];
+};
 
 export const logoPath = (stock: LogoStock) => {
   const idx = isIdxStock(stock);
@@ -64,20 +70,30 @@ export function cleanSvg(text: string): string | null {
 
 type Answer = { kind: 'logo'; content: string | Uint8Array } | { kind: 'none' } | { kind: 'later' };
 
-async function ask(symbol: string): Promise<Answer> {
+async function askOne(url: string, png: boolean): Promise<Answer> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(logoUrl(symbol), { signal: controller.signal });
-    if (response.status === 404) return { kind: 'none' };
+    const response = await fetch(url, { signal: controller.signal });
+    // a missing file: 404, or 403 from a storage bucket
+    if (response.status === 404 || response.status === 403) return { kind: 'none' };
     if (!response.ok) return { kind: 'later' };
-    const content = isIdxStock({ symbol }) ? cleanPng(await response.arrayBuffer()) : cleanSvg(await response.text());
+    const content = png ? cleanPng(await response.arrayBuffer()) : cleanSvg(await response.text());
     return content ? { kind: 'logo', content } : { kind: 'none' };
   } catch {
     return { kind: 'later' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function ask(symbol: string): Promise<Answer> {
+  const png = isIdxStock({ symbol });
+  for (const url of logoUrls(symbol)) {
+    const answer = await askOne(url, png);
+    if (answer.kind !== 'none') return answer;
+  }
+  return { kind: 'none' };
 }
 
 const AT_ONCE = 4;

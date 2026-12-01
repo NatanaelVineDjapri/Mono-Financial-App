@@ -1,7 +1,7 @@
 // Logos on demand: what is asked for, what a downloaded picture must look like, and what is remembered.
 import { openMigratedTestDb } from '../../../data/db/openTestDb';
 import { listStockLogoRows } from '../../../data/repo/stockLogos';
-import { cleanPng, cleanSvg, downloadMissingLogos, isIdxStock, isUsStock, logoPath, logoSearchResults, logoUrl } from '../logoDownload';
+import { cleanPng, cleanSvg, downloadMissingLogos, isIdxStock, isUsStock, logoPath, logoSearchResults, logoUrls } from '../logoDownload';
 import { writeLogo } from '../logoFiles';
 
 jest.mock('../logoFiles', () => ({ writeLogo: jest.fn(async () => undefined), readLogo: jest.fn() }));
@@ -22,13 +22,15 @@ beforeEach(() => {
     if (url.includes('ZZZ')) return answer(404);
     if (url.includes('BUSY')) return answer(429);
     if (url.includes('HTML')) return answer(200, '<html></html>', new TextEncoder().encode('<html></html>'));
+    if (url.includes('financialmodelingprep') && /(MBMA|CNTB)/.test(url)) return answer(404);
+    if (url.includes('stockbit') && url.includes('CNTB')) return answer(403);
     return url.endsWith('.png') ? answer(200, '', PNG) : answer(200, SVG);
   }) as unknown as typeof fetch;
 });
 
 test('US listings, only the code is sent', () => {
   expect([isUsStock(stock('NVDA')), isUsStock(stock('BRK-B')), isUsStock(stock('VOD.L', 'GBP')), isUsStock(stock('BBCA.JK', 'IDR'))]).toEqual([true, true, false, false]);
-  expect(logoUrl('brk-b')).toBe('https://logoapi.sh/icon/ticker/BRK.B.svg?fallback=none');
+  expect(logoUrls('brk-b')).toEqual(['https://logoapi.sh/icon/ticker/BRK.B.svg?fallback=none']);
   expect(logoPath(stock('SOUN', 'USD', 'NYSE Arca'))).toBe('stocks/NYSEArca/SOUN.svg');
 });
 
@@ -39,19 +41,30 @@ test('search results: bare codes are US listings, ".JK" ones Indonesian, others 
 
 test('an Indonesian stock gets a picture, unless one is already bundled; only a real PNG is kept', async () => {
   expect([isIdxStock(stock('ADRO.JK', 'IDR')), isIdxStock(stock('NVDA'))]).toEqual([true, false]);
-  expect(logoUrl('adro.jk')).toBe('https://financialmodelingprep.com/image-stock/ADRO.JK.png');
+  expect(logoUrls('adro.jk')).toEqual(['https://financialmodelingprep.com/image-stock/ADRO.JK.png', 'https://assets.stockbit.com/logos/companies/ADRO.png']);
   expect(logoPath(stock('LUCY.JK', 'IDR', 'Jakarta'))).toBe('stocks/Jakarta/LUCY.JK.png');
   expect(cleanPng(PNG.buffer)).not.toBeNull();
   expect(cleanPng(new TextEncoder().encode('<html></html>').buffer as ArrayBuffer)).toBeNull();
 
   const db = await openMigratedTestDb();
   // BBCA has its own artwork in the app
-  expect(await downloadMissingLogos(db, [stock('BBCA.JK', 'IDR', 'Jakarta'), stock('LUCY.JK', 'IDR', 'Jakarta'), stock('HTML.JK', 'IDR', 'Jakarta')], NOW)).toBe(1);
-  expect(asked.map(u => u.split('/').pop())).toEqual(['LUCY.JK.png', 'HTML.JK.png']);
+  const idx = ['BBCA', 'LUCY', 'HTML', 'MBMA', 'CNTB'].map(code => stock(`${code}.JK`, 'IDR', 'Jakarta'));
+  expect(await downloadMissingLogos(db, idx, NOW)).toBe(2);
+  expect(asked.map(u => u.replace(/^https:\/\/([^/]+)\/.*\//, '$1 ')).sort()).toEqual([
+    'financialmodelingprep.com LUCY.JK.png',
+    'financialmodelingprep.com HTML.JK.png',
+    'financialmodelingprep.com MBMA.JK.png',
+    'financialmodelingprep.com CNTB.JK.png',
+    'assets.stockbit.com HTML.png',
+    'assets.stockbit.com MBMA.png',
+    'assets.stockbit.com CNTB.png',
+  ].sort());
   expect(writeLogo).toHaveBeenCalledWith('stocks/Jakarta/LUCY.JK.png', expect.any(Uint8Array));
   expect((await listStockLogoRows(db)).map(r => [r.symbol, r.logo_path])).toEqual([
+    ['CNTB.JK', null],
     ['HTML.JK', null],
     ['LUCY.JK', 'stocks/Jakarta/LUCY.JK.png'],
+    ['MBMA.JK', 'stocks/Jakarta/MBMA.JK.png'],
   ]);
 });
 
