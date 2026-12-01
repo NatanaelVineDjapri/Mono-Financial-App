@@ -3,10 +3,11 @@
 // balance line drawn like the Overview's net cash flow chart (src/components/LineAreaChart). Touch the chart to read the
 // balance and the change on a day.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Amount } from '@/components/Amount';
 import { LineAreaChart } from '@/components/LineAreaChart';
+import { RangePill } from '@/components/RangePill';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { axisLabel, labelIndexes, millionsCallout, niceRange } from '@/core/chartScale';
 import { formatDayMonth, formatShortDate, monthAbbrev } from '@/core/date';
@@ -99,27 +100,7 @@ export function AccountBalanceChart({ detail }: AccountBalanceChartProps) {
 
   const hasChart = history != null && points.length >= 2;
   // The range pill is part of the chart's card (under the plot), so the chart and its controls read as one block.
-  const rangePill = (
-    <View style={styles.rangeTabs} accessibilityRole="radiogroup" testID="account-range">
-      {RANGES.map(r => {
-        const selected = r.key === range;
-        return (
-          <Pressable
-            key={r.key}
-            onPress={() => setRange(r.key)}
-            accessibilityRole="radio"
-            accessibilityLabel={r.label()}
-            accessibilityState={{ selected }}
-            android_ripple={undefined}
-            style={({ pressed }) => [styles.rangeTab, selected && styles.rangeTabSelected, pressed && !selected && styles.pressed]}
-            testID={`account-range-${r.key}`}
-          >
-            <Text style={[styles.rangeTabText, selected && styles.rangeTabTextSelected]}>{r.label()}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  const rangePill = <RangePill options={RANGES.map(r => ({ key: r.key, label: r.label() }))} value={range} onChange={setRange} testID="account-range" />;
 
   return (
     <View style={styles.container} testID="account-hero">
@@ -181,21 +162,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 28, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipText: { ...MonoText.chip },
   vsText: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  rangeTabs: {
-    flexDirection: 'row',
-    minHeight: 44,
-    padding: 4,
-    borderRadius: 22,
-    backgroundColor: MonoColors.card,
-    borderWidth: 1,
-    borderColor: MonoColors.border,
-  },
   pillCard: { backgroundColor: MonoColors.surface, borderRadius: radius.lg, padding: 20 },
-  rangeTab: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
-  rangeTabSelected: { backgroundColor: MonoColors.text },
-  rangeTabText: { ...MonoText.bodyStrong, color: MonoColors.textSecond },
-  rangeTabTextSelected: { color: MonoColors.bg },
-  pressed: { opacity: 0.7 },
   stale: { opacity: 0.5 },
   tooltipDate: { ...MonoText.caption, color: MonoColors.textSecond },
   tooltipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

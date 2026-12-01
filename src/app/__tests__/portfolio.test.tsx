@@ -26,6 +26,7 @@ jest.mock('@/features/portfolio/yahoo', () => ({
   searchSymbols: jest.fn(async () => ({ ok: true, value: [{ symbol: 'BBCA.JK', name: 'Bank Central Asia', exchange: 'Jakarta' }] })),
   fetchQuote: jest.fn(async () => ({ ok: true, value: mockQuote })),
   fetchQuotes: jest.fn(async () => ({ quotes: [mockQuote], failed: null })),
+  fetchCandles: jest.fn(async () => ({ ok: true, value: { prevClose: 55_000_000, candles: [{ at: '2026-10-27', open: 56_000_000, high: 58_500_000, low: 55_500_000, close: 58_000_000 }, { at: '2026-10-28', open: 58_000_000, high: 61_000_000, low: 57_000_000, close: 60_000_000 }] } })),
   fetchHistory: jest.fn(async () => ({ ok: true, value: [{ date: '2026-09-07', priceE4: 55_000_000 }, { date: '2026-10-05', priceE4: 58_000_000 }] })),
 }));
 
@@ -95,6 +96,11 @@ test('buy, look, sell and undo', async () => {
   const stock = await render(wrap(<StockScreen />));
   await waitFor(() => expect(stock.getByTestId('stock-holdings')).toBeTruthy());
   await waitFor(() => expect(stock.getByTestId('price-chart')).toBeTruthy());
+  await waitFor(() => expect(stock.getByText('+Rp500 (+9,09%)')).toBeTruthy());
+  await press(stock.getByTestId('stock-chart-style-candle'));
+  await press(stock.getByTestId('price-table-toggle'));
+  expect(stock.getByText('Buka 5.600 · Tertinggi 5.850 · Terendah 5.550')).toBeTruthy();
+  await press(stock.getByTestId('stock-range-1D'));
   expect(stock.getByText('Beli 10 lot')).toBeTruthy();
   await stock.unmount();
 

@@ -10,7 +10,8 @@ import { openMigratedTestDb, openTestDb } from '../../data/db/openTestDb';
 import type { Db } from '../../data/db/types';
 import { listArchivedAccountRows } from '../../data/repo/accounts';
 import { insertFxRate } from '../../data/repo/fx';
-import { historyFromChart, quoteFromChart } from '../../features/portfolio/yahoo';
+import { priceChange, savedCandles } from '../../core/candles';
+import { candlesFromChart, historyFromChart, quoteFromChart } from '../../features/portfolio/yahoo';
 import { createAccount } from '../accounts';
 import {
   allocationOf,
@@ -289,4 +290,21 @@ test('Yahoo answers: pence become pounds, history skips gaps, a broken answer is
   const history = { chart: { result: [{ meta: { currency: 'IDR' }, timestamp: [1_700_000_000, 1_700_600_000], indicators: { quote: [{ close: [9800, null] }] } }] } };
   expect(historyFromChart(history)).toEqual([{ date: '2023-11-14', priceE4: 98_000_000 }]);
   expect(historyFromChart({})).toEqual([]);
+});
+
+test('candles: the exchange clock, rows with a gap left out, change and saved prices', () => {
+  const body = { chart: { result: [{ meta: { currency: 'IDR', gmtoffset: 25_200, chartPreviousClose: 6000 }, timestamp: [1_700_000_000, 1_700_000_900], indicators: { quote: [{ open: [6000, null], high: [6100, 6200], low: [5950, 6000], close: [6050, 6100] }] } }] } };
+  expect(candlesFromChart(body, '1D')).toEqual({ prevClose: 60_000_000, candles: [{ at: '2023-11-15T05:13', open: 60_000_000, high: 61_000_000, low: 59_500_000, close: 60_500_000 }] });
+  expect(candlesFromChart(body, '1M').candles[0].at).toBe('2023-11-15');
+  expect(candlesFromChart({}, '1Y')).toEqual({ candles: [], prevClose: null });
+
+  expect(priceChange(55_000_000, 60_000_000)).toEqual({ amount: 5_000_000, bp: 909 });
+  expect(priceChange(60_000_000, 55_000_000)).toEqual({ amount: -5_000_000, bp: -833 });
+  expect(priceChange(0, 10)).toEqual({ amount: 10, bp: null });
+
+  const saved = [{ on_date: '2025-12-01', price_e4: 1 }, { on_date: '2026-10-05', price_e4: 2 }, { on_date: '2026-10-26', price_e4: 3 }];
+  expect(savedCandles(saved, '1D', '2026-10-28')).toEqual([]);
+  expect(savedCandles(saved, '1W', '2026-10-28').map(c => c.close)).toEqual([3]);
+  expect(savedCandles(saved, '1M', '2026-10-28').map(c => c.close)).toEqual([2, 3]);
+  expect(savedCandles(saved, '1Y', '2026-10-28').map(c => c.close)).toEqual([1, 2, 3]);
 });

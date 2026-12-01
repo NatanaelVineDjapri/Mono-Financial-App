@@ -2,6 +2,7 @@
 // CLAUDE.md rule 8: one of the places allowed to reach the network, only while a portfolio screen is used. What leaves
 // the phone is the words searched for and the symbols held; never quantities, prices paid or anything else.
 // Prices can be delayed (about 10 to 15 minutes on some exchanges). Float maths only here, at the boundary.
+import type { Candle, PriceRange } from '@/core/candles';
 import type { Quote } from '@/data/repo/portfolio';
 
 const BASE = 'https://query1.finance.yahoo.com';
@@ -71,7 +72,7 @@ export async function fetchQuote(symbol: string): Promise<StockResult<Quote>> {
   return quote ? { ok: true, value: quote } : { ok: false, error: 'invalid' };
 }
 
-// Closing prices of the last six months, one a week, for the chart.
+// Closing prices of the last year, one a week, kept for when there is no connection.
 export function historyFromChart(body: unknown): { date: string; priceE4: number }[] {
   const result = (body as { chart?: { result?: { meta?: { currency?: unknown }; timestamp?: unknown[]; indicators?: { quote?: { close?: unknown[] }[] } }[] } }).chart?.result?.[0];
   const times = result?.timestamp;
@@ -89,8 +90,45 @@ export function historyFromChart(body: unknown): { date: string; priceE4: number
 }
 
 export async function fetchHistory(symbol: string): Promise<StockResult<{ date: string; priceE4: number }[]>> {
-  const result = await getJson(`${BASE}/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1wk`);
+  const result = await getJson(`${BASE}/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1wk`);
   return result.ok ? { ok: true, value: historyFromChart(result.value) } : result;
+}
+
+// What to ask for each range of the chart: its span and the width of one candle.
+const CANDLE_QUERY: Record<PriceRange, string> = { '1D': 'range=1d&interval=15m', '1W': 'range=5d&interval=1h', '1M': 'range=1mo&interval=1d', '1Y': 'range=1y&interval=1wk' };
+
+export interface Candles {
+  candles: Candle[];
+  prevClose: number | null; // the close just before the range, what its change is measured from
+}
+
+// Times are shown in the exchange's own clock (gmtoffset), so one trading day stays one day.
+export function candlesFromChart(body: unknown, range: PriceRange): Candles {
+  type Series = unknown[] | undefined;
+  const result = (body as { chart?: { result?: { meta?: Record<string, unknown>; timestamp?: unknown[]; indicators?: { quote?: { open?: Series; high?: Series; low?: Series; close?: Series }[] } }[] } }).chart?.result?.[0];
+  const times = result?.timestamp;
+  const quote = result?.indicators?.quote?.[0];
+  if (!result || !Array.isArray(times) || !quote) return { candles: [], prevClose: null };
+  const currency = result.meta?.currency;
+  const divide = typeof currency === 'string' && HUNDREDTHS[currency] ? 100 : 1;
+  const e4 = (value: unknown) => (typeof value === 'number' && value > 0 ? Math.round((value / divide) * 10000) : null);
+  const offset = typeof result.meta?.gmtoffset === 'number' ? result.meta.gmtoffset : 0;
+  const candles: Candle[] = [];
+  times.forEach((time, i) => {
+    const open = e4(quote.open?.[i]);
+    const high = e4(quote.high?.[i]);
+    const low = e4(quote.low?.[i]);
+    const close = e4(quote.close?.[i]);
+    if (typeof time !== 'number' || !open || !high || !low || !close) return;
+    const local = new Date((time + offset) * 1000).toISOString();
+    candles.push({ at: local.slice(0, range === '1D' || range === '1W' ? 16 : 10), open, high, low, close });
+  });
+  return { candles, prevClose: e4(result.meta?.chartPreviousClose) };
+}
+
+export async function fetchCandles(symbol: string, range: PriceRange): Promise<StockResult<Candles>> {
+  const result = await getJson(`${BASE}/v8/finance/chart/${encodeURIComponent(symbol)}?${CANDLE_QUERY[range]}`);
+  return result.ok ? { ok: true, value: candlesFromChart(result.value, range) } : result;
 }
 
 // One symbol at a time; stops early when there is no connection or the service says to slow down.

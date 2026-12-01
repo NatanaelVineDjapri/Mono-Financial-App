@@ -12,32 +12,27 @@ import { Icon, type IconName } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { ListSkeleton } from '@/components/ListSkeleton';
 import { useHideAmounts } from '@/components/hide-amounts-store';
-import { formatDayMonth, formatShortDate } from '@/core/date';
+import { formatShortDate } from '@/core/date';
 import { rp, shown } from '@/core/money';
 import { priceText } from '@/core/price';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite } from '@/data/queryKeys';
 import { deleteStock, deleteTrade, holdingProfit, type TradeKind, type TradeRow } from '@/domain/portfolio';
 import { codeOf, Note, profitColor, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
-import { PriceHistory } from '@/features/portfolio/PriceHistory';
 import { PricesSheet } from '@/features/portfolio/PricesSheet';
+import { StockChart } from '@/features/portfolio/StockChart';
 import { usePriceHistory, usePriceUpdate, useStock } from '@/features/portfolio/usePortfolio';
 import { useLogoDownload } from '@/features/portfolio/useStockLogos';
 import {
   backLabel,
   cancelLabel,
-  chartTableToggleLabel,
-  portfolioEditPrices,
   portfolioErrorText,
   portfolioInvested,
   portfolioMarketValue,
-  portfolioNoPrices,
   portfolioTitle,
   priceSourceName,
   removeConfirmLabel,
   stockAverage,
-  stockChartManual,
-  stockChartYahoo,
   stockDelete,
   stockDeleteBody,
   stockDeleteTitle,
@@ -46,7 +41,6 @@ import {
   stockGone,
   stockHistory,
   stockHoldings,
-  stockLastPrice,
   stockMenu,
   stockPerShare,
   stockQuantity,
@@ -117,14 +111,12 @@ export default function StockScreen() {
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState<'stock' | TradeRow | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [showTable, setShowTable] = useState(false);
 
   const holding = data?.holding ?? null;
   const trades = data?.trades ?? [];
   const prices = data?.prices ?? [];
   const profit = holding ? holdingProfit(holding) : null;
   const money = (value: number | null) => (value == null ? '—' : shown(rp(value), hidden));
-  const monthly = [...new Map(prices.map(p => [p.on_date.slice(0, 7), p])).values()];
 
   const trade = (kind: 'buy' | 'sell' | 'dividend') =>
     holding && router.push({ pathname: '/portfolio/trade', params: { kind, position: String(holding.id) } } as never);
@@ -169,35 +161,17 @@ export default function StockScreen() {
               </Pressable>
             </View>
 
-            <View style={styles.card}>
-              <View style={styles.priceHead}>
-                <View style={styles.rowText}>
-                  <Text style={styles.cap}>{stockLastPrice()}</Text>
-                  <Text style={styles.price}>{holding.price_e4 != null ? shown(priceText(holding.price_e4, holding.currency), hidden) : portfolioNoPrices()}</Text>
-                  {data.quote && <Text style={styles.sub}>{stockRecordedOn(formatShortDate(data.quote.asOf.slice(0, 10)), priceSourceName(data.quote.source))}</Text>}
-                </View>
-                <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel={portfolioEditPrices()} style={styles.chip} testID="stock-edit-price">
-                  <Icon name="pencil" size={16} color={MonoColors.text} />
-                  <Text style={styles.chipText}>{portfolioEditPrices()}</Text>
-                </Pressable>
-              </View>
-              {prices.length >= 2 && (
-                <>
-                  <PriceHistory points={prices} code={codeOf(holding.symbol)} currency={holding.currency} hidden={hidden} />
-                  <Text style={styles.sub}>{prices.some(p => p.source === 'yahoo') ? stockChartYahoo() : stockChartManual()}</Text>
-                  <Pressable onPress={() => setShowTable(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: showTable }} style={styles.toggle} testID="price-table-toggle">
-                    <Text style={styles.muted}>{chartTableToggleLabel(showTable)}</Text>
-                  </Pressable>
-                  {showTable &&
-                    monthly.map(p => (
-                      <View key={p.on_date} style={styles.tableRow}>
-                        <Text style={styles.muted}>{formatDayMonth(p.on_date)}</Text>
-                        <Text style={styles.tableValue}>{shown(priceText(p.price_e4, holding.currency), hidden)}</Text>
-                      </View>
-                    ))}
-                </>
-              )}
-            </View>
+            <StockChart
+              key={holding.symbol}
+              symbol={holding.symbol}
+              code={codeOf(holding.symbol)}
+              currency={holding.currency}
+              price={holding.price_e4}
+              recorded={data.quote ? stockRecordedOn(formatShortDate(data.quote.asOf.slice(0, 10)), priceSourceName(data.quote.source)) : null}
+              prices={prices}
+              hidden={hidden}
+              onEdit={() => setEditing(true)}
+            />
 
             <View style={styles.actions}>
               <Button label={tradeBuyLabel()} icon="buy" onPress={() => trade('buy')} style={styles.action} testID="stock-buy" />
@@ -270,16 +244,8 @@ const styles = StyleSheet.create({
   square: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: '#2A2A2B', backgroundColor: '#1D1D1E', alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: MonoColors.surface, borderRadius: 20, borderWidth: 1, borderColor: '#242425', padding: 16, gap: 6 },
   flush: { padding: 0, gap: 0, overflow: 'hidden' },
-  priceHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  price: { ...MonoText.titleL, color: MonoColors.text, fontVariant: ['tabular-nums'] },
   cap: { ...MonoText.label, color: MonoColors.textMeta, textTransform: 'uppercase' },
   sub: { ...MonoText.caption, color: MonoColors.textMeta },
-  muted: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: MonoColors.border, backgroundColor: '#151516' },
-  chipText: { ...MonoText.bodyS, color: MonoColors.text },
-  toggle: { minHeight: 44, justifyContent: 'center' },
-  tableRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
-  tableValue: { ...MonoText.figureRow, color: MonoColors.text },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { flexGrow: 1, minWidth: 96 },
   sectionHead: { paddingHorizontal: 4, paddingBottom: 8 },

@@ -5,9 +5,9 @@
 // The curve is a Catmull-Rom spline whose control points are clamped between the two points they join, so a steep
 // step can never swing past its neighbours (the line never dips below, or rises above, a balance it did not have).
 // Presentation only: the values come from the caller (views), the axis from src/core/chartScale.
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, Path, Rect } from 'react-native-svg';
 
 import { AreaGradient, CHART_LINE_WIDTH, DottedGrid } from '@/components/chartParts';
 
@@ -86,9 +86,12 @@ export interface LineAreaChartProps {
   compact?: boolean;
   // Wider than usual when the y labels are long ("100 jt"), so they stay on one line.
   yGutter?: number;
+  // Candlesticks instead of the line (the stock chart), one per value. The axis must cover their highs and lows. A rise is
+  // hollow and green, a fall filled and red, so the colour is not the only sign.
+  candles?: readonly { open: number; high: number; low: number; close: number }[];
 }
 
-export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hideYLabels = false, renderTooltip, accessibilityLabel, testID, footer, dimmed = false, referenceValue, endLabel, compact = false, yGutter = Y_LABEL_W }: LineAreaChartProps) {
+export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hideYLabels = false, renderTooltip, accessibilityLabel, testID, footer, dimmed = false, referenceValue, endLabel, compact = false, yGutter = Y_LABEL_W, candles }: LineAreaChartProps) {
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
 
@@ -97,7 +100,10 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
   const plotRight = Math.max(plotLeft + 40, width - RIGHT_PAD);
   const plotW = plotRight - plotLeft;
   const stepX = count > 1 ? plotW / (count - 1) : 0;
-  const xAt = (index: number) => (count > 1 ? plotLeft + index * stepX : plotLeft + plotW / 2);
+  // candles each take a slot, so the first and the last are not cut in half at the edges
+  const slot = candles && count > 0 ? plotW / count : 0;
+  const bodyW = clamp(slot * 0.64, 2, 12);
+  const xAt = (index: number) => (candles ? plotLeft + slot * (index + 0.5) : count > 1 ? plotLeft + index * stepX : plotLeft + plotW / 2);
   const span = axis.high - axis.low || 1;
   const yAt = (value: number) => TOP_PAD + ((axis.high - value) / span) * CHART_H;
   const points = values.map((value, index) => ({ x: xAt(index), y: yAt(value) }));
@@ -107,7 +113,7 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
 
   const pick = (locationX: number) => {
     if (count === 0 || stepX === 0) return;
-    setActive(clamp(Math.round((locationX - plotLeft) / stepX), 0, count - 1));
+    setActive(clamp(candles ? Math.floor((locationX - plotLeft) / slot) : Math.round((locationX - plotLeft) / stepX), 0, count - 1));
   };
 
   return (
@@ -133,17 +139,29 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
                 <AreaGradient id="lineAreaFill" />
               </Defs>
               <DottedGrid xs={xLabelIndexes.map(xAt)} ys={axis.ticks.map(yAt)} left={plotLeft} right={plotRight} top={TOP_PAD} bottom={TOP_PAD + CHART_H} />
-              <Path d={area} fill="url(#lineAreaFill)" />
+              {!candles && <Path d={area} fill="url(#lineAreaFill)" />}
               {referenceValue != null && (
                 <Line x1={plotLeft} x2={plotRight} y1={yAt(referenceValue)} y2={yAt(referenceValue)} stroke={MonoColors.textSecond} strokeWidth={1.5} strokeDasharray={[6, 5]} />
               )}
-              <Path d={line} fill="none" stroke={MonoColors.accent} strokeWidth={CHART_LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />
-              {last && <Circle cx={last.x} cy={last.y} r={9} fill={MonoColors.accent} fillOpacity={0.16} />}
-              {last && <Circle cx={last.x} cy={last.y} r={4} fill={MonoColors.accent} />}
+              {!candles && <Path d={line} fill="none" stroke={MonoColors.accent} strokeWidth={CHART_LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />}
+              {!candles && last && <Circle cx={last.x} cy={last.y} r={9} fill={MonoColors.accent} fillOpacity={0.16} />}
+              {!candles && last && <Circle cx={last.x} cy={last.y} r={4} fill={MonoColors.accent} />}
+              {candles?.map((candle, index) => {
+                const up = candle.close > candle.open;
+                const color = up ? MonoColors.positive : candle.close < candle.open ? MonoColors.negative : MonoColors.textSecond;
+                const x = xAt(index);
+                const top = yAt(Math.max(candle.open, candle.close));
+                return (
+                  <Fragment key={index}>
+                    <Line x1={x} x2={x} y1={yAt(candle.high)} y2={yAt(candle.low)} stroke={color} strokeWidth={1} />
+                    <Rect x={x - bodyW / 2} y={top} width={bodyW} height={Math.max(1.5, yAt(Math.min(candle.open, candle.close)) - top)} fill={up ? MonoColors.surface : color} stroke={color} strokeWidth={1} />
+                  </Fragment>
+                );
+              })}
               {active !== null && points[active] && (
                 <>
                   <Line x1={points[active].x} x2={points[active].x} y1={TOP_PAD} y2={TOP_PAD + CHART_H} stroke={MonoColors.textMeta} strokeWidth={1} strokeDasharray={[4, 4]} />
-                  <Circle cx={points[active].x} cy={points[active].y} r={4.5} fill={MonoColors.accent} />
+                  {!candles && <Circle cx={points[active].x} cy={points[active].y} r={4.5} fill={MonoColors.accent} />}
                 </>
               )}
             </Svg>

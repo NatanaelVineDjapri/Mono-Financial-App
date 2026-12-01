@@ -1,8 +1,9 @@
 // Reads for the portfolio screens, and the price update: prices from Yahoo (features/portfolio/yahoo), then exchange
 // rates for foreign stocks through the normal rate refresh. Never blocks the screen; a failure keeps what is stored.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { PriceRange } from '@/core/candles';
 import { nowIso, today as todayLocal } from '@/core/clock';
 import { addMonths } from '@/core/date';
 import { useDb } from '@/data/db/DbProvider';
@@ -24,7 +25,7 @@ import {
   listSymbols,
 } from '@/domain/portfolio';
 
-import { fetchHistory, fetchQuotes, type StockError } from './yahoo';
+import { fetchCandles, fetchHistory, fetchQuotes, type StockError } from './yahoo';
 
 const STALE_MS = 5 * 60 * 1000;
 
@@ -54,7 +55,7 @@ export function useStock(positionId: number) {
       return {
         holding,
         trades: holding ? await listTrades(db, positionId) : [],
-        prices: holding ? await listPrices(db, holding.symbol, addMonths(todayLocal(), -6)) : [],
+        prices: holding ? await listPrices(db, holding.symbol, addMonths(todayLocal(), -12)) : [],
         quote: holding?.as_of ? { asOf: holding.as_of, source: holding.price_source ?? 'yahoo' } : null,
       };
     },
@@ -82,6 +83,21 @@ export function usePriceHistory(symbol: string | null) {
       })
       .catch(() => undefined);
   }, [symbol, db, queryClient]);
+}
+
+// The chart's candles for one range: held in memory only, asked again after five minutes. A failure is not cached.
+export function useCandles(symbol: string, range: PriceRange) {
+  return useQuery({
+    queryKey: ['portfolio', 'candles', symbol, range],
+    queryFn: async () => {
+      const result = await fetchCandles(symbol, range);
+      if (!result.ok) throw new Error(result.error);
+      return { range, ...result.value };
+    },
+    staleTime: STALE_MS,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
 }
 
 // The rupiah accounts money can leave or enter, in the shape the account picker takes.
