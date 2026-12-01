@@ -24,6 +24,7 @@ export interface QuickRecord {
   accountName: string;
   categoryId: number | null;
   categoryName: string | null;
+  categoryIcon?: string | null; // the category's icon key (features/categories/icons)
   amount: number; // rupiah, taken from the newest record of this shortcut
   count: number;
   lastOn: string;
@@ -44,6 +45,7 @@ export async function getQuickRecords(db: Db, limit = QUICK_RECORD_LIMIT, today 
     accountName: row.account_name,
     categoryId: row.category_id,
     categoryName: row.category_name,
+    categoryIcon: row.category_icon,
     amount: row.amount,
     count: row.use_count,
     lastOn: row.last_on,

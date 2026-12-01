@@ -1,11 +1,12 @@
 // "Catat cepat": the five things the person records most often, as one card. Each item is a
-// circular initial (the same avatar language as the header) with the place or category that
-// names it. Tapping opens the add form already filled in — type, account, category, amount and
+// disc with its category's icon, over the place or category that names it (one line, cut with
+// an ellipsis; the whole name is in the accessibility label). Tapping opens the add form already filled in — type, account, category, amount and
 // place — so a coffee recorded every morning takes one tap and one Save.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { useHideAmounts } from '@/components/hide-amounts-store';
+import { CategoryIcon } from '@/features/categories/CategoryIcon';
 import { rp, shown } from '@/core/money';
 import type { QuickRecord } from '@/domain/quickRecords';
 import { quickRecordAccessibilityLabel, quickRecordTitle } from '@/i18n';
@@ -13,10 +14,6 @@ import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 import { SectionHeader } from './SectionHeader';
-
-function initial(name: string): string {
-  return name.trim().charAt(0).toUpperCase() || '?';
-}
 
 function QuickRecordItem({ item, hidden, onPress }: { item: QuickRecord; hidden: boolean; onPress: () => void }) {
   return (
@@ -29,9 +26,9 @@ function QuickRecordItem({ item, hidden, onPress }: { item: QuickRecord; hidden:
       testID={`quick-record-${item.source}-${item.label}`}
     >
       <View style={styles.avatar}>
-        <Text style={styles.initial}>{initial(item.label)}</Text>
+        <CategoryIcon iconKey={item.categoryIcon} testID={`quick-record-icon-${item.label}`} />
       </View>
-      <Text style={styles.name} numberOfLines={2}>
+      <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
         {item.label}
       </Text>
     </Pressable>
@@ -85,6 +82,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: MonoColors.border,
   },
-  initial: { ...MonoText.bodyStrong, color: MonoColors.text },
-  name: { ...MonoText.caption, color: MonoColors.textSecond, maxWidth: '100%', textAlign: 'center' },
+  name: { ...MonoText.caption, color: MonoColors.textSecond, alignSelf: 'stretch', textAlign: 'center' },
 });

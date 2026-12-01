@@ -443,6 +443,7 @@ export interface QuickRecordRow {
   account_name: string;
   category_id: number | null;
   category_name: string | null;
+  category_icon: string | null;
   amount: number;
   use_count: number;
   last_on: string;
@@ -557,6 +558,7 @@ export function listQuickRecordSources(db: Db, limit: number, since: string): Pr
             a.name as account_name,
             d.category_id as category_id,
             c.name as category_name,
+            c.icon as category_icon,
             t.amount as amount,
             d.use_count as use_count,
             d.last_on as last_on

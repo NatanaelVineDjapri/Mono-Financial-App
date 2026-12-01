@@ -34,11 +34,13 @@ const ITEMS: QuickRecord[] = [
 ];
 
 describe('QuickRecordCard', () => {
-  test('shows the note and its initial, without a count', async () => {
+  test('shows the note on one line under its category icon, without a count', async () => {
     const result = await render(<QuickRecordCard items={ITEMS} onOpenRecord={jest.fn()} />);
     expect(result.getByText('Catat cepat')).toBeTruthy();
     expect(result.getByText('Food & drink')).toBeTruthy();
-    expect(result.getByText('F')).toBeTruthy();
+    expect(result.getByTestId('quick-record-icon-Food & drink', { includeHiddenElements: true })).toBeTruthy();
+    expect(result.queryByText('F')).toBeNull();
+    expect(result.getByText('Food & drink').props.numberOfLines).toBe(1);
     expect(result.getByText('Kantor')).toBeTruthy();
     expect(result.queryByText('4×')).toBeNull();
   });
