@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shown until the app has been opened once; after that the words come from src/i18n. -->
+<!-- The widget picker's words (English); what a placed widget says comes from src/i18n. -->
 <resources>
-  <string name="mono_widget_description">Record a transaction from the home screen</string>
-  <string name="mono_widget_scan">Scan</string>
-  <string name="mono_widget_scan_a11y">Scan a receipt</string>
-  <string name="mono_widget_ai">AI chat</string>
-  <string name="mono_widget_ai_a11y">Add with AI chat</string>
-  <string name="mono_widget_add">Add</string>
-  <string name="mono_widget_add_a11y">Add manually</string>
+  <string name="mono_widget_eye">Show or hide amounts</string>
+  <string name="mono_widget_add">Add manually</string>
+  <string name="mono_widget_actions_title">Quick actions</string>
+  <string name="mono_widget_actions_about">Record, transfer or scan from the home screen</string>
+  <string name="mono_widget_net_title">Net worth</string>
+  <string name="mono_widget_net_about">Net worth and its change, with a button to record</string>
+  <string name="mono_widget_budget_title">Budget</string>
+  <string name="mono_widget_budget_about">How much of this month\'s limit is used</string>
+  <string name="mono_widget_flow_title">Cash flow</string>
+  <string name="mono_widget_flow_about">Income, expenses and net of this month</string>
 </resources>

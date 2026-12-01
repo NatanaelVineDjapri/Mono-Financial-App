@@ -1,4 +1,4 @@
-// A tap on the home screen widget (/widget/scan, /widget/ai, /widget/add).
+// A tap on a home screen widget (/widget/add, /widget/budget, ...).
 import { useLocalSearchParams } from 'expo-router';
 
 import { WidgetRedirect } from '@/features/widget/WidgetRedirect';

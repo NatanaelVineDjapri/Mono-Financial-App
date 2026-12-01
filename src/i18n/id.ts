@@ -5307,7 +5307,20 @@ export const subBudgetsSection = () => `Sub-kategori`;
 export const portfolioCardEmpty = () => `Catat sahammu dan pantau nilainya di sini.`;
 export const portfolioCardOpen = () => `Buka`;
 
-// Home screen widget
+// Home screen widgets
 export const widgetScan = () => `Scan`;
-export const widgetAi = () => `Chat AI`;
-export const widgetAdd = () => `Catat`;
+export const widgetRecord = () => `Catat`;
+export const widgetTransfer = () => `Transfer`;
+export const widgetNetWorth = () => `Kekayaan bersih`;
+export const widgetBudget = () => `Anggaran`;
+export const widgetCashFlow = () => `Arus kas`;
+export const widgetTransfersExcluded = () => `tanpa transfer`;
+export const widgetIncome = () => `Pemasukan`;
+export const widgetExpenses = () => `Pengeluaran`;
+export const widgetNet = () => `Selisih`;
+export const widgetUsed = () => `terpakai`;
+export const widgetLeft = () => `tersisa`;
+export const widgetOverBy = () => `Lebih`;
+export const widgetNoLimit = () => `Belum ada batas bulanan`;
+export const widgetEmpty = () => `Buka MONO untuk memuat angkamu`;
+export const widgetVs = (month: string) => `vs ${month}`;

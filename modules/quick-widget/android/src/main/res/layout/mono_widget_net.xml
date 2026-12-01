@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+
+  <ImageView
+    android:id="@+id/mono_widget_picture"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scaleType="fitXY" />
+
+  <!-- the eye (top right) and the + (bottom right) drawn in the picture -->
+  <FrameLayout
+    android:id="@+id/mono_widget_first"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:layout_gravity="top|end"
+    android:contentDescription="@string/mono_widget_eye"
+    android:focusable="true" />
+
+  <FrameLayout
+    android:id="@+id/mono_widget_second"
+    android:layout_width="60dp"
+    android:layout_height="60dp"
+    android:layout_gravity="bottom|end"
+    android:contentDescription="@string/mono_widget_add"
+    android:focusable="true" />
+</FrameLayout>

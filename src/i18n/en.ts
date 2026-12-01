@@ -5310,7 +5310,20 @@ export const subBudgetsSection = () => `Sub-categories`;
 export const portfolioCardEmpty = () => `Record your stocks and watch their value here.`;
 export const portfolioCardOpen = () => `Open`;
 
-// Home screen widget
+// Home screen widgets
 export const widgetScan = () => `Scan`;
-export const widgetAi = () => `AI chat`;
-export const widgetAdd = () => `Add`;
+export const widgetRecord = () => `Record`;
+export const widgetTransfer = () => `Transfer`;
+export const widgetNetWorth = () => `Net worth`;
+export const widgetBudget = () => `Budget`;
+export const widgetCashFlow = () => `Cash flow`;
+export const widgetTransfersExcluded = () => `transfers excluded`;
+export const widgetIncome = () => `Income`;
+export const widgetExpenses = () => `Expenses`;
+export const widgetNet = () => `Net`;
+export const widgetUsed = () => `used`;
+export const widgetLeft = () => `left`;
+export const widgetOverBy = () => `Over by`;
+export const widgetNoLimit = () => `No monthly limit`;
+export const widgetEmpty = () => `Open MONO to load your figures`;
+export const widgetVs = (month: string) => `vs ${month}`;
