@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/mono_widget_bg"
+  android:baselineAligned="false"
+  android:orientation="horizontal"
+  android:padding="6dp">
+
+  <LinearLayout
+    android:id="@+id/mono_widget_scan"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:contentDescription="@string/mono_widget_scan_a11y"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <ImageView
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/mono_widget_disc"
+      android:importantForAccessibility="no"
+      android:padding="10dp"
+      android:src="@drawable/mono_widget_ic_scan" />
+
+    <TextView
+      android:id="@+id/mono_widget_scan_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:paddingTop="4dp"
+      android:text="@string/mono_widget_scan"
+      android:textColor="#F5F5F5"
+      android:textSize="12sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/mono_widget_ai"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:contentDescription="@string/mono_widget_ai_a11y"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <ImageView
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/mono_widget_disc"
+      android:importantForAccessibility="no"
+      android:padding="10dp"
+      android:src="@drawable/mono_widget_ic_chat" />
+
+    <TextView
+      android:id="@+id/mono_widget_ai_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:paddingTop="4dp"
+      android:text="@string/mono_widget_ai"
+      android:textColor="#F5F5F5"
+      android:textSize="12sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/mono_widget_add"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:contentDescription="@string/mono_widget_add_a11y"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <ImageView
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/mono_widget_disc"
+      android:importantForAccessibility="no"
+      android:padding="10dp"
+      android:src="@drawable/mono_widget_ic_pencil" />
+
+    <TextView
+      android:id="@+id/mono_widget_add_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:paddingTop="4dp"
+      android:text="@string/mono_widget_add"
+      android:textColor="#F5F5F5"
+      android:textSize="12sp" />
+  </LinearLayout>
+</LinearLayout>

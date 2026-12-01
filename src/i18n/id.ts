@@ -5306,3 +5306,8 @@ export const subBudgetsOver = (amount: string) => `Sub-kategori melebihi anggara
 export const subBudgetsSection = () => `Sub-kategori`;
 export const portfolioCardEmpty = () => `Catat sahammu dan pantau nilainya di sini.`;
 export const portfolioCardOpen = () => `Buka`;
+
+// Home screen widget
+export const widgetScan = () => `Scan`;
+export const widgetAi = () => `Chat AI`;
+export const widgetAdd = () => `Catat`;

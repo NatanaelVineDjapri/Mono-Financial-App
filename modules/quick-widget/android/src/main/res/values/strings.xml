@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown until the app has been opened once; after that the words come from src/i18n. -->
+<resources>
+  <string name="mono_widget_description">Record a transaction from the home screen</string>
+  <string name="mono_widget_scan">Scan</string>
+  <string name="mono_widget_scan_a11y">Scan a receipt</string>
+  <string name="mono_widget_ai">AI chat</string>
+  <string name="mono_widget_ai_a11y">Add with AI chat</string>
+  <string name="mono_widget_add">Add</string>
+  <string name="mono_widget_add_a11y">Add manually</string>
+</resources>

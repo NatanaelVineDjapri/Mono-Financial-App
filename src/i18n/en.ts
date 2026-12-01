@@ -5309,3 +5309,8 @@ export const subBudgetsOver = (amount: string) => `Sub-categories are ${amount} 
 export const subBudgetsSection = () => `Sub-categories`;
 export const portfolioCardEmpty = () => `Record your stocks and watch their value here.`;
 export const portfolioCardOpen = () => `Open`;
+
+// Home screen widget
+export const widgetScan = () => `Scan`;
+export const widgetAi = () => `AI chat`;
+export const widgetAdd = () => `Add`;

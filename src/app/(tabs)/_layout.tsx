@@ -20,6 +20,7 @@ import { TabFabMenu, type TabFabMenuItem } from '@/components/TabFabMenu';
 import { useTabBarVisibility } from '@/components/tab-bar-visibility-store';
 import { aiEntryRoute, useAiConfigured } from '@/features/ai_chat/aiEntry';
 import { NfcTapHost } from '@/features/nfc/NfcTapHost';
+import { syncQuickWidgetWords } from '@/features/widget/quickWidget';
 import {
   addMenuAiAccessibilityLabel,
   addMenuManualAccessibilityLabel,
@@ -135,6 +136,8 @@ function CustomTabBar({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  // the home screen widget speaks the app's language
+  useEffect(() => syncQuickWidgetWords(), []);
   return (
     <>
       {/* A card held to the phone opens the Scan kartu screen (Android hands the tag to MONO). */}
