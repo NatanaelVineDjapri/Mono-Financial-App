@@ -74,7 +74,11 @@ export function StockTile({ symbol, size = 44 }: { symbol: string; size?: number
     const side = Math.round(size * 0.68);
     return (
       <View style={[styles.tile, styles.plate, box]} testID={`logo-${key}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <SvgXml xml={downloaded} width={side} height={side} preserveAspectRatio="xMidYMid meet" />
+        {'svg' in downloaded ? (
+          <SvgXml xml={downloaded.svg} width={side} height={side} preserveAspectRatio="xMidYMid meet" />
+        ) : (
+          <Image source={{ uri: downloaded.uri }} style={{ width: side, height: side }} resizeMode="contain" fadeDuration={0} />
+        )}
       </View>
     );
   }

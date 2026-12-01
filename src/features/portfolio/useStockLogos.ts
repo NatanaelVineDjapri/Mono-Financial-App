@@ -11,18 +11,21 @@ import { readLogo } from './logoFiles';
 
 const KEY = ['portfolio', 'logos'];
 
-// symbol -> the vector, for the stocks whose logo is on the phone.
-export function useStockLogos(): Record<string, string> {
+// A vector's text, or the file address of a picture.
+export type StockLogo = { svg: string } | { uri: string };
+
+// symbol -> the logo, for the stocks whose logo is on the phone.
+export function useStockLogos(): Record<string, StockLogo> {
   const db = useDb();
   const { data } = useQuery({
     queryKey: KEY,
     queryFn: async () => {
-      const logos: Record<string, string> = {};
+      const logos: Record<string, StockLogo> = {};
       for (const row of await listStockLogoRows(db)) {
         if (!row.logo_path) continue;
-        const svg = await readLogo(row.logo_path).catch(() => null);
+        const read = await readLogo(row.logo_path).catch(() => null);
         // the file is gone: forget it, so it is fetched again
-        if (svg) logos[row.symbol] = svg;
+        if (read) logos[row.symbol] = row.logo_path.endsWith('.svg') ? { svg: read } : { uri: read };
         else await deleteStockLogoRow(db, row.symbol);
       }
       return logos;
