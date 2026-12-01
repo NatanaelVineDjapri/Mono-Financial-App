@@ -42,6 +42,14 @@ export function StockTile({ symbol, size = 44 }: { symbol: string; size?: number
   const key = symbol.toUpperCase();
   const box = { width: size, height: size, borderRadius: Math.round(size * 0.32) };
   const downloaded = useStockLogos()[symbol];
+  // Indonesian stocks: Stockbit's round logo, in place of any bundled artwork once it is on the phone
+  if (downloaded && 'uri' in downloaded && key.endsWith('.JK')) {
+    return (
+      <View style={[styles.tile, styles.letters, box, { borderRadius: size / 2 }]} testID={`logo-${key}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Image source={{ uri: downloaded.uri }} style={{ width: size, height: size }} resizeMode="cover" fadeDuration={0} />
+      </View>
+    );
+  }
   const vector = STOCK_VECTORS[key];
   if (vector) {
     return (

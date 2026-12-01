@@ -1,7 +1,7 @@
 // Logos of stocks the person holds or finds in a search, for those not bundled with the app: US listings from logoapi.sh
-// (SVG; free, no key; its terms allow caching in an app) and Indonesian ones from Financial Modeling Prep's public company
-// pictures, then Stockbit's public logo files for what FMP lacks (new listings; PNG; free, no key, no stated licence: either
-// may change or stop). CLAUDE.md rule 8: one of the places that may reach
+// (SVG; free, no key; its terms allow caching in an app) and every Indonesian one from Stockbit's public logo files (round
+// PNGs in one style, also for the stocks whose artwork is bundled, which then only shows until the download; free, no key,
+// no stated licence: it may change or stop). CLAUDE.md rule 8: one of the places that may reach
 // the network, only while a portfolio screen is used, and what leaves the phone is the stock's code. Each is fetched once and
 // kept as a file; stock_logos keeps the path. The marks belong to their companies. Other markets are not covered.
 import { listStockLogoRows, saveStockLogoRow } from '@/data/repo/stockLogos';
@@ -12,8 +12,7 @@ import { ISSUER_SLUGS } from './stockIssuers';
 import { STOCK_PICTURES, STOCK_VECTORS } from './stockLogos';
 
 const US_BASE = 'https://logoapi.sh/icon/ticker';
-const IDX_BASE = 'https://financialmodelingprep.com/image-stock';
-const IDX_SECOND = 'https://assets.stockbit.com/logos/companies';
+const IDX_BASE = 'https://assets.stockbit.com/logos/companies';
 const TIMEOUT_MS = 20_000;
 const MAX_BYTES = 100_000;
 const MAX_PNG_BYTES = 200_000;
@@ -42,7 +41,7 @@ export const logoSearchResults = (matches: readonly { symbol: string; exchange: 
 export const logoUrls = (symbol: string): string[] => {
   const code = symbol.toUpperCase();
   if (!isIdxStock({ symbol })) return [`${US_BASE}/${encodeURIComponent(code.replace('-', '.'))}.svg?fallback=none`];
-  return [`${IDX_BASE}/${encodeURIComponent(code)}.png`, `${IDX_SECOND}/${encodeURIComponent(code.replace(/\.JK$/, ''))}.png`];
+  return [`${IDX_BASE}/${encodeURIComponent(code.replace(/\.JK$/, ''))}.png`];
 };
 
 export const logoPath = (stock: LogoStock) => {
@@ -105,7 +104,8 @@ export async function downloadMissingLogos(db: Db, stocks: readonly LogoStock[],
   const known = new Map((await listStockLogoRows(db)).map(r => [r.symbol, r]));
   const wanted = new Map<string, LogoStock>();
   for (const s of stocks) {
-    if (!(isUsStock(s) || isIdxStock(s)) || STOCK_VECTORS[s.symbol] || ISSUER_SLUGS[s.symbol] || STOCK_PICTURES[s.symbol] != null) continue;
+    const bundled = STOCK_VECTORS[s.symbol] || ISSUER_SLUGS[s.symbol] || STOCK_PICTURES[s.symbol] != null;
+    if (!(isIdxStock(s) || (isUsStock(s) && !bundled))) continue;
     const row = known.get(s.symbol);
     if (row && (row.logo_path != null || new Date(now).getTime() - new Date(row.checked_at).getTime() < RETRY_MISSING_MS)) continue;
     wanted.set(s.symbol, s);

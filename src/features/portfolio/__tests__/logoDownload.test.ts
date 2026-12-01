@@ -22,8 +22,7 @@ beforeEach(() => {
     if (url.includes('ZZZ')) return answer(404);
     if (url.includes('BUSY')) return answer(429);
     if (url.includes('HTML')) return answer(200, '<html></html>', new TextEncoder().encode('<html></html>'));
-    if (url.includes('financialmodelingprep') && /(MBMA|CNTB)/.test(url)) return answer(404);
-    if (url.includes('stockbit') && url.includes('CNTB')) return answer(403);
+    if (url.includes('CNTB')) return answer(403);
     return url.endsWith('.png') ? answer(200, '', PNG) : answer(200, SVG);
   }) as unknown as typeof fetch;
 });
@@ -39,28 +38,22 @@ test('search results: bare codes are US listings, ".JK" ones Indonesian, others 
   expect(logoSearchResults(found).map(s => [s.symbol, s.currency])).toEqual([['SOUN', 'USD'], ['BRK-B', 'USD'], ['BBCA.JK', 'IDR']]);
 });
 
-test('an Indonesian stock gets a picture, unless one is already bundled; only a real PNG is kept', async () => {
+test('every Indonesian stock gets Stockbit\'s picture, bundled ones too; only a real PNG is kept', async () => {
   expect([isIdxStock(stock('ADRO.JK', 'IDR')), isIdxStock(stock('NVDA'))]).toEqual([true, false]);
-  expect(logoUrls('adro.jk')).toEqual(['https://financialmodelingprep.com/image-stock/ADRO.JK.png', 'https://assets.stockbit.com/logos/companies/ADRO.png']);
+  expect(logoUrls('adro.jk')).toEqual(['https://assets.stockbit.com/logos/companies/ADRO.png']);
   expect(logoPath(stock('LUCY.JK', 'IDR', 'Jakarta'))).toBe('stocks/Jakarta/LUCY.JK.png');
   expect(cleanPng(PNG.buffer)).not.toBeNull();
   expect(cleanPng(new TextEncoder().encode('<html></html>').buffer as ArrayBuffer)).toBeNull();
 
   const db = await openMigratedTestDb();
-  // BBCA has its own artwork in the app
+  // BBCA has artwork in the app, and is still asked for (one style for all)
   const idx = ['BBCA', 'LUCY', 'HTML', 'MBMA', 'CNTB'].map(code => stock(`${code}.JK`, 'IDR', 'Jakarta'));
-  expect(await downloadMissingLogos(db, idx, NOW)).toBe(2);
-  expect(asked.map(u => u.replace(/^https:\/\/([^/]+)\/.*\//, '$1 ')).sort()).toEqual([
-    'financialmodelingprep.com LUCY.JK.png',
-    'financialmodelingprep.com HTML.JK.png',
-    'financialmodelingprep.com MBMA.JK.png',
-    'financialmodelingprep.com CNTB.JK.png',
-    'assets.stockbit.com HTML.png',
-    'assets.stockbit.com MBMA.png',
-    'assets.stockbit.com CNTB.png',
-  ].sort());
+  expect(await downloadMissingLogos(db, idx, NOW)).toBe(3);
+  expect(asked.map(u => u.split('/').pop()).sort()).toEqual(['BBCA.png', 'CNTB.png', 'HTML.png', 'LUCY.png', 'MBMA.png']);
+  expect(asked.every(u => u.startsWith('https://assets.stockbit.com/logos/companies/'))).toBe(true);
   expect(writeLogo).toHaveBeenCalledWith('stocks/Jakarta/LUCY.JK.png', expect.any(Uint8Array));
   expect((await listStockLogoRows(db)).map(r => [r.symbol, r.logo_path])).toEqual([
+    ['BBCA.JK', 'stocks/Jakarta/BBCA.JK.png'],
     ['CNTB.JK', null],
     ['HTML.JK', null],
     ['LUCY.JK', 'stocks/Jakarta/LUCY.JK.png'],
@@ -78,12 +71,13 @@ test('only a plain vector is drawn', () => {
 
 test('each held stock is asked once; a missing one is remembered; a busy service is tried again later', async () => {
   const db = await openMigratedTestDb();
-  // AAPL and BBCA are bundled with the app: neither is asked for
+  // AAPL is bundled with the app and not asked for; BBCA is an Indonesian stock, asked of Stockbit
   const held = [stock('AAPL'), stock('BBCA.JK', 'IDR', 'Jakarta'), stock('SOUN'), stock('SOUN'), stock('ZZZ'), stock('SOFI')];
-  expect(await downloadMissingLogos(db, held, NOW)).toBe(1);
-  expect(asked.map(u => u.split('/').pop())).toEqual(['SOUN.svg?fallback=none', 'ZZZ.svg?fallback=none', 'SOFI.svg?fallback=none']);
-  expect(writeLogo).toHaveBeenCalledTimes(1);
+  expect(await downloadMissingLogos(db, held, NOW)).toBe(2);
+  expect(asked.map(u => u.split('/').pop())).toEqual(['BBCA.png', 'SOUN.svg?fallback=none', 'ZZZ.svg?fallback=none', 'SOFI.svg?fallback=none']);
+  expect(writeLogo).toHaveBeenCalledTimes(2);
   expect((await listStockLogoRows(db)).map(r => [r.symbol, r.logo_path])).toEqual([
+    ['BBCA.JK', 'stocks/Jakarta/BBCA.JK.png'],
     ['SOFI', null],
     ['SOUN', 'stocks/NASDAQ/SOUN.svg'],
     ['ZZZ', null],

@@ -39,9 +39,8 @@ Changed here: a viewBox added to some vector files, and only part of the set is 
 app's own bank art instead (see above).
 
 Logos of US stocks are downloaded on the phone from logoapi.sh when a stock is held (its terms allow caching in an
-app and ask for no attribution). Logos of Indonesian stocks that are not bundled are downloaded the same way from
-Financial Modeling Prep's public company pictures (financialmodelingprep.com/image-stock) and, for what those lack,
-Stockbit's public logo files (assets.stockbit.com); neither states a licence of its own. All marks belong to their owners.
+app and ask for no attribution). Logos of Indonesian stocks are downloaded the same way from Stockbit's public logo
+files (assets.stockbit.com), which state no licence of their own. All marks belong to their owners.
 
 Logos of some Indonesian listed companies (src/features/portfolio/stockIssuers.ts): idn-finlogos, assets under CC BY-NC
 4.0 (non-commercial use only), as for the bank logos above.
