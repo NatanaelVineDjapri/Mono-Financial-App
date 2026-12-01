@@ -18,21 +18,29 @@ object ReviewNotice {
   private const val CHANNEL = "mono_import_review"
   private const val REPEAT_MS = 2 * 60 * 1000L
 
-  // A cheap first look, so a one-time code or an advert does not ring. The real reader is the JavaScript parser.
-  private val amount = Regex("(rp\\.?|idr)\\s*\\d", RegexOption.IGNORE_CASE)
-  private val money = Regex(
-    "pemasukan|pengeluaran|transfer|bayar|pembayaran|pembelian|qris|debit|kredit|dana (masuk|keluar)|uang (masuk|keluar)|top ?up|diterima|menerima|tarik|payment|received",
-    RegexOption.IGNORE_CASE,
-  )
-  private val never = Regex("\\botp\\b|kode (verifikasi|otp|rahasia|keamanan)|verification code|password|kata sandi|jatuh tempo", RegexOption.IGNORE_CASE)
-  private val advert = Regex("promo|diskon|voucher|undian|hadiah|s\\.d\\.|hingga", RegexOption.IGNORE_CASE)
+  // A first look with the same words as the JavaScript reader (parsers/generic.ts), so that what lands in the review list
+  // rings and what it throws away does not. reviewNotice.test.ts reads these lines: keep each pattern on one line.
+  private val amount = Regex("(?:rp\\.?|idr)\\s*\\d", RegexOption.IGNORE_CASE)
+  // a balance, a limit or a fee right before an amount: that amount is not the payment
+  private val notThePayment = Regex("(saldo|sisa|balance|limit|minimal|minimum|total tagihan|biaya admin|admin fee|cashback)(?:\\W+(?:anda|kamu|mu|akhir|tersisa|saat|ini))*\\W*$", RegexOption.IGNORE_CASE)
+  // ...except right after "isi saldo" or "top up saldo": there the amount is the top-up itself
+  private val topUp = Regex("(?:isi|top ?up) saldo\\W*$", RegexOption.IGNORE_CASE)
+  private val money = Regex("(?:^|[^a-z])(?:pembayaran|membayar|dibayar|bayar|pembelian|membeli|belanja|debit|penarikan|tarik\\s+tunai|pengeluaran\\s+sebesar|uang\\s+keluar|dana\\s+keluar|transfer\\s+keluar|transfer\\s+ke|transfer\\s+dana\\s+ke|dikirim|mengirim|kirim\\s+uang|qris|kartu\\s+debit|payment|purchase|paid|spent|withdrawal|pemasukan\\s+sebesar|menerima|diterima|dana\\s+masuk|uang\\s+masuk|transfer\\s+masuk|transfer\\s+dari|kredit|gaji|received|refund|pengembalian\\s+dana|deposit|top\\s+up|topup|isi\\s+saldo|transfer\\s+berhasil|transaksi\\s+berhasil|transfer)(?:[^a-z]|$)", RegexOption.IGNORE_CASE)
+  // one-time codes, logins and bill reminders
+  private val never = Regex("\\b(otp|kode (?:verifikasi|otp|rahasia|keamanan)|verification code|one[- ]time|jangan (?:berikan|bagikan|beritahu)|kata sandi|password|passcode|masuk ke akun|login|jatuh tempo|tagihan (?:anda|kamu|mu)|segera bayar|harap bayar|belum dibayar|batas waktu|mengingatkan|reminder)\\b", RegexOption.IGNORE_CASE)
+  private val advert = Regex("\\b(promo|diskon|voucher|hemat|dapatkan|gratis|undian|hadiah|ikuti|klaim|berlaku sampai|syarat dan ketentuan|hingga)\\b|s\\.d\\.", RegexOption.IGNORE_CASE)
   private val done = Regex("pemasukan|pengeluaran|berhasil|telah", RegexOption.IGNORE_CASE)
 
   private val recent = HashMap<String, Long>()
 
-  fun looksLikeMoney(message: String): Boolean =
-    amount.containsMatchIn(message) && money.containsMatchIn(message) && !never.containsMatchIn(message) &&
+  fun looksLikeMoney(message: String): Boolean {
+    val paid = amount.findAll(message).any {
+      val before = message.substring(maxOf(0, it.range.first - 28), it.range.first)
+      !notThePayment.containsMatchIn(before) || topUp.containsMatchIn(before)
+    }
+    return paid && money.containsMatchIn(message) && !never.containsMatchIn(message) &&
       (!advert.containsMatchIn(message) || done.containsMatchIn(message))
+  }
 
   /** `key` identifies one posting, so an app updating its notification does not ring twice. */
   @Synchronized

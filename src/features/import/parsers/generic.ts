@@ -15,6 +15,7 @@ export interface ParsedNotification {
 const MAX_AMOUNT = 1_000_000_000_000;
 const MERCHANT_MAX = 40;
 
+// The words below are copied into the native "ring" check (ReviewNotice.kt); reviewNotice.test.ts keeps them in step.
 // Never a transaction: one-time codes, logins, security text.
 const SECURITY = /\b(otp|kode (?:verifikasi|otp|rahasia|keamanan)|verification code|one[- ]time|jangan (?:berikan|bagikan|beritahu)|kata sandi|password|passcode|masuk ke akun|login)\b/i;
 // A reminder that a bill is due is not money moving yet.
@@ -22,21 +23,21 @@ const REMINDER = /\b(jatuh tempo|tagihan (?:anda|kamu|mu)|segera bayar|harap bay
 // Marketing: dropped unless the text also says money actually moved.
 const PROMO = /\b(promo|diskon|voucher|hemat|dapatkan|gratis|undian|hadiah|ikuti|klaim|berlaku sampai|syarat dan ketentuan)\b/i;
 
-const EXPENSE = [
+export const EXPENSE = [
   'pembayaran', 'membayar', 'dibayar', 'bayar', 'pembelian', 'membeli', 'belanja', 'debit', 'penarikan', 'tarik tunai',
   'pengeluaran sebesar', 'uang keluar', 'dana keluar', 'transfer keluar', 'transfer ke', 'transfer dana ke', 'dikirim', 'mengirim', 'kirim uang', 'qris', 'kartu debit', 'payment', 'purchase', 'paid', 'spent', 'withdrawal',
 ];
-const INCOME = [
+export const INCOME = [
   'pemasukan sebesar', 'menerima', 'diterima', 'dana masuk', 'uang masuk', 'transfer masuk', 'transfer dari', 'kredit', 'gaji', 'received',
   'refund', 'pengembalian dana', 'deposit',
 ];
 // A payment that was called off: the money did not leave (or came back), so the person decides what to record.
 const CANCELLED = /\b(dibatalkan|pembatalan)\b/i;
 // Money moved, but whether it is income or expense depends on the account: the person chooses.
-const AMBIGUOUS = ['top up', 'topup', 'isi saldo', 'transfer berhasil', 'transaksi berhasil'];
+export const AMBIGUOUS = ['top up', 'topup', 'isi saldo', 'transfer berhasil', 'transaksi berhasil'];
 // "Transfer" on its own (a bank's "Transfer Dana Berhasil Rp...") says money moved but not which way. It only counts when no clearer
 // word is there ("transfer ke Budi" is still an expense), so it never turns a clear direction into "choose".
-const WEAK_MONEY_WORDS = ['transfer'];
+export const WEAK_MONEY_WORDS = ['transfer'];
 
 function containsAny(haystack: string, words: readonly string[]): boolean {
   return words.some(w => new RegExp(`(?:^|[^a-z])${w.replace(/ /g, '\\s+')}(?:[^a-z]|$)`, 'i').test(haystack));
@@ -57,11 +58,14 @@ function toRupiah(raw: string): number | null {
 // What comes right before an amount says what it is: a balance, a limit or a minimum is never the payment.
 const NOT_THE_PAYMENT = /(saldo|sisa|balance|limit|minimal|minimum|total tagihan|biaya admin|admin fee|cashback)(?:\W+(?:anda|kamu|mu|akhir|tersisa|saat|ini))*\W*$/i;
 
+// ...except right after "isi saldo" or "top up saldo": there the amount is the top-up itself.
+const TOP_UP = /(?:isi|top ?up) saldo\W*$/i;
+
 export function findAmount(text: string): number | null {
   const re = /(?:rp\.?|idr)\s*(\d[\d.,]*)/gi;
   for (const m of text.matchAll(re)) {
     const before = text.slice(Math.max(0, (m.index ?? 0) - 28), m.index ?? 0);
-    if (NOT_THE_PAYMENT.test(before)) continue;
+    if (NOT_THE_PAYMENT.test(before) && !TOP_UP.test(before)) continue;
     const value = toRupiah(m[1]);
     if (value !== null) return value;
   }

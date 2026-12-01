@@ -121,7 +121,7 @@ export default function NotificationsScreen() {
     try {
       const p = JSON.parse(payloadStr) as NotifPayload;
       switch (kind) {
-        case 'daily': router.push('/tx/new'); break;
+        case 'daily': router.push('/tx/add' as never); break;
         case 'bill_due':
         case 'bill_overdue': router.push('/recurring'); break;
         case 'budget_near':
