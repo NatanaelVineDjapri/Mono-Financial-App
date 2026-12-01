@@ -75,7 +75,10 @@ test('buy, look, sell and undo', async () => {
   const open = jest.fn();
   const card = await render(wrap(<PortfolioCard onOpen={open} />));
   await waitFor(() => expect(card.getByText('Rp6.000.000')).toBeTruthy());
-  expect(card.getByText('+Rp1.000.000 · +20,00%')).toBeTruthy();
+  expect(card.getByText('+Rp1.000.000')).toBeTruthy();
+  expect(card.getByText('+20,00%')).toBeTruthy();
+  expect(card.getByText('Rp5.000.000')).toBeTruthy();
+  expect(card.queryByTestId('logo-BBCA.JK', { includeHiddenElements: true })).toBeNull();
   await press(card.getByTestId('overview-portfolio-open'));
   expect(open).toHaveBeenCalled();
   await card.unmount();
