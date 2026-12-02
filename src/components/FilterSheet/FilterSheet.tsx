@@ -1,13 +1,14 @@
 // Tx-Filters board: a draft-only bottom sheet. Its caller owns the Zustand draft and
 // commits it only from Apply, so scrim taps and swipe dismissal never change SQL results.
 import { useState, type ReactNode } from 'react';
-import { Dimensions, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { Icon } from '@/components/Icon';
+import { RangeCalendar } from '@/components/RangeCalendar';
 import { Sheet } from '@/components/Sheet';
 import { SheetHeader } from '@/components/SheetHeader';
+import { today } from '@/core/clock';
 import { type TransactionDateRange, type TransactionFilters, type TxDatePreset } from '@/domain/transactionFilters';
 import {
     cancelLabel,
@@ -15,9 +16,6 @@ import {
     filtersAccountsLabel,
     filtersApplyLabel,
     filtersCategoriesLabel,
-    filtersCustomEndLabel,
-    filtersCustomStartLabel,
-    filtersDateFormatHint,
     filtersDateRangeLabel,
     filtersSheetSubtitle,
     filtersSheetTitle,
@@ -59,41 +57,6 @@ const SHEET_MAX_HEIGHT = Dimensions.get('window').height * 0.75;
 
 function toggleId(ids: number[], id: number): number[] {
   return ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id];
-}
-
-// Only ever rendered for the Custom preset now (the sheet hides this section entirely
-// otherwise), so always editable — no read-only branch to keep in sync.
-function DateField({
-  label,
-  value,
-  onChangeText,
-  testID,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  testID: string;
-}) {
-  return (
-    <View style={styles.customDateField}>
-      <Text style={styles.customDateLabel}>{label}</Text>
-      <View style={styles.dateInputWrap}>
-        <Icon name="calendar" size={16} color={MonoColors.textSecond} />
-        <TextInput
-          testID={testID}
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType="numbers-and-punctuation"
-          autoCapitalize="none"
-          autoCorrect={false}
-          accessibilityLabel={`${label}, ${filtersDateFormatHint()}`}
-          placeholder={filtersDateFormatHint()}
-          placeholderTextColor={MonoColors.textDisabled}
-          style={styles.dateInput}
-        />
-      </View>
-    </View>
-  );
 }
 
 export function FilterSheet({
@@ -182,20 +145,12 @@ export function FilterSheet({
               ))}
             </ScrollView>
             {isCustom && (
-            <View style={styles.dateFields}>
-              <DateField
-                label={filtersCustomStartLabel()}
-                value={customStart}
-                onChangeText={customStart => onChange({ customStart })}
-                testID="filter-start-date"
+              <RangeCalendar
+                start={customStart}
+                end={customEnd}
+                today={today()}
+                onChange={({ start, end }) => onChange({ customStart: start, customEnd: end })}
               />
-              <DateField
-                label={filtersCustomEndLabel()}
-                value={customEnd}
-                onChangeText={customEnd => onChange({ customEnd })}
-                testID="filter-end-date"
-              />
-            </View>
             )}
           </FilterSection>
 
