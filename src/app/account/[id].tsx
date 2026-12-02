@@ -89,6 +89,7 @@ export default function AccountDetailScreen() {
         <ActionButtons
           onAdd={() => router.push({ pathname: '/tx/add', params: { account: String(accountId) } })}
           onTransfer={() => router.push({ pathname: '/tx/add', params: { type: 'transfer', account: String(accountId) } })}
+          onAdjust={detail.balance < 0 ? undefined : () => router.push({ pathname: '/account/adjust', params: { id: String(accountId) } } as never)}
         />
         <ActivitySection
           period={detail.period}

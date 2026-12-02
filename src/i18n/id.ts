@@ -5324,3 +5324,16 @@ export const widgetOverBy = () => `Lebih`;
 export const widgetNoLimit = () => `Belum ada batas bulanan`;
 export const widgetEmpty = () => `Buka MONO untuk memuat angkamu`;
 export const widgetVs = (month: string) => `vs ${month}`;
+
+// Correct an account balance
+export const adjustBalanceLabel = () => `Koreksi saldo`;
+export const adjustTitle = () => `Koreksi saldo`;
+export const adjustNow = () => `Saldo di MONO`;
+export const adjustActual = () => `Saldo sebenarnya`;
+export const adjustActualHelp = () => `Yang tampil di app bank atau dompet sekarang`;
+export const adjustSave = () => `Simpan koreksi`;
+export const adjustNothing = () => `Sama dengan di MONO: tidak ada yang dikoreksi`;
+export const adjustNote = () => `Dicatat sebagai transaksi kategori “Penyesuaian saldo”. Muncul di Transaksi, tapi tidak masuk anggaranmu.`;
+export const adjustChanged = () => `Saldo berubah selama layar ini terbuka. Cek selisihnya, lalu simpan lagi.`;
+export const adjustDescription = () => `Koreksi saldo`;
+export const adjustDifference = (kind: 'income' | 'expense', amount: string) => kind === 'income' ? `lebih ${amount}, dicatat sebagai pemasukan` : `kurang ${amount}, dicatat sebagai pengeluaran`;

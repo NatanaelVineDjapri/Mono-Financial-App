@@ -29,6 +29,7 @@ import {
   activityMonthTitle,
   activitySubtitle,
   addToAccountLabel,
+  adjustBalanceLabel,
   currentBalanceLabel,
   moneyInLabel,
   moneyInOutNote,
@@ -85,11 +86,14 @@ export function ReconCard({ detail }: { detail: AccountDetail }) {
   );
 }
 
-export function ActionButtons({ onAdd, onTransfer }: { onAdd: () => void; onTransfer: () => void }) {
+export function ActionButtons({ onAdd, onTransfer, onAdjust }: { onAdd: () => void; onTransfer: () => void; onAdjust?: () => void }) {
   return (
-    <View style={styles.actions}>
-      <Button label={addToAccountLabel()} icon="plus" onPress={onAdd} style={styles.action} testID="account-add" />
-      <Button label={transferFromAccountLabel()} icon="transfer" variant="secondary" onPress={onTransfer} style={styles.action} testID="account-transfer" />
+    <View style={styles.actionsBlock}>
+      <View style={styles.actions}>
+        <Button label={addToAccountLabel()} icon="plus" onPress={onAdd} style={styles.action} testID="account-add" />
+        <Button label={transferFromAccountLabel()} icon="transfer" variant="secondary" onPress={onTransfer} style={styles.action} testID="account-transfer" />
+      </View>
+      {onAdjust && <Button label={adjustBalanceLabel()} icon="slider" variant="secondary" onPress={onAdjust} testID="account-adjust" />}
     </View>
   );
 }
@@ -196,6 +200,7 @@ const styles = StyleSheet.create({
   reconLabelStrong: { fontFamily: MonoText.bodyStrong.fontFamily, color: MonoColors.text },
   note: { ...MonoText.caption, color: MonoColors.textMeta },
 
+  actionsBlock: { gap: 12 },
   actions: { flexDirection: 'row', gap: 12 },
   action: { flex: 1 },
 

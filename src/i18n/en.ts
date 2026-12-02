@@ -5327,3 +5327,16 @@ export const widgetOverBy = () => `Over by`;
 export const widgetNoLimit = () => `No monthly limit`;
 export const widgetEmpty = () => `Open MONO to load your figures`;
 export const widgetVs = (month: string) => `vs ${month}`;
+
+// Correct an account balance
+export const adjustBalanceLabel = () => `Correct balance`;
+export const adjustTitle = () => `Correct balance`;
+export const adjustNow = () => `Balance in MONO`;
+export const adjustActual = () => `Actual balance`;
+export const adjustActualHelp = () => `What the bank or wallet app shows now`;
+export const adjustSave = () => `Save correction`;
+export const adjustNothing = () => `Same as in MONO: nothing to correct`;
+export const adjustNote = () => `Saved as a transaction in the balance adjustment category. It shows in Transactions, but not in your budget.`;
+export const adjustChanged = () => `The balance changed while this screen was open. Check the difference and save again.`;
+export const adjustDescription = () => `Balance correction`;
+export const adjustDifference = (kind: 'income' | 'expense', amount: string) => kind === 'income' ? `${amount} more, recorded as income` : `${amount} less, recorded as an expense`;

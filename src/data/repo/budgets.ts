@@ -1,3 +1,4 @@
+import { ADJUSTMENT_CATEGORY_NAME } from '../../core/cardAdjustment';
 import type { Db } from '../db/types';
 import { listTransactionsForFilter, type TxListRow } from './transactions';
 
@@ -200,7 +201,7 @@ export interface BudgetMonthRow {
 export interface BudgetOverviewData {
   month: string;
   limit: BudgetMonthRow | null;
-  totalSpent: number; // every expense in the period, also when there is no limit
+  totalSpent: number; // every expense in the period but balance corrections, also when there is no limit
   categories: BudgetCategoryRow[]; // most used first
   subs: SubBudgetRow[]; // the month's sub-category budgets, each inside a category above
 }
@@ -225,8 +226,15 @@ async function getBudgetMonthRow(db: Db, month: string): Promise<BudgetMonthRow 
   );
 }
 
+// A balance correction ("Penyesuaian saldo") is a transaction, not spending: budgets leave it out.
 export async function getPeriodExpense(db: Db, month: string): Promise<number> {
-  const row = await db.getFirstAsync<{ expense: number }>('select expense from v_period_flow where period = $month', { $month: month });
+  const row = await db.getFirstAsync<{ expense: number }>(
+    `select coalesce(sum(t.amount_idr), 0) as expense
+       from v_tx t
+       left join categories c on c.id = t.category_id
+      where t.period = $month and t.kind = 'expense' and coalesce(c.name, '') <> $adjustment`,
+    { $month: month, $adjustment: ADJUSTMENT_CATEGORY_NAME },
+  );
   return row?.expense ?? 0;
 }
 
@@ -341,9 +349,9 @@ export async function listBudgetsWithCategory(db: Db, month: string): Promise<Bu
 export async function listCategoriesWithoutBudget(db: Db, month: string): Promise<{ id: number; name: string }[]> {
   return db.getAllAsync<{ id: number; name: string }>(
     `select id, name from categories
-     where kind = 'expense' and archived = 0
+     where kind = 'expense' and archived = 0 and name <> $adjustment
        and id not in (select category_id from budgets where month = $month)
      order by sort_order, id`,
-    { $month: month },
+    { $month: month, $adjustment: ADJUSTMENT_CATEGORY_NAME },
   );
 }

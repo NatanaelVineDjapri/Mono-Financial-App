@@ -235,7 +235,7 @@ describe('saveBudget and setMonthlyLimit', () => {
   test('the form context lists only expense categories without a budget, and finds the edited one', async () => {
     const db = await sampleDb();
     const context = await getBudgetFormContext(db, '2026-10', SHOPPING);
-    expect(context.availableCategories.map(c => c.name)).toEqual(['Housing', 'Education', 'Gifts', 'Other', 'Penyesuaian saldo']); // the last is the system category from migration v12
+    expect(context.availableCategories.map(c => c.name)).toEqual(['Housing', 'Education', 'Gifts', 'Other']); // not the balance adjustment category (v12): a correction is not spending
     expect(context.editing).toMatchObject({ category_id: SHOPPING, limit_amount: 700000 });
     expect(context.monthlyLimit).toEqual({ amount: 5000000, repeat: true });
   });

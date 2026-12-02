@@ -1,4 +1,4 @@
-// Recording the difference between the card and the account as a normal transaction, through the same checks and the
+// Recording the difference between the card (or the balance the person typed) and the account as a normal transaction, through the same checks and the
 // same save as the manual form (source 'nfc'). Nothing here writes a balance: the account balance is read from the view
 // both before (to get the difference) and after (for the message), and the record is what makes them equal.
 import { ADJUSTMENT_CATEGORY_NAME, ADJUSTMENT_DESCRIPTION } from '../../core/cardAdjustment';
@@ -52,6 +52,9 @@ export interface RecordAdjustmentInput {
   cardBalance: number;
   expectedDiff: number; // the difference the person saw; if the account has changed since, nothing is recorded
   now: string;
+  // the account's own "Correct balance" (typed by the person) instead of a card scan
+  source?: 'nfc' | 'manual';
+  description?: string;
 }
 
 export async function recordAdjustment(db: Db, input: RecordAdjustmentInput): Promise<AdjustmentResult> {
@@ -70,13 +73,13 @@ export async function recordAdjustment(db: Db, input: RecordAdjustmentInput): Pr
     accountId: input.accountId,
     toAccountId: null,
     date: input.now.slice(0, 10),
-    description: ADJUSTMENT_DESCRIPTION,
+    description: input.description ?? ADJUSTMENT_DESCRIPTION,
     note: '',
   };
   const errors = validateTx(values, { today: input.now.slice(0, 10), accounts: data.accounts, categories: data.categories });
   if (errors.length > 0) return { ok: false, reason: 'refused', message: txFieldErrorMessage({ ...errors[0], type: kind }, rp, formatShortDate).text };
 
-  const outcome = await saveNewTransaction(db, values, input.now, 'nfc');
+  const outcome = await saveNewTransaction(db, values, input.now, input.source ?? 'nfc');
   if (!outcome.ok) return { ok: false, reason: 'refused', message: outcome.message };
   return { ok: true, value: { transactionId: outcome.value.id, kind, amount: preview.amount, balanceAfter: outcome.value.accountBalanceAfter } };
 }

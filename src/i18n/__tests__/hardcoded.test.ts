@@ -31,6 +31,7 @@ const ALLOWED = [
   // Stored values of a balance adjustment (a system category name and a record description), not screen text.
   'core/cardAdjustment.ts',
   'data/db/migrations/v12_nfc_card_links.ts',
+  'data/db/migrations/v20_budget_without_adjustments.ts',
   // Category names the scan looks for in the person's own list (Indonesian ones included).
   'features/receipt/draft.ts',
   // Generated: stock codes and logo drawings, not text (the code BUKA is not the word).

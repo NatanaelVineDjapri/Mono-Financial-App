@@ -18,6 +18,7 @@ import { addStockTrades } from './v16_stock_trades';
 import { addSubcategoryBudgets } from './v17_subcategory_budgets';
 import { addRecurringSubcategory } from './v18_recurring_subcategory';
 import { addStockLogos } from './v19_stock_logos';
+import { excludeAdjustmentsFromBudget } from './v20_budget_without_adjustments';
 
 export type Migration = (db: Db) => Promise<void>;
 
@@ -47,6 +48,7 @@ export type Migration = (db: Db) => Promise<void>;
 //   16 -> 17: budgets for sub-categories, inside their category's budget.
 //   17 -> 18: a fixed expense can carry a sub-category.
 //   18 -> 19: where downloaded stock logos are kept (a cache, not backed up).
+//   19 -> 20: a balance correction no longer counts towards the monthly limit.
 export const migrations: Record<number, Migration> = {
   1: addScanSource,
   2: addImportAppSettings,
@@ -66,6 +68,7 @@ export const migrations: Record<number, Migration> = {
   16: addSubcategoryBudgets,
   17: addRecurringSubcategory,
   18: addStockLogos,
+  19: excludeAdjustmentsFromBudget,
 };
 
 // The schema_version a database reaches once every migration above has run (never written by hand).

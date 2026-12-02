@@ -113,6 +113,6 @@ describe('Budgets screen queries (Fase 4.4)', () => {
 
   test('listCategoriesWithoutBudget leaves out budgeted and income categories', async () => {
     const db = await sampleDb();
-    expect((await listCategoriesWithoutBudget(db, '2026-10')).map(c => c.name)).toEqual(['Housing', 'Education', 'Gifts', 'Other', 'Penyesuaian saldo']); // the last is the system category from migration v12
+    expect((await listCategoriesWithoutBudget(db, '2026-10')).map(c => c.name)).toEqual(['Housing', 'Education', 'Gifts', 'Other']); // not the balance adjustment category (v12): a correction is not spending
   });
 });
