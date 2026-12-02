@@ -5,16 +5,19 @@ import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { RangeCalendar } from '@/components/RangeCalendar';
+import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { SheetHeader } from '@/components/SheetHeader';
-import { today } from '@/core/clock';
+import { formatShortDate } from '@/core/date';
+import { DateSheet } from '@/features/recurring/DateSheet';
 import { type TransactionDateRange, type TransactionFilters, type TxDatePreset } from '@/domain/transactionFilters';
 import {
     cancelLabel,
     closeLabel,
     filtersAccountsLabel,
     filtersApplyLabel,
+    filtersCustomEndLabel,
+    filtersCustomStartLabel,
     filtersCategoriesLabel,
     filtersDateRangeLabel,
     filtersSheetSubtitle,
@@ -86,8 +89,33 @@ export function FilterSheet({
   const customStart = filters.customStart ?? range.startDate;
   const customEnd = filters.customEnd ?? range.endDate;
   const isCustom = filters.datePreset === 'custom';
+  // The custom range's two dates are picked in their own date sheet (the same one as a fixed expense's
+  // first due date), not on a calendar inside this sheet. A start after the end moves the end along, and
+  // the other way round.
+  const [picking, setPicking] = useState<'start' | 'end' | null>(null);
+  const pickDate = (date: string) => {
+    if (picking === 'start') onChange({ customStart: date, customEnd: date > customEnd ? date : customEnd });
+    if (picking === 'end') onChange({ customEnd: date, customStart: date < customStart ? date : customStart });
+    setPicking(null);
+  };
+  const dateField = (which: 'start' | 'end', label: string, value: string) => (
+    <View style={styles.customDateField}>
+      <Text style={styles.customDateLabel}>{label}</Text>
+      <Pressable
+        onPress={() => setPicking(which)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${formatShortDate(value)}`}
+        style={styles.dateInputWrap}
+        testID={`filter-${which}-date`}
+      >
+        <Text style={styles.dateInput} numberOfLines={1}>{formatShortDate(value)}</Text>
+        <Icon name="calendar" size={20} color={MonoColors.textSecond} />
+      </Pressable>
+    </View>
+  );
 
   return (
+    <>
     <Sheet visible={visible} onClose={onClose} closeLabel={closeLabel()} testID="transaction-filters-sheet">
       <View style={styles.sheet}>
         <SheetHeader
@@ -145,12 +173,10 @@ export function FilterSheet({
               ))}
             </ScrollView>
             {isCustom && (
-              <RangeCalendar
-                start={customStart}
-                end={customEnd}
-                today={today()}
-                onChange={({ start, end }) => onChange({ customStart: start, customEnd: end })}
-              />
+              <View style={styles.dateFields}>
+                {dateField('start', filtersCustomStartLabel(), customStart)}
+                {dateField('end', filtersCustomEndLabel(), customEnd)}
+              </View>
             )}
           </FilterSection>
 
@@ -192,6 +218,14 @@ export function FilterSheet({
         </View>
       </View>
     </Sheet>
+    <DateSheet
+      visible={visible && picking !== null}
+      selected={picking === 'end' ? customEnd : customStart}
+      title={picking === 'end' ? filtersCustomEndLabel() : filtersCustomStartLabel()}
+      onSelect={pickDate}
+      onClose={() => setPicking(null)}
+    />
+    </>
   );
 }
 
@@ -230,19 +264,19 @@ const styles = StyleSheet.create({
   customDateField: { flex: 1, gap: 4 },
   customDateLabel: { ...MonoText.caption, color: MonoColors.textMeta },
   dateInputWrap: {
-    minHeight: 44,
-    borderRadius: radius.sm,
+    minHeight: 52,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: MonoColors.border,
     backgroundColor: MonoColors.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
   dateInput: {
     flex: 1,
-    ...MonoText.bodyS,
+    ...MonoText.body,
     color: MonoColors.text,
   },
   footer: { flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: MonoColors.border, paddingTop: 12 },
