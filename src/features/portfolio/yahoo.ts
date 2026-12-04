@@ -1,6 +1,7 @@
 // Stock search and prices from Yahoo Finance's public endpoints (free, no key, unofficial: it may change or stop).
-// CLAUDE.md rule 8: one of the places allowed to reach the network, only while a portfolio screen is used. What leaves
-// the phone is the words searched for and the symbols held; never quantities, prices paid or anything else.
+// CLAUDE.md rule 8: one of the places allowed to reach the network, only while a portfolio screen or a Valas chart is
+// used. What leaves the phone is the words searched for, the symbols held and the codes of the Valas currencies; never
+// quantities, prices paid, balances or anything else.
 // Prices can be delayed (about 10 to 15 minutes on some exchanges). Float maths only here, at the boundary.
 import type { Candle, PriceRange } from '@/core/candles';
 import type { Quote } from '@/data/repo/portfolio';
@@ -145,4 +146,30 @@ export async function fetchQuotes(symbols: readonly string[]): Promise<{ quotes:
     if (result.error === 'offline' || result.error === 'rate_limited') break;
   }
   return { quotes, failed };
+}
+
+// ---------------------------------------------------------------- exchange-rate history (Valas charts)
+
+// Daily rupiah rates of a currency ("USDIDR=X"), for the Valas charts only (the owner asked). Kept in memory, never stored:
+// fx_rates stays the rates the person fetched or typed. What leaves the phone is the currency code.
+const FX_QUERY: Record<'1M' | '6M' | '1Y' | 'All', string> = {
+  '1M': 'range=1mo&interval=1d',
+  '6M': 'range=6mo&interval=1d',
+  '1Y': 'range=1y&interval=1d',
+  All: 'range=5y&interval=1wk',
+};
+
+export function fxHistoryFromChart(body: unknown): { date: string; rateE4: number }[] {
+  const currency = (body as { chart?: { result?: { meta?: { currency?: unknown } }[] } }).chart?.result?.[0]?.meta?.currency;
+  if (currency !== 'IDR') return [];
+  // last close of a day wins (Yahoo repeats today's live value at the end)
+  const byDay = new Map<string, number>();
+  for (const p of historyFromChart(body)) byDay.set(p.date, p.priceE4);
+  return [...byDay].map(([date, rateE4]) => ({ date, rateE4 })).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+export async function fetchFxHistory(code: string, range: keyof typeof FX_QUERY): Promise<StockResult<{ date: string; rateE4: number }[]>> {
+  if (!/^[A-Z]{3}$/.test(code) || code === 'IDR') return { ok: false, error: 'invalid' };
+  const result = await getJson(`${BASE}/v8/finance/chart/${code}IDR%3DX?${FX_QUERY[range]}`);
+  return result.ok ? { ok: true, value: fxHistoryFromChart(result.value) } : result;
 }

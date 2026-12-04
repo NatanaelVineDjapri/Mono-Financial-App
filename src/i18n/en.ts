@@ -5367,3 +5367,4 @@ export const pocketRecords = () => `Records`;
 export const pocketRatesSaved = () => `Rates saved`;
 export const pocketArchived = () => `This currency is archived.`;
 export const pocketNotFound = () => `This currency is not in the Valas account.`;
+export const valasChartMarket = () => `Daily rates from Yahoo Finance (unofficial, may be delayed), shown only, never saved. Today uses your saved rate.`;

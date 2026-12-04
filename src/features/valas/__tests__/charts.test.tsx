@@ -17,6 +17,9 @@ import { ValasDetailScreen } from '../ValasDetailScreen';
 let mockDb: Db;
 jest.mock('@/data/db/DbProvider', () => ({ useDb: () => mockDb }));
 const mockPush = jest.fn();
+// Yahoo's daily rates: none in the first test (offline), a month of them in the second
+const mockFx = jest.fn(async (_code: string, _range: string) => ({ ok: false as const, error: 'offline' as const }) as unknown);
+jest.mock('@/features/portfolio/yahoo', () => ({ fetchFxHistory: (code: string, range: string) => mockFx(code, range) }));
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
 
 const METRICS = { insets: { top: 0, left: 0, right: 0, bottom: 0 }, frame: { x: 0, y: 0, width: 390, height: 844 } };
@@ -43,6 +46,7 @@ function wrap(node: React.ReactElement) {
 
 beforeEach(async () => {
   mockPush.mockClear();
+  mockFx.mockClear();
   await act(async () => useHideAmounts.getState().setHidden(false));
 });
 
@@ -54,6 +58,7 @@ test('the Valas detail draws its value line, splits the change, and a pocket ope
   await waitFor(() => expect(view.getByTestId('valas-chart')).toBeTruthy());
   expect(view.getByTestId('valas-from-flows')).toBeTruthy();
   expect(view.getByTestId('valas-from-rates')).toBeTruthy();
+  expect(mockFx).toHaveBeenCalledWith('USD', 'All');
 
   await fireEvent.press(view.getByTestId('valas-pocket-USD'));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/valas/[code]', params: { code: 'USD', account: String(valas) } });
@@ -61,12 +66,15 @@ test('the Valas detail draws its value line, splits the change, and a pocket ope
 
 test('a currency screen shows its amount, its rate and value lines, and its facts', async () => {
   const valas = await seed();
+  mockFx.mockImplementation(async () => ({ ok: true, value: [{ date: '2026-05-25', rateE4: 158_000_000 }, { date: '2026-05-28', rateE4: 170_000_000 }] }));
   const view = await render(wrap(<PocketDetailScreen accountId={valas} currency="USD" />));
   await waitFor(() => expect(view.getByTestId('pocket-facts')).toBeTruthy());
   expect(view.getByTestId('pocket-balance').props.children).toBe('US$350,00');
   expect(view.getByTestId('pocket-fact-bought')).toBeTruthy();
   expect(view.getByTestId('pocket-fact-convert')).toBeTruthy();
   expect(view.getByText('Kurs tersimpan')).toBeTruthy();
+  // the market's high shows in the facts once Yahoo's days are in
+  await waitFor(() => expect(view.getByTestId('pocket-fact-high').props.accessibilityLabel).toContain('Rp17.000'));
 
   await fireEvent.press(view.getByTestId('pocket-range-All'));
   await waitFor(() => expect(view.getByTestId('pocket-chart')).toBeTruthy());

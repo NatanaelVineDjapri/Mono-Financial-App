@@ -1844,3 +1844,4 @@ export const pocketRecords = pick(en.pocketRecords, id.pocketRecords);
 export const pocketRatesSaved = pick(en.pocketRatesSaved, id.pocketRatesSaved);
 export const pocketArchived = pick(en.pocketArchived, id.pocketArchived);
 export const pocketNotFound = pick(en.pocketNotFound, id.pocketNotFound);
+export const valasChartMarket = pick(en.valasChartMarket, id.valasChartMarket);

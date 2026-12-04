@@ -90,7 +90,7 @@ export function ValasDetailScreen({ accountId }: { accountId: number }) {
       {header}
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]} testID="valas-scroll">
         <ValasHero detail={detail} />
-        {detail.pockets.length > 0 && <ValasChart accountId={accountId} />}
+        {detail.pockets.length > 0 && <ValasChart accountId={accountId} codes={detail.pockets.map(p => p.currency)} />}
         {!!error && (
           <Text style={styles.error} accessibilityLiveRegion="polite" testID="valas-error">
             {error}

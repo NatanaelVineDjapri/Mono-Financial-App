@@ -266,16 +266,42 @@ async function readInputs(db: Db, accountId: number, currency?: string) {
   };
 }
 
-export async function getValasHistory(db: Db, accountId: number, range: ValasRange, todayIso: string): Promise<ValasHistory> {
-  const inputs = await readInputs(db, accountId);
-  return buildValasHistory({ ...inputs, range, today: todayIso.slice(0, 10) });
+// Daily market rates (Yahoo, in memory only) for the days before today, in place of the few stored ones; today keeps
+// the newest stored rate, so the line ends on the same value as the account's total (v_account_balance). A currency
+// with fewer than two market days keeps its stored rates.
+export type MarketRates = Readonly<Record<string, readonly { date: string; rateE4: number }[]>>;
+
+export function withMarketRates(stored: readonly RateEntry[], market: MarketRates | undefined, today: string): RateEntry[] {
+  if (!market) return [...stored];
+  const out: RateEntry[] = [];
+  // only a currency that has a stored rate: one with none stays out of the value, as in v_account_balance
+  const currencies = new Set(stored.map(r => r.currency));
+  for (const currency of currencies) {
+    const own = stored.filter(r => r.currency === currency);
+    const days = (market[currency] ?? []).filter(r => r.date < today && r.rateE4 > 0);
+    if (days.length < 2) {
+      out.push(...own);
+      continue;
+    }
+    out.push(...days.map(r => ({ currency, date: r.date, rateE4: r.rateE4 })));
+    const latest = own[own.length - 1];
+    if (latest) out.push({ currency, date: today, rateE4: latest.rateE4 });
+  }
+  return out;
 }
 
-export async function getPocketHistory(db: Db, accountId: number, currency: string, range: ValasRange, todayIso: string): Promise<PocketHistory | null> {
+export async function getValasHistory(db: Db, accountId: number, range: ValasRange, todayIso: string, market?: MarketRates): Promise<ValasHistory> {
+  const inputs = await readInputs(db, accountId);
+  const today = todayIso.slice(0, 10);
+  return buildValasHistory({ ...inputs, rates: withMarketRates(inputs.rates, market, today), range, today });
+}
+
+export async function getPocketHistory(db: Db, accountId: number, currency: string, range: ValasRange, todayIso: string, market?: MarketRates): Promise<PocketHistory | null> {
   const inputs = await readInputs(db, accountId, currency);
   const pocket = inputs.pockets[0];
   if (!pocket) return null;
-  return buildPocketHistory({ pocket, moves: inputs.moves, rates: inputs.rates, range, today: todayIso.slice(0, 10) });
+  const today = todayIso.slice(0, 10);
+  return buildPocketHistory({ pocket, moves: inputs.moves, rates: withMarketRates(inputs.rates, market, today), range, today });
 }
 
 // ---------------------------------------------------------------- one pocket's facts

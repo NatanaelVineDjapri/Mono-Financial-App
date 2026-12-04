@@ -4,7 +4,7 @@ import { openMigratedTestDb } from '../../data/db/openTestDb';
 import { insertFxRate } from '../../data/repo/fx';
 import { createAccount, createValasAccount } from '../accounts';
 import { addTransfer } from '../transactions';
-import { buildPocketHistory, buildValasHistory, getPocketFacts, getPocketHistory, getValasHistory, rateOn, type PocketSeed, type RateEntry } from '../valasHistory';
+import { buildPocketHistory, buildValasHistory, getPocketFacts, getPocketHistory, getValasHistory, rateOn, withMarketRates, type PocketSeed, type RateEntry } from '../valasHistory';
 
 const USD: PocketSeed = { currency: 'USD', minorFactor: 100, openingBalance: 10_000, openingDate: '2026-09-01' };
 const RATES: RateEntry[] = [
@@ -99,5 +99,32 @@ describe('reads', () => {
 
     const facts = await getPocketFacts(db, valas, 'USD', '2026-10');
     expect(facts).toMatchObject({ balance: 35_000, valueIdr: 5_687_500, rateSource: 'api', rateCount: 2, monthIn: 10_000, monthOut: 0, records: 1, boughtRateE4: 162_500_000 });
+  });
+});
+
+describe('withMarketRates', () => {
+  const stored: RateEntry[] = [{ currency: 'USD', date: '2026-10-01', rateE4: 160_000_000 }];
+  const market = {
+    USD: [
+      { date: '2026-10-26', rateE4: 163_000_000 },
+      { date: '2026-10-27', rateE4: 164_000_000 },
+      { date: '2026-10-28', rateE4: 999_000_000 }, // today from the market is dropped: today is the stored rate
+    ],
+    SGD: [
+      { date: '2026-10-26', rateE4: 125_000_000 },
+      { date: '2026-10-27', rateE4: 126_000_000 },
+    ],
+  };
+
+  test('market days before today, the stored rate today, and nothing for a currency with no stored rate', () => {
+    expect(withMarketRates(stored, market, '2026-10-28')).toEqual([
+      { currency: 'USD', date: '2026-10-26', rateE4: 163_000_000 },
+      { currency: 'USD', date: '2026-10-27', rateE4: 164_000_000 },
+      { currency: 'USD', date: '2026-10-28', rateE4: 160_000_000 },
+    ]);
+  });
+
+  test('a single market day is not enough: the stored rates stay', () => {
+    expect(withMarketRates(stored, { USD: [{ date: '2026-10-27', rateE4: 1 }] }, '2026-10-28')).toEqual(stored);
   });
 });

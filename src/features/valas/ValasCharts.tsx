@@ -32,6 +32,7 @@ import {
   valasChartFromFlows,
   valasChartFromRates,
   valasChartIncomplete,
+  valasChartMarket,
 } from '@/i18n';
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -136,10 +137,10 @@ function Series({ points, range, format, yLabel, yGutter, dimmed, footer, access
 
 // ---------------------------------------------------------------- the whole Valas account
 
-export function ValasChart({ accountId }: { accountId: number }) {
+export function ValasChart({ accountId, codes }: { accountId: number; codes: readonly string[] }) {
   'use no memo';
   const [range, setRange] = useState<ValasRange>('1M');
-  const query = useValasHistory(accountId, range);
+  const query = useValasHistory(accountId, range, codes);
   const hidden = useHideAmounts(s => s.hidden);
   const history = query.data;
   if (!history) return null;
@@ -172,7 +173,7 @@ export function ValasChart({ accountId }: { accountId: number }) {
         <SplitRow icon="transfer" label={valasChartFromFlows()} value={history.fromFlows} text={signed(history.fromFlows)} testID="valas-from-flows" />
         <SplitRow icon="refresh" label={valasChartFromRates()} value={history.fromRates} text={signed(history.fromRates)} testID="valas-from-rates" />
       </View>
-      {history.rateDays === 0 && <Note text={valasChartFewRates()} />}
+      {query.market ? <Note text={valasChartMarket()} /> : history.rateDays === 0 && <Note text={valasChartFewRates()} />}
       {history.incomplete && <Note text={valasChartIncomplete()} warn />}
     </View>
   );
@@ -255,7 +256,7 @@ export function PocketChart({ accountId, currency, minorFactor }: { accountId: n
         <View style={styles.pillCard}>{pill}</View>
       )}
       {!history.hasRate && <Note text={ratesRowNoRate()} warn />}
-      {history.hasRate && history.rateDays === 0 && <Note text={valasChartFewRates()} />}
+      {history.hasRate && (query.market ? <Note text={valasChartMarket()} /> : history.rateDays === 0 && <Note text={valasChartFewRates()} />)}
     </View>
   );
 }

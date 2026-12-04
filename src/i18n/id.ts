@@ -5364,3 +5364,4 @@ export const pocketRecords = () => `Catatan`;
 export const pocketRatesSaved = () => `Kurs tersimpan`;
 export const pocketArchived = () => `Mata uang ini diarsipkan.`;
 export const pocketNotFound = () => `Mata uang ini tidak ada di akun Valas.`;
+export const valasChartMarket = () => `Kurs harian dari Yahoo Finance (tidak resmi, bisa tertunda), hanya ditampilkan, tidak disimpan. Hari ini memakai kurs tersimpanmu.`;
