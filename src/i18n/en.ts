@@ -5340,3 +5340,30 @@ export const adjustNote = () => `Saved as a transaction in the balance adjustmen
 export const adjustChanged = () => `The balance changed while this screen was open. Check the difference and save again.`;
 export const adjustDescription = () => `Balance correction`;
 export const adjustDifference = (kind: 'income' | 'expense', amount: string) => kind === 'income' ? `${amount} more, recorded as income` : `${amount} less, recorded as an expense`;
+
+// Valas chart and one currency pocket
+export const valasChartFromFlows = () => `From money added or taken out`;
+export const valasChartFromRates = () => `From rates moving`;
+export const valasChartFewRates = () => `The line moves when a rate is saved. Update rates (or switch on automatic updates) to follow the currency.`;
+export const valasChartIncomplete = () => `A currency with no rate is left out of this line.`;
+export const valasChartA11y = (from: string, to: string, first: string, last: string) => `Valas value from ${from} to ${to}: ${first} to ${last}`;
+export const valasPocketOpenHint = () => `Opens this currency's chart and details`;
+export const pocketChartRate = () => `Rate`;
+export const pocketChartValue = () => `Value`;
+export const pocketChartAmount = () => `Amount`;
+export const pocketChartA11y = (code: string, from: string, to: string, first: string, last: string) => `${code} from ${from} to ${to}: ${first} to ${last}`;
+export const pocketRateChange = () => `Rate change`;
+export const pocketAboutTitle = (code: string) => `About ${code}`;
+export const pocketRateNow = () => `Current rate`;
+export const pocketHigh = () => `Highest in range`;
+export const pocketLow = () => `Lowest in range`;
+export const pocketBought = () => `Your average exchange rate`;
+export const pocketBoughtDetail = (idr: string, amount: string) => `${idr} for ${amount}`;
+export const pocketConvert = (idr: string) => `${idr} buys about`;
+export const pocketMonthIn = (month: string) => `In, ${month}`;
+export const pocketMonthOut = (month: string) => `Out, ${month}`;
+export const pocketHeldSince = () => `Held since`;
+export const pocketRecords = () => `Records`;
+export const pocketRatesSaved = () => `Rates saved`;
+export const pocketArchived = () => `This currency is archived.`;
+export const pocketNotFound = () => `This currency is not in the Valas account.`;

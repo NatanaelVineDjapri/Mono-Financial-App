@@ -17,6 +17,7 @@ import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 import { AddCurrencySheet } from './AddCurrencySheet';
+import { ValasChart } from './ValasCharts';
 import { FrozenNote, PocketsCard, RatesLink, ValasActions, ValasActivity, ValasHero } from './ValasDetailView';
 import { useValasActions, useValasActivity, useValasDetail } from './useValas';
 
@@ -89,12 +90,18 @@ export function ValasDetailScreen({ accountId }: { accountId: number }) {
       {header}
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]} testID="valas-scroll">
         <ValasHero detail={detail} />
+        {detail.pockets.length > 0 && <ValasChart accountId={accountId} />}
         {!!error && (
           <Text style={styles.error} accessibilityLiveRegion="polite" testID="valas-error">
             {error}
           </Text>
         )}
-        <PocketsCard detail={detail} onSetRate={openRates} onAddCurrency={() => setSheet(true)} />
+        <PocketsCard
+          detail={detail}
+          onSetRate={openRates}
+          onAddCurrency={() => setSheet(true)}
+          onOpen={code => router.push({ pathname: '/valas/[code]', params: { code, account: String(accountId) } } as never)}
+        />
         <ValasActions
           onAdd={() => router.push({ pathname: '/tx/add', params: { account: String(accountId) } })}
           onExchange={() => router.push({ pathname: '/tx/add', params: { type: 'transfer', account: String(accountId) } })}

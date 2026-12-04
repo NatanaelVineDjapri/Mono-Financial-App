@@ -37,6 +37,7 @@ import {
   valasFilterAll,
   valasFrozenNote,
   valasPocketLabel,
+  valasPocketOpenHint,
   valasPocketsEmpty,
   valasPocketsHeader,
   valasRatesLink,
@@ -81,13 +82,22 @@ export function ValasHero({ detail }: { detail: ValasDetail }) {
 
 // ---------------------------------------------------------------- pockets
 
-function PocketRow({ pocket, last, onSetRate }: { pocket: ValasPocket; last: boolean; onSetRate: () => void }) {
+function PocketRow({ pocket, last, onSetRate, onOpen }: { pocket: ValasPocket; last: boolean; onSetRate: () => void; onOpen?: () => void }) {
   const hidden = useHideAmounts(s => s.hidden);
   const name = currencyName(pocket.currency);
   const rateText = pocket.rateE4 != null ? ratesRowPer(rateRp(pocket.rateE4), currencySymbol(pocket.currency)) : ratesRowNoRate();
   const native = money(pocket.balance, pocket.currency, pocket.minorFactor);
   return (
-    <View style={[styles.pocketRow, !last && styles.divider]} accessible accessibilityLabel={valasPocketLabel(pocket.currency, name, shown(native, hidden), rateText)} testID={`valas-pocket-${pocket.currency}`}>
+    <Pressable
+      onPress={onOpen}
+      disabled={!onOpen}
+      accessibilityRole={onOpen ? 'button' : undefined}
+      accessibilityLabel={valasPocketLabel(pocket.currency, name, shown(native, hidden), rateText)}
+      accessibilityHint={onOpen ? valasPocketOpenHint() : undefined}
+      android_ripple={undefined}
+      style={({ pressed }) => [styles.pocketRow, !last && styles.divider, pressed && styles.pressed]}
+      testID={`valas-pocket-${pocket.currency}`}
+    >
       <CurrencyFlag code={pocket.currency} />
       <View style={styles.flex}>
         <Text style={styles.pocketName}>{name}</Text>
@@ -108,11 +118,12 @@ function PocketRow({ pocket, last, onSetRate }: { pocket: ValasPocket; last: boo
           </View>
         )}
       </View>
-    </View>
+      {onOpen && <Icon name="chevron-right" size={20} color={MonoColors.textMeta} />}
+    </Pressable>
   );
 }
 
-export function PocketsCard({ detail, onSetRate, onAddCurrency }: { detail: ValasDetail; onSetRate: () => void; onAddCurrency: () => void }) {
+export function PocketsCard({ detail, onSetRate, onAddCurrency, onOpen }: { detail: ValasDetail; onSetRate: () => void; onAddCurrency: () => void; onOpen?: (currency: string) => void }) {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionLabel} accessibilityRole="header">
@@ -123,7 +134,7 @@ export function PocketsCard({ detail, onSetRate, onAddCurrency }: { detail: Vala
       ) : (
         <Card style={styles.list} testID="valas-pockets">
           {detail.pockets.map((pocket, index) => (
-            <PocketRow key={pocket.currency} pocket={pocket} last={index === detail.pockets.length - 1} onSetRate={onSetRate} />
+            <PocketRow key={pocket.currency} pocket={pocket} last={index === detail.pockets.length - 1} onSetRate={onSetRate} onOpen={onOpen ? () => onOpen(pocket.currency) : undefined} />
           ))}
         </Card>
       )}
@@ -199,9 +210,11 @@ export interface ValasActivityProps {
   items: ValasActivityItem[] | undefined;
   onOpenTx: (id: number) => void;
   onViewAll: () => void;
+  hideFilters?: boolean; // one currency's own screen: the list is already that currency
+  hideViewAll?: boolean;
 }
 
-export function ValasActivity({ period, currencies, filter, onFilter, items, onOpenTx, onViewAll }: ValasActivityProps) {
+export function ValasActivity({ period, currencies, filter, onFilter, items, onOpenTx, onViewAll, hideFilters, hideViewAll }: ValasActivityProps) {
   const month = monthName(period);
   return (
     <View style={styles.section} testID="valas-activity">
@@ -212,12 +225,14 @@ export function ValasActivity({ period, currencies, filter, onFilter, items, onO
         <Text style={styles.caption2}>{newestFirstLabel()}</Text>
       </View>
 
-      <View style={styles.filters} accessibilityRole="radiogroup">
-        <Chip label={valasFilterAll()} selected={filter === 'all'} onPress={() => onFilter('all')} testID="valas-filter-all" />
-        {currencies.map(code => (
-          <Chip key={code} label={code} selected={filter === code} onPress={() => onFilter(code)} testID={`valas-filter-${code}`} />
-        ))}
-      </View>
+      {!hideFilters && (
+        <View style={styles.filters} accessibilityRole="radiogroup">
+          <Chip label={valasFilterAll()} selected={filter === 'all'} onPress={() => onFilter('all')} testID="valas-filter-all" />
+          {currencies.map(code => (
+            <Chip key={code} label={code} selected={filter === code} onPress={() => onFilter(code)} testID={`valas-filter-${code}`} />
+          ))}
+        </View>
+      )}
 
       {items && items.length > 0 ? (
         <Card style={styles.list}>
@@ -229,10 +244,12 @@ export function ValasActivity({ period, currencies, filter, onFilter, items, onO
         items && <Text style={styles.empty}>{filter === 'all' ? valasActivityEmpty() : valasActivityFilterEmpty(filter)}</Text>
       )}
 
-      <Pressable onPress={onViewAll} accessibilityRole="button" accessibilityLabel={valasViewAll()} android_ripple={undefined} style={({ pressed }) => [styles.link, pressed && styles.pressed]} testID="valas-view-all">
-        <Text style={styles.linkText}>{valasViewAll()}</Text>
-        <Icon name="chevron-right" size={20} color={MonoColors.textSecond} />
-      </Pressable>
+      {!hideViewAll && (
+        <Pressable onPress={onViewAll} accessibilityRole="button" accessibilityLabel={valasViewAll()} android_ripple={undefined} style={({ pressed }) => [styles.link, pressed && styles.pressed]} testID="valas-view-all">
+          <Text style={styles.linkText}>{valasViewAll()}</Text>
+          <Icon name="chevron-right" size={20} color={MonoColors.textSecond} />
+        </Pressable>
+      )}
     </View>
   );
 }

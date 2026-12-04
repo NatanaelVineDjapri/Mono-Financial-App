@@ -1,12 +1,13 @@
 // Reads and writes of the Valas screens. The screens only read through these hooks; every figure comes
 // from valasDetail.ts (views underneath) and is refetched after any write.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { nowIso, today } from '@/core/clock';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite, queryKeys } from '@/data/queryKeys';
 import { autoUpdateRates } from '@/domain/fx';
+import { getPocketFacts, getPocketHistory, getValasHistory, type ValasRange } from '@/domain/valasHistory';
 import { activityKindLabel } from '@/i18n';
 
 import type { CreateForexAccountInput, PocketInput } from './forexAccount';
@@ -26,6 +27,35 @@ export function useValasActivity(id: number, period: string | undefined, currenc
   return useQuery({
     queryKey: [...queryKeys.accounts, 'valas-activity', id, period ?? null, currency],
     queryFn: () => listValasActivity(db, id, period as string, currency, kind => activityKindLabel(kind)),
+    enabled: !!period,
+  });
+}
+
+// The Valas value over a range (money added and the rates moving); the previous range stays drawn while the next loads.
+export function useValasHistory(id: number, range: ValasRange) {
+  const db = useDb();
+  return useQuery({
+    queryKey: [...queryKeys.accounts, 'valas-history', id, range],
+    queryFn: () => getValasHistory(db, id, range, nowIso()),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// One currency pocket: its rate, value and amount over a range, and its facts for the month.
+export function usePocketHistory(id: number, currency: string, range: ValasRange) {
+  const db = useDb();
+  return useQuery({
+    queryKey: [...queryKeys.accounts, 'pocket-history', id, currency, range],
+    queryFn: () => getPocketHistory(db, id, currency, range, nowIso()),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePocketFacts(id: number, currency: string, period: string | undefined) {
+  const db = useDb();
+  return useQuery({
+    queryKey: [...queryKeys.accounts, 'pocket-facts', id, currency, period ?? null],
+    queryFn: () => getPocketFacts(db, id, currency, period as string),
     enabled: !!period,
   });
 }

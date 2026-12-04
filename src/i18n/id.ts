@@ -5337,3 +5337,30 @@ export const adjustNote = () => `Dicatat sebagai transaksi kategori “Penyesuai
 export const adjustChanged = () => `Saldo berubah selama layar ini terbuka. Cek selisihnya, lalu simpan lagi.`;
 export const adjustDescription = () => `Koreksi saldo`;
 export const adjustDifference = (kind: 'income' | 'expense', amount: string) => kind === 'income' ? `lebih ${amount}, dicatat sebagai pemasukan` : `kurang ${amount}, dicatat sebagai pengeluaran`;
+
+// Valas chart and one currency pocket
+export const valasChartFromFlows = () => `Dari valas yang ditambah atau dikurangi`;
+export const valasChartFromRates = () => `Dari pergerakan kurs`;
+export const valasChartFewRates = () => `Garisnya bergerak saat kurs tersimpan. Perbarui kurs (atau nyalakan perbarui otomatis) supaya pergerakan mata uangnya terlihat.`;
+export const valasChartIncomplete = () => `Mata uang yang belum punya kurs tidak masuk garis ini.`;
+export const valasChartA11y = (from: string, to: string, first: string, last: string) => `Nilai Valas dari ${from} sampai ${to}: ${first} menjadi ${last}`;
+export const valasPocketOpenHint = () => `Membuka grafik dan detail mata uang ini`;
+export const pocketChartRate = () => `Kurs`;
+export const pocketChartValue = () => `Nilai`;
+export const pocketChartAmount = () => `Jumlah`;
+export const pocketChartA11y = (code: string, from: string, to: string, first: string, last: string) => `${code} dari ${from} sampai ${to}: ${first} menjadi ${last}`;
+export const pocketRateChange = () => `Perubahan kurs`;
+export const pocketAboutTitle = (code: string) => `Tentang ${code}`;
+export const pocketRateNow = () => `Kurs sekarang`;
+export const pocketHigh = () => `Tertinggi di rentang ini`;
+export const pocketLow = () => `Terendah di rentang ini`;
+export const pocketBought = () => `Rata-rata kurs saat kamu tukar`;
+export const pocketBoughtDetail = (idr: string, amount: string) => `${idr} untuk ${amount}`;
+export const pocketConvert = (idr: string) => `${idr} dapat sekitar`;
+export const pocketMonthIn = (month: string) => `Masuk, ${month}`;
+export const pocketMonthOut = (month: string) => `Keluar, ${month}`;
+export const pocketHeldSince = () => `Dipegang sejak`;
+export const pocketRecords = () => `Catatan`;
+export const pocketRatesSaved = () => `Kurs tersimpan`;
+export const pocketArchived = () => `Mata uang ini diarsipkan.`;
+export const pocketNotFound = () => `Mata uang ini tidak ada di akun Valas.`;
