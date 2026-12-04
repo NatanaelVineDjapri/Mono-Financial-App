@@ -16,6 +16,7 @@ import { SheetHeader } from '@/components/SheetHeader';
 import { useDb } from '@/data/db/DbProvider';
 import { getSetting, setSetting } from '@/data/repo/settings';
 import { invalidateAfterWrite } from '@/data/queryKeys';
+import { scheduleTestNotification } from '@/features/notifications/testNotification';
 import { notificationsHideAmounts, scheduleSync } from '@/features/notifications/scheduler';
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -34,6 +35,9 @@ import {
   notifBudgetOver,
   notifBudgetOverSub,
   notifDaily,
+  notifTestDenied,
+  notifTestScheduled,
+  notifTestSend,
   notifDailyTime,
   notifDailyTimeTitle,
   notifDailyWarn,
@@ -197,6 +201,9 @@ export default function NotificationSettingsScreen() {
     }
   };
 
+  const [testResult, setTestResult] = useState<'scheduled' | 'no_permission' | null>(null);
+  const sendTest = async () => setTestResult(await scheduleTestNotification('daily', 5));
+
   const enabled = settings.notif_enabled === '1';
   const denied = permissionStatus === 'denied';
   const dailyTime = settings.notif_daily_time ?? '20:00';
@@ -302,6 +309,21 @@ export default function NotificationSettingsScreen() {
             <Icon name="chevron-right" size={16} color={MonoColors.textSecond} />
           </Pressable>
         </View>
+        {/* Try it: the same reminder, in a few seconds */}
+        <Pressable
+          style={({ pressed }) => [styles.testRow, pressed && styles.pressed]}
+          onPress={() => void sendTest()}
+          accessibilityRole="button"
+          testID="notif-test-daily"
+        >
+          <Icon name="bell" size={16} color={MonoColors.textSecond} />
+          <Text style={styles.testText}>{notifTestSend()}</Text>
+        </Pressable>
+        {testResult && (
+          <Text style={styles.testResult} accessibilityLiveRegion="polite" testID="notif-test-result">
+            {testResult === 'scheduled' ? notifTestScheduled() : notifTestDenied()}
+          </Text>
+        )}
 
         {/* Tagihan berulang */}
         <Text style={styles.sectionHeader}>{notifGroupBills()}</Text>
@@ -444,6 +466,9 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 16, borderRadius: radius.md, backgroundColor: MonoColors.card, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12, borderBottomWidth: 1, borderBottomColor: MonoColors.border },
   rowLast: { borderBottomWidth: 0 },
+  testRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, marginTop: 4 },
+  testText: { ...MonoText.bodyS, color: MonoColors.text, textDecorationLine: 'underline' },
+  testResult: { ...MonoText.caption, color: MonoColors.textMeta, paddingHorizontal: 20 },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { ...MonoText.body, color: MonoColors.text },
   rowSub: { ...MonoText.caption, color: MonoColors.textSecond },

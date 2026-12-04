@@ -5368,3 +5368,6 @@ export const pocketRatesSaved = () => `Rates saved`;
 export const pocketArchived = () => `This currency is archived.`;
 export const pocketNotFound = () => `This currency is not in the Valas account.`;
 export const valasChartMarket = () => `Daily rates from Yahoo Finance (unofficial, may be delayed), shown only, never saved. Today uses your saved rate.`;
+export const notifTestSend = () => `Send a test reminder`;
+export const notifTestScheduled = () => `Sent: it arrives in 5 seconds. Leave the app to see it in the notification shade.`;
+export const notifTestDenied = () => `Notifications are not allowed for MONO. Allow them in Android settings.`;

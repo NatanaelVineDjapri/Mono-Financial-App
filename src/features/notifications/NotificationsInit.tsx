@@ -4,7 +4,7 @@
 import * as Notifications from 'expo-notifications';
 import { useRootNavigationState, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
 import { useHideAmounts } from '@/components/hide-amounts-store';
@@ -36,6 +36,24 @@ export function NotificationsInit() {
   // The screens exist only once the navigator has mounted: a tap that opened the app must wait for it, or the push is lost.
   const navigationReady = useRootNavigationState()?.key != null;
   const coldStartHandled = useRef(false);
+
+  // Plan the reminders again after every write (invalidateAfterWrite refetches this tiny read): recording something today
+  // takes back tonight's daily reminder, and confirming a fixed expense takes back its bill reminder, also when the app is
+  // closed right after. Before, the plan was only made on opening the app and on returning to it.
+  const { dataUpdatedAt: wroteAt } = useQuery({
+    queryKey: ['notifications', 'after-write'],
+    queryFn: async () => (await db.getFirstAsync<{ n: number }>('select count(*) as n from transactions'))?.n ?? 0,
+    staleTime: 0,
+  });
+  const firstRead = useRef(true);
+  useEffect(() => {
+    if (!wroteAt) return;
+    if (firstRead.current) {
+      firstRead.current = false; // the start-up sync below already covers the first read
+      return;
+    }
+    scheduleSync(db);
+  }, [wroteAt, db]);
 
   function handleResponse(response: Notifications.NotificationResponse) {
     const data = response.notification.request.content.data as { key?: string; kind?: string } | null;

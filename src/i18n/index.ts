@@ -1845,3 +1845,6 @@ export const pocketRatesSaved = pick(en.pocketRatesSaved, id.pocketRatesSaved);
 export const pocketArchived = pick(en.pocketArchived, id.pocketArchived);
 export const pocketNotFound = pick(en.pocketNotFound, id.pocketNotFound);
 export const valasChartMarket = pick(en.valasChartMarket, id.valasChartMarket);
+export const notifTestSend = pick(en.notifTestSend, id.notifTestSend);
+export const notifTestScheduled = pick(en.notifTestScheduled, id.notifTestScheduled);
+export const notifTestDenied = pick(en.notifTestDenied, id.notifTestDenied);

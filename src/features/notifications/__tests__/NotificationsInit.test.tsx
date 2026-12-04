@@ -25,7 +25,8 @@ jest.mock('expo-notifications', () => ({
   }),
 }));
 jest.mock('@/data/db/DbProvider', () => ({ useDb: () => ({}) }));
-jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
+let mockWroteAt = 0;
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }), useQuery: () => ({ dataUpdatedAt: mockWroteAt }) }));
 jest.mock('@/data/repo/notifications', () => ({ markRead: jest.fn(), pruneNotifications: jest.fn(async () => undefined) }));
 jest.mock('../scheduler', () => ({
   scheduleSync: jest.fn(),
@@ -41,6 +42,7 @@ beforeEach(() => {
   mockNavigationKey = 'root';
   mockLastResponse = null;
   mockLiveListener = null;
+  mockWroteAt = 0;
   resetAppReady();
 });
 afterEach(() => jest.useRealTimers());
@@ -91,5 +93,19 @@ describe('NotificationsInit: a tap while the app is running', () => {
     await render(<NotificationsInit />);
     await act(async () => mockLiveListener?.(response('backup')));
     expect(mockPush).toHaveBeenCalledWith('/backup');
+  });
+});
+
+describe('NotificationsInit: plans the reminders again after a write', () => {
+  test('the first read does not, every later one does', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { scheduleSync } = require('../scheduler') as { scheduleSync: jest.Mock };
+    scheduleSync.mockClear();
+    mockWroteAt = 1;
+    const view = await render(<NotificationsInit />);
+    expect(scheduleSync).not.toHaveBeenCalled();
+    mockWroteAt = 2; // something was saved: invalidateAfterWrite read the count again
+    await view.rerender(<NotificationsInit />);
+    expect(scheduleSync).toHaveBeenCalledTimes(1);
   });
 });

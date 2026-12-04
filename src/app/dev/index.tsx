@@ -19,7 +19,7 @@ import { loadNovemberData } from '@/dev/loadNovemberData';
 import { importSamplerTitle } from '@/i18n';
 import { loadSampleData, loadSampleDataWithValas } from '@/dev/loadSample';
 import { resetDatabase } from '@/dev/resetDatabase';
-import { scheduleTestNotification } from '@/dev/testNotification';
+import { scheduleTestNotification } from '@/features/notifications/testNotification';
 import { MOCK_SCENARIOS, useMockCardStore } from '@/features/nfc/mock/mockCardReader';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';

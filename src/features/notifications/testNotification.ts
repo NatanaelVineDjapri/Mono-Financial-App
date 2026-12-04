@@ -1,6 +1,6 @@
-// __DEV__-only: schedules ONE real system notification a few seconds from now, written exactly like the ones the scheduler plans
-// (same copy, same channel, same `data`, so a tap goes where a real one would), to try delivery, the banner, the tap and the
-// Hide amounts mode without waiting for a due date. Not part of a release build: the Dev tools screen that calls it redirects away.
+// Schedules ONE real system notification a few seconds from now, written exactly like the ones the scheduler plans (same copy,
+// same channel, same `data`, so a tap goes where a real one would), to try delivery, the banner, the tap and the Hide amounts
+// mode without waiting for the evening. Used by Dev tools and by "Send a test reminder" in Settings → Notifications.
 import * as Notifications from 'expo-notifications';
 
 import { useHideAmounts } from '@/components/hide-amounts-store';
