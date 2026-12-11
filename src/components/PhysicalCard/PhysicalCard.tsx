@@ -24,6 +24,8 @@ import { BANK_CARDS } from '@/components/BankCard/bankCards';
 import { BrandLogo, logoRatio } from '@/components/BankCard/BrandLogo';
 import { BRAND_LOGOS, NEUTRAL_GLYPHS } from '@/components/BankCard/cardAssets';
 
+import { EmvChip } from './EmvChip';
+import { ContactlessGlyph } from './cardNetworks';
 import { cardPhotoFor } from './cardPhotos';
 import {
   resolvePhysicalCardTheme,
@@ -113,7 +115,17 @@ function PhysicalCardImpl({
     </View>
   );
 
-  const background = photo ? <PhotoBackground source={photo} /> : <theme.Background />;
+  // A drawn card gets what a real card's face has: its brand mark large and faded off the right edge, and a chip
+  // with the contactless sign (not for cash or Valas, which are no card).
+  const background = photo ? (
+    <PhotoBackground source={photo} />
+  ) : (
+    <>
+      <theme.Background />
+      {!plate && brandSvg && <BrandMark xml={brandSvg} />}
+    </>
+  );
+  const isCard = type !== 'cash' && type !== 'forex';
 
   if (isStrip) {
     return (
@@ -159,6 +171,12 @@ function PhysicalCardImpl({
             {!!subline && !nativeOnly && <Text style={[MonoText.caption, styles.pillText, styles.subline]}>{subline}</Text>}
           </View>
         </View>
+        {!photo && isCard && (
+          <View style={styles.chipRow}>
+            <EmvChip variant={theme.chipVariant} width={isCarousel ? 30 : 36} height={isCarousel ? 22 : 27} />
+            <ContactlessGlyph size={isCarousel ? 18 : 22} color={fg} />
+          </View>
+        )}
         {!photo && <View style={styles.brandRow}>{logoNode}</View>}
       </View>
     </Pressable>
@@ -167,6 +185,15 @@ function PhysicalCardImpl({
 
 // The picture, drawn once and left alone when only the balance or Hide amounts changes. It fills the card's
 // width and keeps to the top, where the bank's name is; a shorter slot (the stack's strip) shows that top band.
+// The brand's logo drawn large and faint, running off the card's lower right edge.
+const BrandMark = React.memo(function BrandMark({ xml }: { xml: string }) {
+  return (
+    <View style={styles.brandMark} pointerEvents="none">
+      <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio="xMinYMid meet" />
+    </View>
+  );
+});
+
 const PhotoBackground = React.memo(function PhotoBackground({ source }: { source: ImageSourcePropType }) {
   return <Image source={source} style={styles.photo} resizeMode="cover" fadeDuration={0} testID="card-photo" />;
 });
@@ -219,6 +246,8 @@ const styles = StyleSheet.create({
   nameText: { ...MonoText.bodyS, fontWeight: '600', flexShrink: 1 },
   subline: { opacity: 0.8 },
   brandRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6 },
+  brandMark: { position: 'absolute', right: '-12%', bottom: '-14%', width: '78%', height: '76%', opacity: 0.12 },
   logoPlate: { backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4 },
   brandText: { ...MonoText.titleM, fontWeight: '700', letterSpacing: 0.5 },
   brandTextS: { ...MonoText.bodyStrong, fontWeight: '700' },

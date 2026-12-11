@@ -1,5 +1,5 @@
-// Authentic visual themes, palettes, and vector patterns for ALL Indonesian bank & e-wallet physical cards.
-// Supports every bank, digital wallet, securities RDN, cash, and valas account defined in the app.
+// The card look of every bank, e-wallet, cash and Valas account. A bank with a picture (cardPhotos.ts) shows that;
+// the rest are drawn: a few bespoke backgrounds below, and the printed card face of cardFace.ts for all others.
 import React from 'react';
 import Svg, {
   Path,
@@ -9,8 +9,12 @@ import Svg, {
   LinearGradient,
   Stop,
   G,
+  SvgXml,
 } from 'react-native-svg';
+
 import { BANK_CARDS, NEUTRAL_CARDS } from '@/components/BankCard/bankCards';
+
+import { cardFaceSvg } from './cardFace';
 
 export interface PhysicalCardTheme {
   name: string;
@@ -284,119 +288,11 @@ function ValasBackground() {
   );
 }
 
-// Dynamic vector pattern renderer for all other banks and e-wallets
-function makeCardPatternBackground(
-  slug: string,
-  bg: string,
-  bgEnd: string,
-  fg: string,
-  pattern: string
-) {
-  return function GenericPatternBackground() {
-    const gradId = `grad-${slug}`;
-    const strokeColor = fg === '#0A0A0A' ? '#000000' : '#FFFFFF';
-    const strokeOp = fg === '#0A0A0A' ? 0.08 : 0.14;
-
-    return (
-      <Svg width="100%" height="100%" viewBox="0 0 358 226" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor={bg} />
-            <Stop offset="100%" stopColor={bgEnd} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="358" height="226" fill={`url(#${gradId})`} />
-
-        {/* Pattern geometry */}
-        {pattern === 'arcs' && (
-          <G fill={strokeColor} fillOpacity={strokeOp}>
-            <Path d="M-30 160 C 80 110, 180 200, 390 130 L 390 230 L -30 230 Z" />
-            <Path d="M-30 190 C 90 140, 190 220, 390 160 L 390 230 L -30 230 Z" opacity={0.6} />
-          </G>
-        )}
-
-        {pattern === 'waves' && (
-          <G fill={strokeColor} fillOpacity={strokeOp}>
-            <Path d="M-20 140 Q 70 80, 180 150 T 380 120 L 380 230 L -20 230 Z" />
-            <Path d="M-20 170 Q 80 120, 190 180 T 380 150 L 380 230 L -20 230 Z" opacity={0.5} />
-          </G>
-        )}
-
-        {pattern === 'diagonal' && (
-          <G fill={strokeColor} fillOpacity={strokeOp}>
-            <Path d="M-50 230 L200 -20 L270 -20 L-50 230 Z" />
-            <Path d="M50 230 L300 -20 L370 -20 L-20 230 Z" opacity={0.6} />
-          </G>
-        )}
-
-        {pattern === 'hex' && (
-          <G stroke={strokeColor} strokeWidth="0.8" strokeOpacity={strokeOp * 1.5} fill="none">
-            <Path d="M300 20 L330 20 L345 45 L330 70 L300 70 L285 45 Z" />
-            <Path d="M330 70 L360 70 L375 95 L360 120 L330 120 L315 95 Z" />
-            <Path d="M270 70 L300 70 L315 95 L300 120 L270 120 L255 95 Z" />
-            <Path d="M300 120 L330 120 L345 145 L330 170 L300 170 L285 145 Z" />
-          </G>
-        )}
-
-        {pattern === 'grid' && (
-          <G stroke={strokeColor} strokeWidth="0.6" strokeOpacity={strokeOp * 1.3} fill="none">
-            <Path d="M220 0 L220 226 M260 0 L260 226 M300 0 L300 226 M340 0 L340 226" />
-            <Path d="M180 50 L358 50 M180 90 L358 90 M180 130 L358 130 M180 170 L358 170" />
-          </G>
-        )}
-
-        {pattern === 'ring' && (
-          <G stroke={strokeColor} strokeWidth="0.8" strokeOpacity={strokeOp * 1.4} fill="none">
-            <Circle cx="330" cy="50" r="40" />
-            <Circle cx="330" cy="50" r="70" />
-            <Circle cx="330" cy="50" r="100" />
-            <Circle cx="330" cy="50" r="130" strokeDasharray="3 3" />
-          </G>
-        )}
-
-        {pattern === 'dots' && (
-          <G fill={strokeColor} fillOpacity={strokeOp * 1.5}>
-            {[260, 285, 310, 335].map((cx) =>
-              [40, 65, 90, 115, 140, 165].map((cy) => (
-                <Circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2" />
-              ))
-            )}
-          </G>
-        )}
-
-        {pattern === 'contour' && (
-          <G stroke={strokeColor} strokeWidth="0.8" strokeOpacity={strokeOp * 1.5} fill="none">
-            <Path d="M-20 60 C 120 40, 220 180, 380 100" />
-            <Path d="M-20 100 C 130 80, 230 200, 380 130" />
-            <Path d="M-20 140 C 140 120, 240 220, 380 160" />
-            <Path d="M-20 180 C 150 160, 250 240, 380 190" />
-          </G>
-        )}
-
-        {pattern === 'chevrons' && (
-          <G fill={strokeColor} fillOpacity={strokeOp}>
-            <Path d="M290 0 L320 0 L358 113 L320 226 L290 226 L328 113 Z" />
-            <Path d="M240 0 L270 0 L308 113 L270 226 L240 226 L278 113 Z" opacity={0.6} />
-          </G>
-        )}
-
-        {pattern === 'squares' && (
-          <G fill={strokeColor} fillOpacity={strokeOp}>
-            <Rect x="250" y="20" width="40" height="40" rx="6" transform="rotate(15 270 40)" />
-            <Rect x="290" y="70" width="50" height="50" rx="8" transform="rotate(25 315 95)" />
-            <Rect x="240" y="120" width="45" height="45" rx="6" transform="rotate(10 262 142)" />
-          </G>
-        )}
-
-        {pattern === 'stripes' && (
-          <G fill={strokeColor} fillOpacity={strokeOp}>
-            <Rect x="260" y="0" width="12" height="226" />
-            <Rect x="285" y="0" width="6" height="226" />
-            <Rect x="305" y="0" width="20" height="226" opacity={0.7} />
-          </G>
-        )}
-      </Svg>
-    );
+// Every other bank and e-wallet: the drawn card face (cardFace.ts), built once as an SVG string.
+function drawnFace(slug: string, bg: string, bgEnd: string, fg: string, pattern: string) {
+  const xml = cardFaceSvg(slug, bg, bgEnd, fg, pattern);
+  return function DrawnFaceBackground() {
+    return <SvgXml xml={xml} width="100%" height="100%" />;
   };
 }
 
@@ -488,15 +384,7 @@ function buildPhysicalThemes(): Record<string, PhysicalCardTheme> {
     else if (slug === 'bri') renderBg = BriBackground;
     else if (slug === 'bsi') renderBg = BsiBackground;
     else if (slug === 'krom') renderBg = KromBackground;
-    else {
-      renderBg = makeCardPatternBackground(
-        slug,
-        style.bg,
-        style.bgEnd,
-        style.fg,
-        style.pattern
-      );
-    }
+    else renderBg = drawnFace(slug, style.bg, style.bgEnd, style.fg, style.pattern);
 
     result[slug] = {
       name: style.name,
@@ -522,7 +410,7 @@ function buildPhysicalThemes(): Record<string, PhysicalCardTheme> {
     let renderBg: () => React.ReactElement;
     if (slug === 'cash') renderBg = CashBackground;
     else if (slug === 'valas') renderBg = ValasBackground;
-    else renderBg = makeCardPatternBackground(slug, style.bg, style.bgEnd, style.fg, 'ring');
+    else renderBg = drawnFace(slug, style.bg, style.bgEnd, style.fg, 'ring');
 
     const name = slug === 'cash' ? 'Cash' : slug === 'valas' ? 'Valas' : 'Primary Account';
 
