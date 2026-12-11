@@ -10,18 +10,20 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { showToast } from '@/components/toast-store';
 
 import { today as todayLocal } from '@/core/clock';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite } from '@/data/queryKeys';
 import { archiveAccount, type AccountRemovalError } from '@/domain/accounts';
+import { pickCardImage, removeCardImage, useCardImages } from '@/features/accounts/cardImage';
 import { unlinkCard } from '@/domain/cards/links';
 import type { AccountFormValues, AccountValidationContext, PlainAccountType } from '@/core/account/validate';
 import { AccountForm } from '@/features/accounts/form/AccountForm';
 import { useAccountFormData, useChangeAccountSubmit, useCreateAccountSubmit } from '@/features/accounts/form/useAccountForm';
 import { useAccountCardLink, useNfcAvailable } from '@/features/nfc/useNfcEntry';
 import { ValasFormScreen } from '@/features/valas/ValasFormScreen';
-import { accArchiveBlockedFixed, accArchiveBlockedGoal, accArchiveBlockedTitle, accArchiveBody, accArchiveConfirm, accArchiveTitle, accountNotFoundMessage, backLabel, cancelLabel, closeLabel, removeFailed, nfcUnlinkBody, nfcUnlinkConfirm, nfcUnlinkTitle, retryLabel, txDetailLoadError } from '@/i18n';
+import { accCardImageFailed, accCardImageSaved, accArchiveBlockedFixed, accArchiveBlockedGoal, accArchiveBlockedTitle, accArchiveBody, accArchiveConfirm, accArchiveTitle, accountNotFoundMessage, backLabel, cancelLabel, closeLabel, removeFailed, nfcUnlinkBody, nfcUnlinkConfirm, nfcUnlinkTitle, retryLabel, txDetailLoadError } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
@@ -55,6 +57,32 @@ function AccountEditScreen() {
     await invalidateAfterWrite(queryClient);
     closeArchive();
     router.dismissTo('/(tabs)/accounts' as never);
+  };
+  // The person's own card picture: picked, replaced or removed at once (it is not part of the form's Save).
+  const cardImages = useCardImages();
+  const [cardImageBusy, setCardImageBusy] = useState(false);
+  const pickImage = async () => {
+    if (editId == null) return;
+    setCardImageBusy(true);
+    try {
+      const result = await pickCardImage(db, editId, new Date().toISOString());
+      if (result === 'saved') {
+        await invalidateAfterWrite(queryClient);
+        showToast(accCardImageSaved());
+      } else if (result === 'failed') showToast(accCardImageFailed());
+    } finally {
+      setCardImageBusy(false);
+    }
+  };
+  const removeImage = async () => {
+    if (editId == null) return;
+    setCardImageBusy(true);
+    try {
+      await removeCardImage(db, editId);
+      await invalidateAfterWrite(queryClient);
+    } finally {
+      setCardImageBusy(false);
+    }
   };
   // The date is read once per visit: the form judges "later than today" against one fixed day.
   const today = useMemo(() => todayLocal(), []);
@@ -107,6 +135,7 @@ function AccountEditScreen() {
         valasExists={data.hasValas}
         onChooseValas={editId == null ? () => router.replace({ pathname: '/account/edit', params: { kind: 'valas' } } as never) : undefined}
         onFillFromCard={editId == null && nfcAvailable ? () => router.replace('/nfc/scan' as never) : undefined}
+        cardImage={editId != null ? { uri: cardImages[editId] ?? null, busy: cardImageBusy, onPick: () => void pickImage(), onRemove: () => void removeImage() } : undefined}
         linkedCard={editId != null && cardLink ? { last4: cardLink.last4, onUnlink: () => setUnlinkOpen(true) } : undefined}
         onArchive={editId != null ? () => setArchiveOpen(true) : undefined}
         onCancel={() => router.back()}

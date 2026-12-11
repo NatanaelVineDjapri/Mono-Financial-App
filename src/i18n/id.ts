@@ -5368,3 +5368,12 @@ export const valasChartMarket = () => `Kurs harian dari Yahoo Finance (tidak res
 export const notifTestSend = () => `Coba kirim pengingat`;
 export const notifTestScheduled = () => `Terkirim: muncul dalam 5 detik. Keluar dari app untuk melihatnya di panel notifikasi.`;
 export const notifTestDenied = () => `Notifikasi untuk MONO belum diizinkan. Izinkan di pengaturan Android.`;
+
+// Gambar kartu (Ubah akun)
+export const accCardImageLabel = () => `Gambar kartu`;
+export const accCardImagePick = () => `Pakai gambar sendiri`;
+export const accCardImageChange = () => `Ganti gambar`;
+export const accCardImageRemove = () => `Pakai kartu bank lagi`;
+export const accCardImageHelp = () => `Pilih gambar apa saja; dipotong sesuai bentuk kartu. Gambarnya tetap di ponsel ini dan tidak ikut cadangan.`;
+export const accCardImageFailed = () => `Gambarnya tidak bisa disimpan. Coba gambar lain.`;
+export const accCardImageSaved = () => `Gambar kartu disimpan`;

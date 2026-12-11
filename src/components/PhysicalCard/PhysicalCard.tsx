@@ -2,7 +2,7 @@
 // (cardPhotos.ts); every other account is drawn in its brand's colours with its logo large in the lower left.
 // On every card the account's name sits on a dark pill in the top left and the balance on one in the top right.
 // The app has no card number, holder or expiry date, so none is shown.
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Image,
   Pressable,
@@ -45,6 +45,8 @@ export interface PhysicalCardProps {
   expiryDate?: string;
   liftContent?: boolean;
   accessibilityLabel?: string;
+  // the person's own picture for this card (a file address), drawn instead of the bank's card
+  customImage?: string | null;
   onPress?: (event: GestureResponderEvent) => void;
   testID?: string;
 }
@@ -69,6 +71,7 @@ function PhysicalCardImpl({
   variant = 'list',
   liftContent = false,
   accessibilityLabel,
+  customImage,
   onPress,
   testID,
 }: PhysicalCardProps) {
@@ -77,7 +80,7 @@ function PhysicalCardImpl({
   const fg = theme.fg;
   const isStrip = variant === 'strip';
   const isCarousel = variant === 'carousel';
-  const photo = cardPhotoFor(icon);
+  const photo = useMemo(() => (customImage ? { uri: customImage } : cardPhotoFor(icon)), [customImage, icon]);
 
   const balanceText = shown(rp(balance), hidden);
   const defaultLabel = bankCardAccessibilityLabel(name, type, balanceText);

@@ -5371,3 +5371,12 @@ export const valasChartMarket = () => `Daily rates from Yahoo Finance (unofficia
 export const notifTestSend = () => `Send a test reminder`;
 export const notifTestScheduled = () => `Sent: it arrives in 5 seconds. Leave the app to see it in the notification shade.`;
 export const notifTestDenied = () => `Notifications are not allowed for MONO. Allow them in Android settings.`;
+
+// Card picture (Edit account)
+export const accCardImageLabel = () => `Card picture`;
+export const accCardImagePick = () => `Use my own picture`;
+export const accCardImageChange = () => `Change picture`;
+export const accCardImageRemove = () => `Use the bank's card again`;
+export const accCardImageHelp = () => `Pick any picture; it is cropped to a card's shape. It stays on this phone and is not in backups.`;
+export const accCardImageFailed = () => `The picture could not be saved. Try another one.`;
+export const accCardImageSaved = () => `Card picture saved`;

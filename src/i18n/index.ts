@@ -1848,3 +1848,11 @@ export const valasChartMarket = pick(en.valasChartMarket, id.valasChartMarket);
 export const notifTestSend = pick(en.notifTestSend, id.notifTestSend);
 export const notifTestScheduled = pick(en.notifTestScheduled, id.notifTestScheduled);
 export const notifTestDenied = pick(en.notifTestDenied, id.notifTestDenied);
+
+export const accCardImageLabel = pick(en.accCardImageLabel, id.accCardImageLabel);
+export const accCardImagePick = pick(en.accCardImagePick, id.accCardImagePick);
+export const accCardImageChange = pick(en.accCardImageChange, id.accCardImageChange);
+export const accCardImageRemove = pick(en.accCardImageRemove, id.accCardImageRemove);
+export const accCardImageHelp = pick(en.accCardImageHelp, id.accCardImageHelp);
+export const accCardImageFailed = pick(en.accCardImageFailed, id.accCardImageFailed);
+export const accCardImageSaved = pick(en.accCardImageSaved, id.accCardImageSaved);

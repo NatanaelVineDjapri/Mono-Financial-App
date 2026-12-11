@@ -33,6 +33,7 @@ import { useDisplayName } from '@/features/settings/useDisplayName';
 import { getLastBackupAt } from '@/data/repo/backupLog';
 import { getAllSettings, setSetting } from '@/data/repo/settings';
 import { resetDatabase } from '@/dev/resetDatabase';
+import { deleteAllCardImageFiles } from '@/features/accounts/cardImage';
 import { deleteKeyAndDisable, setAiEnabled } from '@/features/ai_chat/aiSettings';
 import { hasKey } from '@/features/ai_chat/keystore';
 import { getRatesOverview } from '@/features/fx/ratesOverview';
@@ -282,6 +283,7 @@ export default function SettingsScreen() {
     setEraseBusy(true);
     try {
       await resetDatabase(db);
+      deleteAllCardImageFiles();
       await deleteKeyAndDisable(db);
       await invalidateAfterWrite(queryClient);
       setEraseDialogOpen(false);

@@ -47,6 +47,7 @@ export interface CardStackAccount {
   balance: number; // rupiah; for forex, the account's total rupiah value
   subline?: string; // forex only
   nativeOnly?: boolean; // forex only: a pocket has no rate, so the card shows native amounts instead of ≈ Rp
+  cardImage?: string | null; // the person's own card picture, if they chose one
 }
 
 export interface CardStackProps {
@@ -324,6 +325,7 @@ function StackedCard({
           balance={account.balance}
           subline={isOpen || account.nativeOnly ? account.subline : undefined}
           nativeOnly={account.nativeOnly}
+          customImage={account.cardImage}
           liftContent={isOpen && !isLast}
           accessibilityLabel={accessibilityLabel}
           onPress={() => {

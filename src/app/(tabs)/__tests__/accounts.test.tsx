@@ -11,6 +11,7 @@ import { useLatestFxUpdate } from '@/features/fx/useLatestFxUpdate';
 
 jest.mock('@/features/accounts/useAccountsOverview');
 jest.mock('@/features/fx/useLatestFxUpdate');
+jest.mock('@/features/accounts/cardImage', () => ({ useCardImages: () => ({}) }));
 jest.mock('@/components/toast-store', () => ({ showToast: jest.fn() }));
 jest.mock('@/data/db/DbProvider', () => ({ useDb: () => ({}) }));
 jest.mock('@tanstack/react-query', () => ({

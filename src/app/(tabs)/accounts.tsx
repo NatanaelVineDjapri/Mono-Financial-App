@@ -22,6 +22,7 @@ import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite } from '@/data/queryKeys';
 import { reorderAccounts } from '@/data/repo/accounts';
 import type { AccountsOverview, AccountsOverviewAccount } from '@/domain/balances';
+import { useCardImages } from '@/features/accounts/cardImage';
 import { useAccountsOverview } from '@/features/accounts/useAccountsOverview';
 import { useNfcAvailable } from '@/features/nfc/useNfcEntry';
 import { useLatestFxUpdate } from '@/features/fx/useLatestFxUpdate';
@@ -59,7 +60,7 @@ function forexSubline(account: AccountsOverviewAccount, hidden: boolean): string
   return shown(account.pockets.map(p => money(p.balance, p.currency, p.minorFactor)).join(' · '), hidden);
 }
 
-function toCardStackAccount(account: AccountsOverviewAccount, hidden: boolean): CardStackAccount {
+function toCardStackAccount(account: AccountsOverviewAccount, hidden: boolean, cardImage: string | null): CardStackAccount {
   return {
     id: account.id,
     name: account.name,
@@ -69,6 +70,7 @@ function toCardStackAccount(account: AccountsOverviewAccount, hidden: boolean): 
     subline: forexSubline(account, hidden),
     // A pocket with no rate: its rupiah value is unknown (never 0), so the card shows the native amounts.
     nativeOnly: account.type === 'forex' && account.missingRates > 0,
+    cardImage,
   };
 }
 
@@ -136,6 +138,7 @@ function AccountsScreen() {
   const { data, isLoading, isError, refetch } = useAccountsOverview();
   const { data: latestFxUpdate } = useLatestFxUpdate();
   const hidden = useHideAmounts(s => s.hidden);
+  const cardImages = useCardImages();
   // True while a card is held: the page stops scrolling so the vertical drag reaches
   // CardStack instead of turning into a scroll.
   const [reordering, setReordering] = useState(false);
@@ -202,7 +205,7 @@ function AccountsScreen() {
 
   // Use custom accounts order if set, or group order by default (Bank, Cash, E-wallet, Savings, Forex).
   const accountsSource = data.accounts ?? data.groups.flatMap(group => group.accounts);
-  const accounts = accountsSource.map(account => toCardStackAccount(account, hidden));
+  const accounts = accountsSource.map(account => toCardStackAccount(account, hidden, cardImages[account.id] ?? null));
   const hasForex = data.groups.some(g => g.type === 'forex');
 
   return (

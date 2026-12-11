@@ -14,6 +14,7 @@ import { Reveal } from '@/components/Intro';
 import { markAppReady } from '@/core/appReady';
 import { accountShares } from '@/domain/overview';
 import { defaultTransactionFilters, type TxTypeFilter } from '@/domain/transactionFilters';
+import { useCardImages } from '@/features/accounts/cardImage';
 import { useAccountsOverview } from '@/features/accounts/useAccountsOverview';
 import { useBudgetOverview } from '@/features/budgets/useBudgets';
 import { AccountsCarousel } from '@/features/overview/AccountsCarousel';
@@ -58,6 +59,7 @@ export default function OverviewScreen() {
   const needsWelcome = useNeedsWelcome();
   const avatarPose = useAvatarPose();
   const db = useDb();
+  const cardImages = useCardImages();
   const savedName = useDisplayName();
   // No name set: the header greets without one ("Selamat pagi"); nothing is made up.
   const displayName = savedName.trim();
@@ -187,6 +189,7 @@ export default function OverviewScreen() {
               accounts={accounts}
               onOpenAll={onOpenAllAccounts}
               onOpenAccount={onOpenAccount}
+              cardImages={cardImages}
             />
           </Reveal>
         </View>

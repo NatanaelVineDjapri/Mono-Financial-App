@@ -59,6 +59,7 @@ export interface AccountsCarouselProps {
   accounts: AccountsOverviewAccount[];
   onOpenAll: () => void;
   onOpenAccount: (id: number) => void;
+  cardImages?: Record<number, string>; // account id -> the person's own card picture
 }
 
 const wrap = (k: number, count: number) => ((k % count) + count) % count;
@@ -82,10 +83,11 @@ interface ItemProps {
   zIndex: number;
   hiddenFromA11y: boolean;
   onPress: (k: number, id: number) => void;
+  cardImage: string | null;
   testID: string;
 }
 
-const CarouselItem = memo(function CarouselItem({ k, account, position, left, zIndex, hiddenFromA11y, onPress, testID }: ItemProps) {
+const CarouselItem = memo(function CarouselItem({ k, account, position, left, zIndex, hiddenFromA11y, onPress, cardImage, testID }: ItemProps) {
   // `d` is how many card-steps this card is from the middle: 0 focused, -1 one to the left.
   const style = useAnimatedStyle(() => {
     const d = k - position.value;
@@ -114,6 +116,7 @@ const CarouselItem = memo(function CarouselItem({ k, account, position, left, zI
         balance={account.balance}
         subline={account.pockets?.map(p => money(p.balance, p.currency, p.minorFactor)).join(' · ')}
         onPress={() => onPress(k, account.id)}
+        customImage={cardImage}
         testID={testID}
       />
       <Animated.View pointerEvents="none" style={[styles.veil, veil]} />
@@ -140,7 +143,7 @@ export function AccountsCarousel(props: AccountsCarouselProps) {
   return <Coverflow key={props.accounts.length} {...props} />;
 }
 
-function Coverflow({ title, linkLabel, accounts, onOpenAll, onOpenAccount }: AccountsCarouselProps) {
+function Coverflow({ title, linkLabel, accounts, onOpenAll, onOpenAccount, cardImages }: AccountsCarouselProps) {
   const { width } = useWindowDimensions();
   const left = Math.max(0, (width - CARD_WIDTH) / 2);
   const count = accounts.length;
@@ -231,6 +234,7 @@ function Coverflow({ title, linkLabel, accounts, onOpenAll, onOpenAccount }: Acc
                 // screen readers get each account once, from the cards that can be seen
                 hiddenFromA11y={!own || Math.abs(k - center) > 1}
                 onPress={onPressCard}
+                cardImage={cardImages?.[account.id] ?? null}
                 testID={own ? `overview-account-${account.id}` : `overview-account-${account.id}-copy-${k}`}
               />
             );

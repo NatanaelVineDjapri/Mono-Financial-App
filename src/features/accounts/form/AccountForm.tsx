@@ -7,7 +7,7 @@
 // form; Save is off while an error shows, and tapping it on an invalid form reveals what is wrong
 // instead of saving. An error is a 1.5 px red border, a warning icon and a sentence.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, Image, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BankTile } from '@/components/BankCard';
@@ -30,6 +30,11 @@ import { DateSheet } from '@/features/transactions/form/formSheets';
 import {
   accountFieldErrorMessage,
   accArchiveButton,
+  accCardImageChange,
+  accCardImageHelp,
+  accCardImageLabel,
+  accCardImagePick,
+  accCardImageRemove,
   accountIconSectionLabel,
   accountNameLabel,
   accountNamePlaceholder,
@@ -81,12 +86,14 @@ export interface AccountFormProps {
   onFillFromCard?: () => void;
   // An account that has an e-money card: its last 4 digits and the way to unlink it (only the link goes).
   linkedCard?: { last4: string; onUnlink: () => void };
+  // edit mode only: the person's own card picture (uri, or null for the bank's card)
+  cardImage?: { uri: string | null; busy: boolean; onPick: () => void; onRemove: () => void };
   onArchive?: () => void; // edit mode only
   onCancel: () => void;
   onSubmit: (values: AccountFormValues) => Promise<AccountSubmitResult>;
 }
 
-export function AccountForm({ mode, initial, context, onChooseValas, valasExists = false, onFillFromCard, linkedCard, onArchive, onCancel, onSubmit }: AccountFormProps) {
+export function AccountForm({ mode, initial, context, onChooseValas, valasExists = false, onFillFromCard, linkedCard, cardImage, onArchive, onCancel, onSubmit }: AccountFormProps) {
   const insets = useSafeAreaInsets();
   const hidden = useHideAmounts(s => s.hidden);
   const [values, setValues] = useState<AccountFormValues>(initial);
@@ -296,6 +303,43 @@ export function AccountForm({ mode, initial, context, onChooseValas, valasExists
           </View>
         )}
 
+        {mode === 'edit' && !!cardImage && (
+          <View testID="account-card-image">
+            <Text style={styles.label}>{accCardImageLabel()}</Text>
+            {!!cardImage.uri && (
+              <Image source={{ uri: cardImage.uri }} style={styles.cardImagePreview} resizeMode="cover" testID="account-card-image-preview" />
+            )}
+            <Pressable
+              onPress={cardImage.onPick}
+              disabled={cardImage.busy}
+              accessibilityRole="button"
+              accessibilityLabel={cardImage.uri ? accCardImageChange() : accCardImagePick()}
+              android_ripple={undefined}
+              style={({ pressed }) => [styles.cardLink, pressed && styles.pressed]}
+              testID="account-card-image-pick"
+            >
+              <Icon name="image" size={20} color={MonoColors.textSecond} />
+              <Text style={styles.cardLinkText}>{cardImage.uri ? accCardImageChange() : accCardImagePick()}</Text>
+              <Icon name="chevron-right" size={16} color={MonoColors.textMeta} />
+            </Pressable>
+            {!!cardImage.uri && (
+              <Pressable
+                onPress={cardImage.onRemove}
+                disabled={cardImage.busy}
+                accessibilityRole="button"
+                accessibilityLabel={accCardImageRemove()}
+                android_ripple={undefined}
+                style={({ pressed }) => [styles.cardLink, styles.cardImageRemove, pressed && styles.pressed]}
+                testID="account-card-image-remove"
+              >
+                <Icon name="trash" size={20} color={MonoColors.textSecond} />
+                <Text style={styles.cardLinkText}>{accCardImageRemove()}</Text>
+              </Pressable>
+            )}
+            <Text style={styles.help}>{accCardImageHelp()}</Text>
+          </View>
+        )}
+
         {mode === 'edit' && !!linkedCard && (
           <Pressable
             onPress={linkedCard.onUnlink}
@@ -403,6 +447,8 @@ const styles = StyleSheet.create({
   dateFieldError: { borderColor: MonoColors.negative, borderWidth: 1.5 },
   dateText: { ...MonoText.body, color: MonoColors.text, flexShrink: 1 },
   help: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 10 },
+  cardImagePreview: { width: '100%', aspectRatio: 856 / 540, borderRadius: 14, marginBottom: 10, backgroundColor: MonoColors.surface },
+  cardImageRemove: { marginTop: 8 },
 
 
   privacy: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

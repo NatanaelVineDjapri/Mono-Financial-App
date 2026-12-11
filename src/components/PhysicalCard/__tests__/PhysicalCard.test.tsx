@@ -172,3 +172,10 @@ describe('PhysicalCard is decorative and cheap to redraw', () => {
     }
   });
 });
+
+describe('a card picture the person chose', () => {
+  test('is drawn instead of the bank\'s card', async () => {
+    const view = await render(<PhysicalCard name="GoPay" type="ewallet" icon="gopay" balance={1} customImage="file:///cards/1-a.jpg" />);
+    expect(view.getByTestId('card-photo').props.source).toEqual({ uri: 'file:///cards/1-a.jpg' });
+  });
+});
