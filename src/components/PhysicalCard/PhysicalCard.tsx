@@ -22,7 +22,7 @@ import { bankCardAccessibilityLabel } from '@/i18n';
 import { MonoText } from '@/theme/typography';
 import { BANK_CARDS } from '@/components/BankCard/bankCards';
 import { BrandLogo, logoRatio } from '@/components/BankCard/BrandLogo';
-import { BRAND_LOGOS, NEUTRAL_GLYPHS } from '@/components/BankCard/cardAssets';
+import { BRAND_ART, BRAND_LOGOS, NEUTRAL_GLYPHS } from '@/components/BankCard/cardAssets';
 
 import { EmvChip } from './EmvChip';
 import { ContactlessGlyph } from './cardNetworks';
@@ -87,13 +87,20 @@ function PhysicalCardImpl({
   const slug = icon ?? '';
   const brandSvg = BRAND_LOGOS[slug];
   const neutralSvg = NEUTRAL_GLYPHS[slug];
-  const plate = BANK_CARDS[slug]?.plate === true;
+  // A brand whose logo only works in its own colours (the `plate` brands) is drawn in those colours straight on the
+  // card, without a white plate (the owner's choice), unless those colours vanish on the card (`mono`): then its own
+  // shape is printed in the card's text colour, as a real card would.
+  const ownColours = BANK_CARDS[slug]?.plate === true && BANK_CARDS[slug]?.mono !== true;
+  const markSvg = ownColours ? BRAND_ART[slug] : brandSvg;
   const logoHeight = isStrip ? 22 : isCarousel ? 30 : 36;
   const logoWidth = isStrip ? 72 : isCarousel ? 110 : 132;
-  const logoNode = plate ? (
-    <View style={styles.logoPlate} testID={`card-logo-plate-${slug}`}>
-      <BrandLogo slug={slug} width={Math.round(Math.min(logoWidth, logoHeight * logoRatio(slug)))} height={logoHeight} />
-    </View>
+  const logoNode = ownColours ? (
+    <BrandLogo
+      slug={slug}
+      width={Math.round(Math.min(logoWidth, logoHeight * logoRatio(slug)))}
+      height={logoHeight}
+      testID={`card-logo-art-${slug}`}
+    />
   ) : brandSvg ? (
     <SvgXml xml={brandSvg} width={logoWidth} height={logoHeight} preserveAspectRatio="xMinYMid meet" />
   ) : neutralSvg ? (
@@ -122,7 +129,7 @@ function PhysicalCardImpl({
   ) : (
     <>
       <theme.Background />
-      {!plate && brandSvg && <BrandMark xml={brandSvg} />}
+      {!!markSvg && <BrandMark xml={markSvg} />}
     </>
   );
   const isCard = type !== 'cash' && type !== 'forex';
@@ -248,7 +255,6 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'flex-end' },
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6 },
   brandMark: { position: 'absolute', right: '-12%', bottom: '-14%', width: '78%', height: '76%', opacity: 0.12 },
-  logoPlate: { backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4 },
   brandText: { ...MonoText.titleM, fontWeight: '700', letterSpacing: 0.5 },
   brandTextS: { ...MonoText.bodyStrong, fontWeight: '700' },
   balanceRow: { flexDirection: 'row', alignItems: 'baseline' },

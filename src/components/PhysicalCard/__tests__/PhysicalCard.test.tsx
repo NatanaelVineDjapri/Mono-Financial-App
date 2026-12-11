@@ -35,18 +35,23 @@ describe('PhysicalCard Theme System', () => {
     expect(resolvePhysicalCardTheme(null, 'forex').name).toBe('Valas');
   });
 
-  test('Krom has its own purple card, with its logo on a white plate', async () => {
+  test('Krom has its own purple card, with its logo in its own colours', async () => {
     const theme = resolvePhysicalCardTheme('krom', 'bank');
     expect(theme).toMatchObject({ name: 'Krom', cardTier: 'KROM DEBIT', bg: '#6C38D9', fg: '#FFFFFF' });
     const view = await render(<PhysicalCard name="Bank KROM" type="bank" icon="krom" balance={3756} />);
-    expect(view.getByTestId('card-logo-plate-krom')).toBeTruthy();
+    expect(view.getByTestId('card-logo-art-krom')).toBeTruthy();
     expect(view.getByText('Bank KROM')).toBeTruthy();
   });
 
-  test('a bank abroad without a picture shows its logo on a white plate', async () => {
-    const view = await render(<PhysicalCard name="Travel" type="bank" icon="chase" balance={1} />);
+  test('a bank abroad without a picture shows its logo in its own colours, straight on the card', async () => {
+    const view = await render(<PhysicalCard name="Travel" type="bank" icon="paypal" balance={1} />);
     expect(view.queryByTestId('card-photo')).toBeNull();
-    expect(view.getByTestId('card-logo-plate-chase')).toBeTruthy();
+    expect(view.getByTestId('card-logo-art-paypal')).toBeTruthy();
+  });
+
+  test('a logo whose own colours vanish on its card is printed in the card colour', async () => {
+    const view = await render(<PhysicalCard name="Travel" type="bank" icon="chase" balance={1} />);
+    expect(view.queryByTestId('card-logo-art-chase')).toBeNull();
   });
 
   test.each(Object.entries(PHYSICAL_CARD_THEMES))(

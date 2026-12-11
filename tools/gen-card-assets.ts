@@ -97,8 +97,9 @@ for (const [slug, style] of Object.entries(BANK_CARDS)) {
     continue;
   }
   artEntries.push(`  '${slug}': \`${escape(raw)}\`,`);
-  // A plate brand is only ever drawn in its own colours.
-  if (!style.plate) logoEntries.push(`  '${slug}': \`${escape(forceSingleFill(raw, style.fg))}\`,`);
+  // Every brand also gets a one-colour logo in its card's `fg`: a plate brand's card uses it when the logo's own
+  // colours would vanish on the card (`mono` in bankCards.ts).
+  logoEntries.push(`  '${slug}': \`${escape(forceSingleFill(raw, style.fg))}\`,`);
 }
 
 if (missingLogos.length > 0) {
