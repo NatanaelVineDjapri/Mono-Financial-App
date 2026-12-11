@@ -1,6 +1,6 @@
 // Accounts tab, Fase 4.2c ("Accounts screen = card stack", DESIGN.md's account-cards
 // addendum): a total card on top, then one PhysicalCard per account overlapping the one
-// before it by 12dp. Exactly one account card is open (the full 184-tall look, unchanged
+// before it by 12dp. Exactly one account card is open (the full card-shaped look, unchanged
 // — CLAUDE.md step 1 "don't change the full look") at a time; every other account is a
 // 68-tall "strip" (PhysicalCard's own variant). Tapping a strip brings it forward
 // (opens it, closing whatever was open); tapping the open card navigates to its detail.
@@ -24,7 +24,7 @@ import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 
 import { Amount } from '@/components/Amount';
 import { Rise, useDropIn } from '@/components/Intro';
-import { PhysicalCard } from '@/components/PhysicalCard';
+import { LIST_HEIGHT, PhysicalCard } from '@/components/PhysicalCard';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { rp, shown } from '@/core/money';
 import type { AccountType } from '@/data/repo/accounts';
@@ -33,8 +33,7 @@ import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 const STRIP_HEIGHT = 68;
-const OPEN_HEIGHT = 184; // matches PhysicalCard's own 358:184 "list" variant at the screen's
-// typical available width (the same assumption PhysicalCard's own styles already make).
+const OPEN_HEIGHT = LIST_HEIGHT; // PhysicalCard's own "list" card, a real card's shape at the screen's typical width
 const OVERLAP = 12;
 const DURATION = 200;
 const TOTAL_CARD_HEIGHT = 140;

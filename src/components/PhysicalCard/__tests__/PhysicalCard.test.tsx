@@ -2,6 +2,9 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { PhysicalCard } from '../PhysicalCard';
+import { BANK_CARDS } from '@/components/BankCard/bankCards';
+
+import { CARD_PHOTOS } from '../cardPhotos';
 import {
   PHYSICAL_CARD_THEMES,
   resolvePhysicalCardTheme,
@@ -37,12 +40,12 @@ describe('PhysicalCard Theme System', () => {
     expect(theme).toMatchObject({ name: 'Krom', cardTier: 'KROM DEBIT', bg: '#6C38D9', fg: '#FFFFFF' });
     const view = await render(<PhysicalCard name="Bank KROM" type="bank" icon="krom" balance={3756} />);
     expect(view.getByTestId('card-logo-plate-krom')).toBeTruthy();
-    expect(view.getByText('KROM DEBIT')).toBeTruthy();
+    expect(view.getByText('Bank KROM')).toBeTruthy();
   });
 
-  test('a bank abroad is named without a card type', async () => {
+  test('a bank abroad without a picture shows its logo on a white plate', async () => {
     const view = await render(<PhysicalCard name="Travel" type="bank" icon="chase" balance={1} />);
-    expect(view.getByText('CHASE')).toBeTruthy();
+    expect(view.queryByTestId('card-photo')).toBeNull();
     expect(view.getByTestId('card-logo-plate-chase')).toBeTruthy();
   });
 
@@ -56,30 +59,32 @@ describe('PhysicalCard Theme System', () => {
 });
 
 describe('PhysicalCard Component', () => {
-  test('renders full realistic card with chip, holder, and tier', async () => {
+  test('a bank with a picture shows it, with the name on the left and the balance on the right', async () => {
     const onPress = jest.fn();
     const { getByTestId, queryByTestId, getByText } = await render(
-      <PhysicalCard
-        name="BCA Tahapan"
-        type="savings"
-        icon="bca"
-        balance={15000000}
-        cardholderName="NATHANIEL V"
-        cardNumber="5210 1234 5678 9012"
-        onPress={onPress}
-        testID="card-bca"
-      />
+      <PhysicalCard name="BCA Tahapan" type="savings" icon="bca" balance={15000000} onPress={onPress} testID="card-bca" />
     );
-
-    expect(getByTestId('card-bca')).toBeTruthy();
-    expect(getByTestId('emv-chip')).toBeTruthy();
-    expect(queryByTestId('card-bca-network')).toBeNull(); // no network badge on any card
-    expect(getByText('5210 1234 5678 9012')).toBeTruthy();
-    expect(getByText('NATHANIEL V')).toBeTruthy();
-    expect(getByText('PASPOR BCA')).toBeTruthy();
-
+    expect(getByTestId('card-photo')).toBeTruthy();
+    expect(getByText('BCA Tahapan')).toBeTruthy();
+    expect(getByText('Rp15.000.000')).toBeTruthy();
+    expect(queryByTestId('emv-chip')).toBeNull(); // the picture has its own
     fireEvent.press(getByTestId('card-bca'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('every picture belongs to a bank the picker offers', () => {
+    for (const slug of Object.keys(CARD_PHOTOS)) expect(BANK_CARDS[slug]).toBeDefined();
+  });
+
+  test('a bank without a picture is drawn, its logo large on its own colours', async () => {
+    const view = await render(<PhysicalCard name="GoPay" type="ewallet" icon="gopay" balance={726000} />);
+    expect(view.queryByTestId('card-photo')).toBeNull();
+    expect(view.getByText('Rp726.000')).toBeTruthy();
+  });
+
+  test('the strip of a bank with a picture shows the top of the picture', async () => {
+    const view = await render(<PhysicalCard name="DBS" type="bank" icon="dbs" balance={1} variant="strip" />);
+    expect(view.getByTestId('card-photo')).toBeTruthy();
   });
 
   test('renders strip variant correctly', async () => {
@@ -112,21 +117,11 @@ describe('PhysicalCard Component', () => {
 });
 
 describe('PhysicalCard is decorative and cheap to redraw', () => {
-  test('without a card number the card shows a plain mask, never digits made from the balance', async () => {
-    const { getByText, queryByText } = await render(<PhysicalCard name="BCA" type="bank" icon="bca" balance={1234567} />);
-    expect(getByText('•••• •••• •••• ••••')).toBeTruthy();
-    expect(queryByText(/\d{4}$/)).toBeNull();
-  });
-
-  test('there is no VALID THRU line unless a real date is passed in', async () => {
-    const view = await render(<PhysicalCard name="BCA" type="bank" icon="bca" balance={1} />);
+  test('the app has no card number, holder or expiry date, so the card shows none', async () => {
+    const view = await render(<PhysicalCard name="BCA" type="bank" icon="bca" balance={1234567} />);
+    expect(view.queryByText('•••• •••• •••• ••••')).toBeNull();
     expect(view.queryByText('VALID THRU')).toBeNull();
-  });
-
-  test('a real expiry date is shown with its VALID THRU label', async () => {
-    const view = await render(<PhysicalCard name="BCA" type="bank" icon="bca" balance={1} expiryDate="03/29" />);
-    expect(view.getByText('VALID THRU')).toBeTruthy();
-    expect(view.getByText('03/29')).toBeTruthy();
+    expect(view.queryByText(/\d{4}$/)).toBeNull();
   });
 
   test('every theme has a stable memoized Background component', () => {
@@ -137,7 +132,7 @@ describe('PhysicalCard is decorative and cheap to redraw', () => {
   });
 
   test('a new balance redraws the text, not the SVG artwork', async () => {
-    const theme = PHYSICAL_CARD_THEMES.bca;
+    const theme = PHYSICAL_CARD_THEMES.gopay;
     const original = theme.Background;
     let drawn = 0;
     theme.Background = React.memo(function Counting() {
@@ -145,9 +140,9 @@ describe('PhysicalCard is decorative and cheap to redraw', () => {
       return null;
     });
     try {
-      const view = await render(<PhysicalCard name="BCA" type="bank" icon="bca" balance={1000} />);
+      const view = await render(<PhysicalCard name="GoPay" type="ewallet" icon="gopay" balance={1000} />);
       expect(drawn).toBe(1);
-      await view.rerender(<PhysicalCard name="BCA" type="bank" icon="bca" balance={2000} />);
+      await view.rerender(<PhysicalCard name="GoPay" type="ewallet" icon="gopay" balance={2000} />);
       expect(drawn).toBe(1); // the artwork was not drawn again
     } finally {
       theme.Background = original;
@@ -155,7 +150,7 @@ describe('PhysicalCard is decorative and cheap to redraw', () => {
   });
 
   test('the same props do not even re-render the card', async () => {
-    const theme = PHYSICAL_CARD_THEMES.mandiri;
+    const theme = PHYSICAL_CARD_THEMES.ovo;
     const original = theme.Background;
     let drawn = 0;
     theme.Background = React.memo(function Counting() {
@@ -163,7 +158,7 @@ describe('PhysicalCard is decorative and cheap to redraw', () => {
       return null;
     });
     try {
-      const props = { name: 'Mandiri', type: 'bank' as const, icon: 'mandiri', balance: 5 };
+      const props = { name: 'OVO', type: 'ewallet' as const, icon: 'ovo', balance: 5 };
       const view = await render(<PhysicalCard {...props} />);
       await view.rerender(<PhysicalCard {...props} />);
       expect(drawn).toBe(1);

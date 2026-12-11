@@ -1,5 +1,5 @@
 // "Your accounts" (DESIGN.md "A. Overview", design v77): a 3D coverflow of brand-colour bank
-// cards (300×154). The focused card sits centred at full size with a soft shadow; its
+// cards (300×189, a real card's shape). The focused card sits centred at full size with a soft shadow; its
 // neighbours peek in on both sides, smaller (0.88), turned about 26° around the Y axis and
 // darker, tucked slightly behind it. A row of dots under the cards shows the position (the
 // active one is a longer pill). Tapping the focused card opens it; tapping a neighbour brings
@@ -28,7 +28,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { PhysicalCard } from '@/components/PhysicalCard';
+import { CAROUSEL_HEIGHT, CAROUSEL_WIDTH, PhysicalCard } from '@/components/PhysicalCard';
 import { money } from '@/core/money';
 import type { AccountsOverviewAccount } from '@/domain/balances';
 import { accountsCountNote } from '@/i18n';
@@ -37,8 +37,8 @@ import { MonoText } from '@/theme/typography';
 
 import { SectionHeader } from './SectionHeader';
 
-export const CARD_WIDTH = 300;
-const CARD_HEIGHT = 154;
+export const CARD_WIDTH = CAROUSEL_WIDTH;
+const CARD_HEIGHT = CAROUSEL_HEIGHT;
 // Distance between card centres: less than the card width, so each neighbour tucks behind
 // the focused card and only its outer part peeks out.
 export const CARD_INTERVAL = 260;

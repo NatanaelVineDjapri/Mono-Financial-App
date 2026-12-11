@@ -1,13 +1,16 @@
-// Realistic Indonesian Bank Physical Debit Card Component (PhysicalCard).
-// Replicates physical cards issued by Indonesian banks (BCA, Mandiri, Jago, BNI, BRI, BSI, etc.)
-// with metallic EMV microchip, Contactless RFID, official bank branding,.
+// An account drawn as a bank card (PhysicalCard). A bank the owner picked a picture for shows that picture
+// (cardPhotos.ts); every other account is drawn in its brand's colours with its logo large in the lower left.
+// On every card the account's name sits on a dark pill in the top left and the balance on one in the top right.
+// The app has no card number, holder or expiry date, so none is shown.
 import React from 'react';
 import {
+  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
   type GestureResponderEvent,
+  type ImageSourcePropType,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
@@ -15,14 +18,13 @@ import { Amount } from '@/components/Amount';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import type { AccountType } from '@/data/repo/accounts';
 import { rp, shown } from '@/core/money';
-import { accountTypeTag, bankCardAccessibilityLabel } from '@/i18n';
+import { bankCardAccessibilityLabel } from '@/i18n';
 import { MonoText } from '@/theme/typography';
 import { BANK_CARDS } from '@/components/BankCard/bankCards';
 import { BrandLogo, logoRatio } from '@/components/BankCard/BrandLogo';
 import { BRAND_LOGOS, NEUTRAL_GLYPHS } from '@/components/BankCard/cardAssets';
 
-import { EmvChip } from './EmvChip';
-import { ContactlessGlyph } from './cardNetworks';
+import { cardPhotoFor } from './cardPhotos';
 import {
   resolvePhysicalCardTheme,
   type PhysicalCardTheme,
@@ -47,10 +49,12 @@ export interface PhysicalCardProps {
 
 // The sizes of the slots the app gives a card (the Overview carousel, the Accounts stack): the card is drawn to
 // fit them, not the other way round. The artwork stretches to whatever size the card is.
+// Every card has a real card's shape (ID-1, 85.6 x 54 mm), the shape of the pictures in assets/bank-cards/photos.
+export const CARD_RATIO = 960 / 606;
 const STRIP_HEIGHT = 68;
-const LIST_HEIGHT = 184; // an open card in the Accounts stack: 358 wide, 184 tall
-const CAROUSEL_WIDTH = 300;
-const CAROUSEL_HEIGHT = 154;
+export const LIST_HEIGHT = 226; // an open card in the Accounts stack: 358 wide
+export const CAROUSEL_WIDTH = 300;
+export const CAROUSEL_HEIGHT = 189;
 const LIFT_EXTRA = 12; // the next card in the stack overlaps this much of the bottom
 
 function PhysicalCardImpl({
@@ -61,9 +65,6 @@ function PhysicalCardImpl({
   subline,
   nativeOnly = false,
   variant = 'list',
-  cardNumber,
-  cardholderName,
-  expiryDate,
   liftContent = false,
   accessibilityLabel,
   onPress,
@@ -74,73 +75,46 @@ function PhysicalCardImpl({
   const fg = theme.fg;
   const isStrip = variant === 'strip';
   const isCarousel = variant === 'carousel';
+  const photo = cardPhotoFor(icon);
 
-  // The artwork is decorative: the app has no card number, so the default is a plain mask, never digits
-  // made up from the balance. A caller that really has a number passes it in.
-  const displayCardNumber = cardNumber ?? '•••• •••• •••• ••••';
-  const displayHolder = cardholderName ?? name;
-
-  const tag = type === 'forex' ? null : accountTypeTag(type);
   const balanceText = shown(rp(balance), hidden);
   const defaultLabel = bankCardAccessibilityLabel(name, type, balanceText);
 
-  // Bank logo element
+  // A bank with a picture shows it whole (its own logo is in the picture); the others are drawn: the brand's
+  // colours with its logo large in the lower left, like a real card's face.
   const slug = icon ?? '';
   const brandSvg = BRAND_LOGOS[slug];
   const neutralSvg = NEUTRAL_GLYPHS[slug];
-  // A plate brand keeps its own colours, on a white plate that hugs the logo's shape.
   const plate = BANK_CARDS[slug]?.plate === true;
-  const plateHeight = isStrip ? 18 : 24;
-  const plateWidth = plate ? Math.round(Math.min(isStrip ? 58 : 76, plateHeight * logoRatio(slug))) : 0;
-
+  const logoHeight = isStrip ? 22 : isCarousel ? 30 : 36;
+  const logoWidth = isStrip ? 72 : isCarousel ? 110 : 132;
   const logoNode = plate ? (
     <View style={styles.logoPlate} testID={`card-logo-plate-${slug}`}>
-      <BrandLogo slug={slug} width={plateWidth} height={plateHeight} />
+      <BrandLogo slug={slug} width={Math.round(Math.min(logoWidth, logoHeight * logoRatio(slug)))} height={logoHeight} />
     </View>
   ) : brandSvg ? (
-    <SvgXml
-      xml={brandSvg}
-      width={isStrip ? 58 : 76}
-      height={isStrip ? 18 : 24}
-      preserveAspectRatio="xMinYMid meet"
-    />
+    <SvgXml xml={brandSvg} width={logoWidth} height={logoHeight} preserveAspectRatio="xMinYMid meet" />
   ) : neutralSvg ? (
-    <SvgXml
-      xml={neutralSvg}
-      width={isStrip ? 18 : 24}
-      height={isStrip ? 18 : 24}
-      color={fg}
-    />
+    <SvgXml xml={neutralSvg} width={logoHeight} height={logoHeight} color={fg} />
   ) : (
-    <Text style={[styles.bankNameText, { color: fg }]}>{theme.name}</Text>
+    <Text style={[isStrip ? styles.brandTextS : styles.brandText, { color: fg }]} numberOfLines={1}>
+      {theme.name}
+    </Text>
   );
 
-  // Balance element
-  const balanceNode = nativeOnly ? (
-    <Text
-      style={[
-        isStrip ? MonoText.bodyS : MonoText.figureCard,
-        { color: fg },
-      ]}
-    >
-      {subline}
-    </Text>
+  // The amount sits on its own dark pill in the top right, the account's name on one in the top left, so both
+  // read on any picture.
+  const amountNode = nativeOnly ? (
+    <Text style={[isStrip ? MonoText.bodyS : MonoText.bodyStrong, styles.pillText]}>{subline}</Text>
   ) : (
     <View style={styles.balanceRow}>
-      {type === 'forex' && (
-        <Text style={[isStrip ? styles.stripApprox : styles.approx, { color: fg }]}>
-          {'≈ '}
-        </Text>
-      )}
-      <Amount
-        value={balance}
-        variant={isStrip ? 'figureS' : 'figureCard'}
-        style={{ color: fg }}
-      />
+      {type === 'forex' && <Text style={[isStrip ? styles.approx : styles.approxS, styles.pillText]}>{'≈ '}</Text>}
+      <Amount value={balance} variant={isStrip ? 'figureRow' : 'figureS'} style={styles.pillText} />
     </View>
   );
 
-  // Compact Strip Variant
+  const background = photo ? <PhotoBackground source={photo} /> : <theme.Background />;
+
   if (isStrip) {
     return (
       <Pressable
@@ -150,135 +124,58 @@ function PhysicalCardImpl({
         testID={testID}
         style={[styles.stripContainer, { backgroundColor: theme.bg }]}
       >
-        <View style={StyleSheet.absoluteFill}>
-          <theme.Background />
-        </View>
-
+        <View style={StyleSheet.absoluteFill}>{background}</View>
         <View style={styles.stripInner}>
-          <View style={styles.stripLeft}>
-            <View style={styles.stripLogoRow}>
-              {logoNode}
-              <Text
-                style={[styles.stripName, { color: fg }]}
-                numberOfLines={1}
-              >
-                {name}
-              </Text>
-            </View>
-            <View style={styles.stripChipRow}>
-              {type !== 'cash' && type !== 'forex' && (
-                <>
-                  <EmvChip variant={theme.chipVariant} width={28} height={20} />
-                  <Text style={[styles.stripNumber, { color: fg, opacity: 0.9 }]}>
-                    {displayCardNumber.slice(-9)}
-                  </Text>
-                </>
-              )}
-            </View>
+          <View style={[styles.pill, styles.namePill]}>
+            <Text style={[styles.nameText, styles.pillText]} numberOfLines={1}>
+              {name}
+            </Text>
           </View>
-
-          <View style={styles.stripRight}>
-            {balanceNode}
-          </View>
+          <View style={[styles.pill, styles.amountPill]}>{amountNode}</View>
         </View>
       </Pressable>
     );
   }
 
-  // Full / List / Carousel Variant
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? defaultLabel}
       testID={testID}
-      style={[
-        styles.cardContainer,
-        isCarousel ? styles.carouselCard : styles.listCard,
-        { backgroundColor: theme.bg },
-      ]}
+      style={[styles.cardContainer, isCarousel ? styles.carouselCard : styles.listCard, { backgroundColor: theme.bg }]}
     >
-      {/* Authentic Bank Vector Artwork */}
-      <View style={StyleSheet.absoluteFill}>
-        <theme.Background />
-      </View>
-
-      {/* Surface Gloss / Specular Sheen Layer */}
+      <View style={StyleSheet.absoluteFill}>{background}</View>
       <View style={styles.cardGlossBorder} />
-
-      {/* Card Content Overlay */}
       <View style={[styles.cardContent, liftContent && styles.cardContentLifted]}>
-        {/* Top Header: Bank Logo + Contactless Glyph + Tag */}
         <View style={styles.headerRow}>
-          <View style={styles.logoAndTier}>
-            {logoNode}
-            {type !== 'forex' && (
-              <Text numberOfLines={1} style={[styles.cardTierBadge, { color: fg, opacity: 0.8 }]}>
-                {theme.cardTier}
-              </Text>
-            )}
-          </View>
-
-          <View style={styles.headerRight}>
-            <ContactlessGlyph size={20} color={fg} />
-            {tag && (
-              <View style={[styles.tagPill, { borderColor: fg }]}>
-                <Text style={[styles.tagText, { color: fg }]}>{tag}</Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* Middle: the EMV chip with the number beside it (and a real expiry date, when there is one).
-            Cash and Valas are not physical debit cards — no chip or number is shown for them. */}
-        {type !== 'cash' && type !== 'forex' && (
-          <View style={styles.chipNumberRow}>
-            <EmvChip variant={theme.chipVariant} width={34} height={26} />
-            <View style={styles.numberBlock}>
-              <Text numberOfLines={1} style={[styles.cardNumberText, { color: fg }]}>
-                {displayCardNumber}
-              </Text>
-              {expiryDate ? (
-                <View style={styles.validRow}>
-                  <Text style={[styles.validLabel, { color: fg, opacity: 0.7 }]}>VALID THRU</Text>
-                  <Text style={[styles.validDate, { color: fg }]}>{expiryDate}</Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-        )}
-
-        {/* Bottom Footer: Cardholder Name and Balance */}
-        <View style={styles.footerRow}>
-          <View style={styles.holderAndBalance}>
-            <Text
-              numberOfLines={1}
-              style={[styles.cardholderText, { color: fg, opacity: 0.95 }]}
-            >
-              {displayHolder}
+          <View style={[styles.pill, styles.namePill]}>
+            <Text style={[styles.nameText, styles.pillText]} numberOfLines={1}>
+              {name}
             </Text>
-            <View style={styles.balanceContainer}>
-              {balanceNode}
-              {subline && !nativeOnly && (
-                <Text
-                  style={[MonoText.caption, { color: fg, opacity: 0.8 }]}
-                >
-                  {subline}
-                </Text>
-              )}
-            </View>
           </View>
-
+          <View style={[styles.pill, styles.amountPill]}>
+            {amountNode}
+            {!!subline && !nativeOnly && <Text style={[MonoText.caption, styles.pillText, styles.subline]}>{subline}</Text>}
+          </View>
         </View>
+        {!photo && <View style={styles.brandRow}>{logoNode}</View>}
       </View>
     </Pressable>
   );
 }
 
+// The picture, drawn once and left alone when only the balance or Hide amounts changes. It fills the card's
+// width and keeps to the top, where the bank's name is; a shorter slot (the stack's strip) shows that top band.
+const PhotoBackground = React.memo(function PhotoBackground({ source }: { source: ImageSourcePropType }) {
+  return <Image source={source} style={styles.photo} resizeMode="cover" fadeDuration={0} testID="card-photo" />;
+});
+
 // Memoized: a card is redrawn only when its own props change, not when a sibling or the list does.
 export const PhysicalCard = React.memo(PhysicalCardImpl);
 
-// ponytail: Static styles and responsive aspect ratio. Upgrade to animated 3D tilt gesture on high-end devices if requested.
+const PILL_BG = 'rgba(10, 10, 10, 0.62)';
+
 const styles = StyleSheet.create({
   cardContainer: {
     borderRadius: 16,
@@ -290,14 +187,8 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
   },
-  listCard: {
-    width: '100%',
-    height: LIST_HEIGHT,
-  },
-  carouselCard: {
-    width: CAROUSEL_WIDTH,
-    height: CAROUSEL_HEIGHT,
-  },
+  listCard: { width: '100%', height: LIST_HEIGHT },
+  carouselCard: { width: CAROUSEL_WIDTH, height: CAROUSEL_HEIGHT },
   stripContainer: {
     width: '100%',
     height: STRIP_HEIGHT,
@@ -310,181 +201,36 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
+  photo: { position: 'absolute', top: 0, left: 0, width: '100%', aspectRatio: CARD_RATIO }, // the whole card in the open card; its top band in a strip
   cardGlossBorder: {
     ...StyleSheet.absoluteFill,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',
   },
-  cardContent: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    justifyContent: 'space-between',
-  },
-  cardContentLifted: {
-    paddingBottom: 12 + LIFT_EXTRA,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  logoAndTier: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-  },
-  logoPlate: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 6,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-  },
-  bankNameText: {
-    ...MonoText.titleM,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  cardTierBadge: {
-    flexShrink: 1,
-    fontSize: 10,
-    fontFamily: MonoText.mono.fontFamily,
-    fontWeight: '600',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  tagPill: {
-    borderWidth: 1,
-    borderRadius: 99,
-    paddingHorizontal: 7,
-    paddingVertical: 1.5,
-    opacity: 0.8,
-  },
-  tagText: {
-    fontSize: 9.5,
-    fontFamily: MonoText.mono.fontFamily,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  chipNumberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  numberBlock: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  cardNumberText: {
-    fontFamily: MonoText.mono.fontFamily,
-    fontSize: 14,
-    letterSpacing: 1.8,
-    textShadowColor: 'rgba(0, 0, 0, 0.35)',
-    textShadowOffset: { width: 0.5, height: 1 },
-    textShadowRadius: 1,
-  },
-  validRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  validLabel: {
-    fontSize: 7.5,
-    fontFamily: MonoText.mono.fontFamily,
-    letterSpacing: 0.8,
-  },
-  validDate: {
-    fontFamily: MonoText.mono.fontFamily,
-    fontSize: 11,
-    letterSpacing: 1,
-    fontWeight: '600',
-  },
-  footerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-  },
-  holderAndBalance: {
-    flex: 1,
-    marginRight: 12,
-  },
-  cardholderText: {
-    fontFamily: MonoText.mono.fontFamily,
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 1.1,
-    marginBottom: 2,
-  },
-  balanceContainer: {
-    justifyContent: 'center',
-  },
-  balanceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  approx: {
-    ...MonoText.figureM,
-  },
-  stripApprox: {
-    ...MonoText.figureS,
-  },
+  cardContent: { flex: 1, padding: 12, justifyContent: 'space-between' },
+  cardContentLifted: { paddingBottom: 12 + LIFT_EXTRA },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  pill: { backgroundColor: PILL_BG, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  // The name gives way to the amount: a long name is cut with an ellipsis, the amount never is.
+  namePill: { flexShrink: 1, minWidth: 0 },
+  amountPill: { flexShrink: 0, alignItems: 'flex-end' },
+  pillText: { color: '#F5F5F5' },
+  nameText: { ...MonoText.bodyS, fontWeight: '600', flexShrink: 1 },
+  subline: { opacity: 0.8 },
+  brandRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  logoPlate: { backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4 },
+  brandText: { ...MonoText.titleM, fontWeight: '700', letterSpacing: 0.5 },
+  brandTextS: { ...MonoText.bodyStrong, fontWeight: '700' },
+  balanceRow: { flexDirection: 'row', alignItems: 'baseline' },
+  approx: { ...MonoText.figureRow },
+  approxS: { ...MonoText.figureS },
   stripInner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    height: '100%',
-  },
-  // The left side gives way to the balance: a long account name is cut with an ellipsis, the amount on the right never is.
-  stripLeft: {
-    justifyContent: 'center',
-    gap: 4,
-    flexShrink: 1,
-    minWidth: 0,
-    marginRight: 12,
-  },
-  stripLogoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  stripName: {
-    ...MonoText.body,
-    fontSize: 14,
-    fontWeight: '600',
-    flexShrink: 1,
-  },
-  stripTierText: {
-    fontSize: 9.5,
-    fontFamily: MonoText.mono.fontFamily,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  stripChipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: 12,
     gap: 8,
-  },
-  stripNumber: {
-    fontFamily: MonoText.mono.fontFamily,
-    fontSize: 11,
-    letterSpacing: 1,
-  },
-  stripRight: {
-    alignItems: 'flex-end',
-    gap: 4,
-    flexShrink: 0,
+    height: '100%',
   },
 });
