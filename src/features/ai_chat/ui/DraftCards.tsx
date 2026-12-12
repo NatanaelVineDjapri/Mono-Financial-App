@@ -7,6 +7,7 @@ import { AccessibilityInfo, findNodeHandle, Pressable, StyleSheet, Text, View } 
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { LocationRow } from '@/components/LocationRow';
 import { rp, shown } from '@/core/money';
 import {
   aiDraftBalanceAfterRow,
@@ -125,11 +126,12 @@ export interface DraftCardProps {
   onEdit: () => void;
   onCancel: () => void;
   onPickAmount: (amount: number) => void;
+  onRemoveLocation?: () => void;
   focusOnMount?: boolean;
   testID?: string;
 }
 
-export function DraftCard({ draft, names, hidden, saved, saving, saveError, onSave, onEdit, onCancel, onPickAmount, focusOnMount = false, testID }: DraftCardProps) {
+export function DraftCard({ draft, names, hidden, saved, saving, saveError, onSave, onEdit, onCancel, onPickAmount, onRemoveLocation, focusOnMount = false, testID }: DraftCardProps) {
   const kind = draftKind(draft);
   const amount = amountView(kind, draft.amount, hidden);
   const summaryRef = useFocusOnMount(focusOnMount);
@@ -153,6 +155,7 @@ export function DraftCard({ draft, names, hidden, saved, saving, saveError, onSa
         </View>
       </View>
 
+      {!saved && !!draft.location && !!onRemoveLocation && <LocationRow state="saved" onRemove={onRemoveLocation} testID={`draft-location-${draft.id}`} />}
       {!saved && draft.status.kind === 'check_amount' && <CheckAmountNotice draft={draft} hidden={hidden} onPick={onPickAmount} />}
       {!saved && draft.status.kind === 'blocked' && (
         <BlockedNotice draft={draft} hidden={hidden}>
@@ -192,6 +195,7 @@ export interface MultiDraftCardProps {
   onEditEach: () => void;
   onCancel: () => void;
   onPickAmount: (draftId: string, amount: number) => void;
+  onRemoveLocation?: () => void; // every draft of the card: they share the one position taken when the message was sent
   focusOnMount?: boolean;
   testID?: string;
 }
@@ -231,6 +235,7 @@ export function MultiDraftCard({
   onEditEach,
   onCancel,
   onPickAmount,
+  onRemoveLocation,
   focusOnMount = false,
   testID,
 }: MultiDraftCardProps) {
@@ -309,6 +314,7 @@ export function MultiDraftCard({
         ))}
       </View>
 
+      {!saved && !!onRemoveLocation && shownDrafts.some(d => !!d.location) && <LocationRow state="saved" onRemove={onRemoveLocation} testID="drafts-location" />}
       {!!saveError && <Notice text={saveError} testID="save-error" />}
 
       {!saved && (

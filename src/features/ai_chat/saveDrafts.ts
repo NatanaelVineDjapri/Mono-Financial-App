@@ -8,9 +8,9 @@ import type { Db } from '../../data/db/types';
 import { getPocketBalanceNow } from '../../data/repo/transactionDetail';
 import { deleteTransaction } from '../../domain/transactions';
 import { aiMsgNotReady } from '../../i18n';
-import { failure, writeNewTransaction, type SaveOutcome } from '../../core/tx/save';
+import { failure, writeLocationIfAllowed, writeNewTransaction, type SaveOutcome } from '../../core/tx/save';
 import type { TxType } from '../../core/tx/validate';
-import { missingFields, toFormValues, type Draft } from './draft';
+import { locationForDraft, missingFields, toFormValues, type Draft } from './draft';
 
 export interface SavedDraft {
   draftId: string;
@@ -43,6 +43,7 @@ export async function saveDrafts(db: Db, drafts: readonly Draft[], selectedIds: 
     await db.withExclusiveTransactionAsync(async txn => {
       for (const draft of chosen) {
         const id = await writeNewTransaction(txn, toFormValues(draft), now, 'ai');
+        await writeLocationIfAllowed(txn, id, 'ai', locationForDraft(draft, now.slice(0, 10)));
         saved.push({
           draftId: draft.id,
           id,

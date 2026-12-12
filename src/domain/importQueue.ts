@@ -18,16 +18,21 @@ import { getImportApp } from '../data/repo/importApps';
 import { recordImportOutcome } from '../data/repo/importStats';
 import {
   countPending,
+  deleteQueueLocation,
   forgetMerchant,
   getMerchantCategory,
+  getQueueIdByFingerprint,
   getQueueItem,
+  getQueueLocation,
   insertQueueItem,
   listPending,
   pruneQueue,
   setMerchantCategory,
+  setQueueLocation,
   setQueueStatus,
   updateQueueItem,
   type QueueKind,
+  type QueueLocation,
   type QueuePatch,
   type QueueRowWithNames,
 } from '../data/repo/importQueue';
@@ -58,9 +63,29 @@ export function fingerprintOf(pkg: string, kind: QueueKind | null, amountIdr: nu
 export interface EnqueueOptions {
   // Read again from the notification shade: it may well have been handled before, so only a new row is counted.
   seenAgain?: boolean;
+  // The phone's cached position when the notification was read (only when the location switches allow it). Kept
+  // with the item only when it was taken close to the notification's own time (see fixFitsNotification).
+  location?: QueueLocation | null;
 }
 
-export async function enqueueNotification(db: Db, raw: IncomingNotification, { seenAgain = false }: EnqueueOptions = {}): Promise<EnqueueResult> {
+// A position says where a notification's payment happened only when it was taken within 10 minutes of the
+// notification. One read later (the app was closed, the notification waited in the shade) is not that place.
+export const IMPORT_LOCATION_WINDOW_MS = 10 * 60 * 1000;
+
+export function fixFitsNotification(capturedAt: string, postedAtMs: number): boolean {
+  const at = Date.parse(capturedAt);
+  return Number.isFinite(at) && Math.abs(at - postedAtMs) <= IMPORT_LOCATION_WINDOW_MS;
+}
+
+// An item that came in during the last 10 minutes and has no location yet: the review screen, open on the phone right
+// now, may give it the current position.
+export function wantsLocationNow(item: Pick<QueueRowWithNames, 'status' | 'has_location' | 'occurred_at'>, nowMs: number): boolean {
+  if (item.status !== 'pending' || item.has_location === 1) return false;
+  const at = Date.parse(item.occurred_at);
+  return Number.isFinite(at) && nowMs - at >= 0 && nowMs - at <= IMPORT_LOCATION_WINDOW_MS;
+}
+
+export async function enqueueNotification(db: Db, raw: IncomingNotification, { seenAgain = false, location = null }: EnqueueOptions = {}): Promise<EnqueueResult> {
   const app = await getImportApp(db, raw.package);
   if (!app || app.enabled !== 1 || app.account_id == null) return 'ignored';
 
@@ -100,6 +125,10 @@ export async function enqueueNotification(db: Db, raw: IncomingNotification, { s
     fingerprint: fingerprintOf(raw.package, parsed.kind, parsed.amountIdr, parsed.merchant, raw.postedAt),
     createdAt: nowIso(),
   });
+  if (added && location && fixFitsNotification(location.capturedAt, raw.postedAt)) {
+    const id = await getQueueIdByFingerprint(db, fingerprintOf(raw.package, parsed.kind, parsed.amountIdr, parsed.merchant, raw.postedAt));
+    if (id != null) await setQueueLocation(db, id, location);
+  }
   if (added || !seenAgain) await recordImportOutcome(db, raw.package, added ? 'queued' : 'duplicate');
   return added ? 'added' : 'ignored';
 }
@@ -119,6 +148,15 @@ export async function getQueueEntry(db: Db, id: number): Promise<QueueRowWithNam
 // What the person changed on the edit screen. Anything touched is no longer "Ditebak".
 export async function updateQueueEntry(db: Db, id: number, patch: Omit<QueuePatch, 'guessed'>): Promise<void> {
   await updateQueueItem(db, id, { ...patch, guessed: false });
+}
+
+// The location of a waiting item: given on the review or edit screen, or removed there ("Hapus").
+export async function setQueueItemLocation(db: Db, id: number, location: QueueLocation): Promise<void> {
+  await setQueueLocation(db, id, location);
+}
+
+export async function removeQueueItemLocation(db: Db, id: number): Promise<void> {
+  await deleteQueueLocation(db, id);
 }
 
 export async function rejectQueueItem(db: Db, id: number): Promise<void> {
@@ -166,7 +204,10 @@ export async function saveQueueItem(db: Db, id: number, options: SaveOptions = {
   const errors = validateTx(values, { today: today(), accounts: data.accounts, categories: data.categories, subcategories: data.subcategories });
   if (errors.length > 0) return { ok: false, message: txFieldErrorMessage({ ...errors[0], type: item.kind }, rp, formatShortDate).text };
 
-  const outcome = await saveNewTransaction(db, values, nowIso(), 'import');
+  // The location that waited with the item, named after the merchant (no reverse geocoding: that would be network).
+  const location = await getQueueLocation(db, id);
+  const placeName = item.merchant.trim().slice(0, 60) || null;
+  const outcome = await saveNewTransaction(db, values, nowIso(), 'import', location ? { ...location, placeName } : null);
   if (!outcome.ok) return outcome;
 
   await setQueueStatus(db, id, 'saved');

@@ -27,6 +27,7 @@ const row = (over: Partial<QueueRowWithNames>): QueueRowWithNames => ({
   fingerprint: 'x',
   status: 'pending',
   created_at: '2026-11-03T10:00:00+07:00',
+  has_location: 0,
   account_name: 'BCA Tabungan',
   category_name: 'Food & drink',
   ...over,

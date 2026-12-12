@@ -20,6 +20,8 @@ import { addRecurringSubcategory } from './v18_recurring_subcategory';
 import { addStockLogos } from './v19_stock_logos';
 import { excludeAdjustmentsFromBudget } from './v20_budget_without_adjustments';
 import { addAccountCardImages } from './v21_account_card_images';
+import { addLocationSources } from './v22_location_sources';
+import { ensureLocationSources } from './v23_ensure_location_sources';
 
 export type Migration = (db: Db) => Promise<void>;
 
@@ -51,6 +53,9 @@ export type Migration = (db: Db) => Promise<void>;
 //   18 -> 19: where downloaded stock logos are kept (a cache, not backed up).
 //   19 -> 20: a balance correction no longer counts towards the monthly limit.
 //   20 -> 21: a picture the person chose for an account's card (device-local, not backed up).
+//   21 -> 22: where a transaction's location came from; a location per review-queue item (device-local); the
+//            "include automatic records" location switch.
+//   22 -> 23: makes sure all of 22 is there (an early 22 ran on a test phone without the map's view); safe to repeat.
 export const migrations: Record<number, Migration> = {
   1: addScanSource,
   2: addImportAppSettings,
@@ -72,6 +77,8 @@ export const migrations: Record<number, Migration> = {
   18: addStockLogos,
   19: excludeAdjustmentsFromBudget,
   20: addAccountCardImages,
+  21: addLocationSources,
+  22: ensureLocationSources,
 };
 
 // The schema_version a database reaches once every migration above has run (never written by hand).

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ImportReviewView } from '@/features/import/ImportReviewView';
-import { useImportQueue, useImportQueueActions } from '@/features/import/useImportQueue';
+import { useFreshQueueLocations, useImportQueue, useImportQueueActions } from '@/features/import/useImportQueue';
 
 import { MonoColors } from '@/theme/tokens';
 
@@ -14,6 +14,7 @@ export default function ImportReviewRoute() {
   const { data } = useImportQueue();
   const actions = useImportQueueActions();
   const [saving, setSaving] = useState(false);
+  useFreshQueueLocations(data);
 
   if (!data) return <View style={{ flex: 1, backgroundColor: MonoColors.bg }} />;
 
@@ -24,5 +25,5 @@ export default function ImportReviewRoute() {
     setSaving(false);
   };
 
-  return <ImportReviewView items={data} saving={saving} onBack={() => router.back()} onOpen={id => router.push(`/import/edit/${id}` as never)} onSaveAll={() => void onSaveAll()} />;
+  return <ImportReviewView items={data} saving={saving} onBack={() => router.back()} onOpen={id => router.push(`/import/edit/${id}` as never)} onSaveAll={() => void onSaveAll()} onRemoveLocation={id => void actions.removeLocation(id)} />;
 }

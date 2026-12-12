@@ -5,6 +5,7 @@
 // The checks are the manual form's own (validate.ts), run in order with the balance the
 // earlier drafts of the same message would leave behind.
 import { validateTx, type TxErrorCode, type TxFormValues, type TxType, type ValidationContext } from '../../core/tx/validate';
+import type { CapturedLocation } from '../location/capture';
 
 export type DraftField = 'type' | 'amount' | 'account' | 'category' | 'to_account';
 
@@ -40,6 +41,20 @@ export interface Draft {
   // From the local balances, never from the model. Only for a ready draft.
   balanceAfter: number | null;
   toBalanceAfter: number | null;
+  // Where the phone was when the message was sent. Taken on the device and never part of what goes to the model;
+  // only kept while the draft is dated today (see locationForDraft), and the person can remove it.
+  location?: CapturedLocation | null;
+}
+
+// The position at sending time only says where something happened when it happened today: "yesterday" or an earlier
+// date gets no location.
+export function locationForDraft(draft: Pick<Draft, 'date' | 'location'>, today: string): CapturedLocation | null {
+  return draft.location && draft.date === today ? draft.location : null;
+}
+
+// Puts the position taken at sending time on the drafts of today, and takes it off any other.
+export function attachLocation<T extends Pick<Draft, 'date' | 'location'>>(drafts: readonly T[], location: CapturedLocation | null, today: string): T[] {
+  return drafts.map(d => ({ ...d, location: location && d.date === today ? location : null }));
 }
 
 export function missingFields(d: Draft): DraftField[] {

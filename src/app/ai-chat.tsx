@@ -17,6 +17,7 @@ import {
   chooseOption,
   discardCard,
   recordTransferAsExpense,
+  removeDraftLocation,
   saveSelected,
   sendMessage,
   startEditing,
@@ -113,6 +114,7 @@ export default function AiChatScreen() {
                   onEdit={() => openEditor(message.id, [savedDrafts[0].id])}
                   onCancel={() => discardCard(message.id)}
                   onPickAmount={amount => void chooseAmountForDraft(env, message.id, savedDrafts[0].id, amount)}
+                  onRemoveLocation={() => removeDraftLocation(message.id, savedDrafts[0].id)}
                   focusOnMount={isLast}
                   testID={`draft-card-${message.id}`}
                 />
@@ -132,6 +134,7 @@ export default function AiChatScreen() {
                   onEditEach={() => openEditor(message.id)}
                   onCancel={() => discardCard(message.id)}
                   onPickAmount={(draftId, amount) => void chooseAmountForDraft(env, message.id, draftId, amount)}
+                  onRemoveLocation={() => removeDraftLocation(message.id)}
                   focusOnMount={isLast}
                   testID={`draft-card-${message.id}`}
                 />

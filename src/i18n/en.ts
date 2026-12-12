@@ -5384,3 +5384,60 @@ export const accCardImageSaved = () => `Card picture saved`;
 // A draft's saved location (AI chat, notification import).
 export function aiDraftLocationRemove(): string { return 'Remove'; }
 export function aiDraftLocationRemoveA11y(): string { return 'Remove saved location'; }
+export function locationAdd(): string { return 'Add location'; }
+export function settingsLocationAutoTitle(): string { return 'Include automatic records (AI chat and notifications)'; }
+export function settingsLocationAutoSub(): string { return 'The position when you send a chat message, or a recent one when a notification comes in. Never sent to the AI.'; }
+
+// The map (/map, /map/place/[key], /map/places).
+export function mapTitle(): string { return 'Map'; }
+export function mapPlacesTitle(): string { return 'Places'; }
+export function mapKindAll(): string { return 'All'; }
+export function mapKindExpense(): string { return 'Spending'; }
+export function mapKindIncome(): string { return 'Income'; }
+export function mapBackA11y(): string { return 'Back'; }
+export function mapBackToMapA11y(): string { return 'Back to the map'; }
+export function mapCloseA11y(): string { return 'Close'; }
+export function mapA11y(): string { return 'Transaction map with a circle per place. Red is spending, green is income, silver is a group of places.'; }
+export function mapSheetCaption(month: string): string { return `${month} · on the map`; }
+export function mapLocatedOf(located: number, total: number): string { return `${located} of ${total} transactions`; }
+export function mapExpenseLabel(): string { return 'Spending'; }
+export function mapIncomeLabel(): string { return 'Income'; }
+export function mapSeePlaces(): string { return 'See list of places'; }
+export function mapUnlocatedNote(count: number, amount: string): string { return `${count} transactions without a location · ${amount}. Circle size = total at that place.`; }
+export function mapCircleNote(): string { return 'Circle size = total at that place.'; }
+export function mapLocateMeA11y(): string { return 'Go to my location'; }
+export function mapYourPositionA11y(): string { return 'Your position'; }
+export function mapPermTitle(): string { return 'Location is off'; }
+export function mapPermBody(): string { return 'Older points still show. New transactions won\'t save a location until you allow it.'; }
+export function mapPermAllow(): string { return 'Allow location'; }
+export function mapPermLater(): string { return 'Later'; }
+export function mapEmptyTitle(): string { return 'No transactions with a location yet'; }
+export function mapEmptyBody(): string { return 'Turn on "Save location" when you record a transaction. Its point will show up here.'; }
+export function mapEmptyAction(): string { return 'Record a transaction'; }
+export function mapEmptyFoot(): string { return 'Locations are only kept on your phone.'; }
+export function mapOfflineTitle(): string { return 'No internet'; }
+export function mapOfflineBody(): string { return 'The base map can\'t load. Your points and figures still show.'; }
+export function mapTopPlaces(): string { return 'Top places'; }
+export function mapSeeAllPlaces(count: number): string { return `See all ${count} places`; }
+export function mapUnnamedPlace(): string { return 'Unnamed place'; }
+export function mapPlaceSub(category: string, count: number): string { return `${category} · ${count}×`; }
+export function mapPlaceCountOnly(count: number): string { return `${count}×`; }
+export function mapPlaceA11y(name: string, amount: string, count: number): string { return `${name}, ${amount}, ${count} transactions`; }
+export function mapClusterA11y(count: number, amount: string): string { return `${count} transactions, ${amount}. Tap to zoom in.`; }
+export function mapPlaceTotal(): string { return 'Total'; }
+export function mapPlaceCount(): string { return 'Transactions'; }
+export function mapPlaceAverage(): string { return 'Average'; }
+export function mapPlaceTxHeading(): string { return 'Transactions here'; }
+export function mapPlaceTxSub(date: string, account: string): string { return `${date} · ${account}`; }
+export function mapPlaceMore(count: number, amount: string): string { return `${count} more · ${amount}`; }
+export function mapOpenInMaps(): string { return 'Open in maps'; }
+export function mapSeeInTransactions(): string { return 'See in Transactions'; }
+export function mapPlacesSummary(places: number, count: number): string { return `${places} places · ${count} transactions · largest total first`; }
+export function mapNoLocationRow(): string { return 'No location'; }
+export function mapNoLocationSub(count: number): string { return `${count} transactions · not on the map`; }
+export function mapPlacesFoot(): string { return 'Locations are only kept on your phone and are included in backups.'; }
+export function mapPlaceGone(): string { return 'Nothing here in this period.'; }
+export function moreMapTitle(): string { return 'Map'; }
+export function moreMapSub(): string { return 'Spending and income by place'; }
+export function settingsAboutMapTilesTitle(): string { return 'Map tiles'; }
+export function settingsAboutMapTilesSub(): string { return 'The map loads tiles from OpenFreeMap; the area you view may be visible to the provider.'; }

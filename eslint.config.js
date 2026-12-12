@@ -15,6 +15,26 @@ module.exports = [
     },
   },
   {
+    // Offline-first (CLAUDE.md rule 8), the map's share: MapLibre loads base-map tiles from the network by itself (no
+    // fetch), so it may only be used by the transaction detail's small map (src/features/location) and the map screen
+    // (src/features/map), and only while they are on screen.
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    ignores: ['src/features/location/**', 'src/features/map/**', '**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportDeclaration[source.value='@maplibre/maplibre-react-native'][importKind!='type']",
+          message: 'The map library loads tiles from the network: only src/features/location and src/features/map may use it (CLAUDE.md rule 8).',
+        },
+        {
+          selector: "CallExpression[callee.name='require'][arguments.0.value='@maplibre/maplibre-react-native']",
+          message: 'The map library loads tiles from the network: only src/features/location and src/features/map may use it (CLAUDE.md rule 8).',
+        },
+      ],
+    },
+  },
+  {
     // The financial health score is a formula (Analysis tab): the AI chat must never read or use it.
     files: ['src/features/ai_chat/**/*.{ts,tsx}'],
     rules: {

@@ -49,6 +49,8 @@ import {
   settingsAboutLicensesTitle,
   settingsAboutOfflineSub,
   settingsAboutOfflineTitle,
+  settingsAboutMapTilesSub,
+  settingsAboutMapTilesTitle,
   settingsAboutVersion,
   settingsAiChatSub,
   settingsAiChatTitle,
@@ -108,6 +110,8 @@ import {
   settingsTimezoneTitle,
   settingsTimezoneValue,
   settingsLocationTitle,
+  settingsLocationAutoTitle,
+  settingsLocationAutoSub,
   settingsLocationSub,
   settingsLocationDeleteTitle,
   settingsLocationDeleteMessage,
@@ -210,6 +214,12 @@ export default function SettingsScreen() {
   const aiEnabled = settings.ai_enabled === '1' && (screenData?.hasKey ?? false);
   const notifActive = settings.notif_enabled === '1';
   const locationEnabled = settings.location_enabled === '1';
+  const locationAuto = settings.location_auto === '1';
+
+  const onToggleLocationAuto = async (value: boolean) => {
+    await setSetting(db, 'location_auto', value ? '1' : '0');
+    await invalidateAfterWrite(queryClient);
+  };
 
   const onToggleLocation = async (value: boolean) => {
     if (value) {
@@ -219,6 +229,7 @@ export default function SettingsScreen() {
     const count = await db.getFirstAsync<{ n: number }>('select count(*) as n from transaction_locations').catch(() => ({ n: 0 }));
     setStoredLocationCount(count?.n ?? 0);
     await setSetting(db, 'location_enabled', '0');
+    await setSetting(db, 'location_auto', '0');
     await invalidateAfterWrite(queryClient);
     setLocationDeleteDialogOpen(true);
   };
@@ -397,12 +408,27 @@ export default function SettingsScreen() {
             />
           </View>
 
-          <View style={[styles.row, styles.rowLast]}>
+          <View style={styles.row}>
             <View style={styles.rowTextWrap}>
               <Text style={styles.rowTitle}>{settingsLocationTitle()}</Text>
               <Text style={styles.rowSub}>{settingsLocationSub()}</Text>
             </View>
             <MonoSwitch value={locationEnabled} onValueChange={v => void onToggleLocation(v)} label={settingsLocationTitle()} testID="settings-location-switch" />
+          </View>
+
+          {/* Only counts while the first switch is on; it is greyed out (and off) when that one is off. */}
+          <View style={[styles.row, styles.rowLast]}>
+            <View style={styles.rowTextWrap}>
+              <Text style={[styles.rowTitle, !locationEnabled && styles.rowTitleDisabled]}>{settingsLocationAutoTitle()}</Text>
+              <Text style={styles.rowSub}>{settingsLocationAutoSub()}</Text>
+            </View>
+            <MonoSwitch
+              value={locationEnabled && locationAuto}
+              onValueChange={v => void onToggleLocationAuto(v)}
+              label={settingsLocationAutoTitle()}
+              disabled={!locationEnabled}
+              testID="settings-location-auto-switch"
+            />
           </View>
         </View>
 
@@ -662,6 +688,14 @@ export default function SettingsScreen() {
             <View style={styles.rowTextWrap}>
               <Text style={styles.rowTitle}>{settingsAboutOfflineTitle()}</Text>
               <Text style={styles.rowSub}>{settingsAboutOfflineSub()}</Text>
+            </View>
+          </View>
+
+          {/* Tile peta: where the map's base tiles come from (src/features/map/config.ts) */}
+          <View style={styles.row} testID="settings-map-tiles-row">
+            <View style={styles.rowTextWrap}>
+              <Text style={styles.rowTitle}>{settingsAboutMapTilesTitle()}</Text>
+              <Text style={styles.rowSub}>{settingsAboutMapTilesSub()}</Text>
             </View>
           </View>
 
@@ -964,6 +998,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 12,
   },
+  rowTitleDisabled: { color: MonoColors.textDisabled },
   rowTitle: {
     ...MonoText.bodyStrong,
     fontSize: 15,

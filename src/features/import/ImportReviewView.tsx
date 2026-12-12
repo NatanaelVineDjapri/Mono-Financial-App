@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Amount } from '@/components/Amount';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { LocationRow } from '@/components/LocationRow';
 import { IconButton } from '@/components/IconButton';
 import { formatDateTime } from '@/core/date';
 import type { QueueRowWithNames } from '@/data/repo/importQueue';
@@ -36,9 +37,10 @@ export interface ImportReviewViewProps {
   onBack: () => void;
   onOpen: (id: number) => void;
   onSaveAll: () => void;
+  onRemoveLocation?: (id: number) => void;
 }
 
-export function ImportReviewView({ items, saving, onBack, onOpen, onSaveAll }: ImportReviewViewProps) {
+export function ImportReviewView({ items, saving, onBack, onOpen, onSaveAll, onRemoveLocation }: ImportReviewViewProps) {
   const insets = useSafeAreaInsets();
   const complete = items.filter(isComplete).length;
 
@@ -60,7 +62,7 @@ export function ImportReviewView({ items, saving, onBack, onOpen, onSaveAll }: I
           data={items}
           keyExtractor={item => String(item.id)}
           ListHeaderComponent={<Text style={styles.intro}>{importReviewIntro()}</Text>}
-          renderItem={({ item }) => <QueueCard item={item} onPress={() => onOpen(item.id)} />}
+          renderItem={({ item }) => <QueueCard item={item} onPress={() => onOpen(item.id)} onRemoveLocation={onRemoveLocation ? () => onRemoveLocation(item.id) : undefined} />}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         />
@@ -75,7 +77,7 @@ export function ImportReviewView({ items, saving, onBack, onOpen, onSaveAll }: I
   );
 }
 
-function QueueCard({ item, onPress }: { item: QueueRowWithNames; onPress: () => void }) {
+function QueueCard({ item, onPress, onRemoveLocation }: { item: QueueRowWithNames; onPress: () => void; onRemoveLocation?: () => void }) {
   const name = item.merchant || importMerchantPlaceholder();
   const needsKind = item.kind === null;
   const when = formatDateTime(item.occurred_at);
@@ -124,6 +126,7 @@ function QueueCard({ item, onPress }: { item: QueueRowWithNames; onPress: () => 
           <Text style={styles.tagText}>{item.account_name}</Text>
         </View>
       </View>
+      {item.has_location === 1 && <LocationRow state="saved" onRemove={onRemoveLocation} testID={`import-location-${item.id}`} />}
     </Pressable>
   );
 }

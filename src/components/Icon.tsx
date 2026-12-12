@@ -87,7 +87,13 @@ export type IconName =
   // Card scan: contactless waves, the same crossed out, and a plain bank card.
   | 'nfc'
   | 'nfc-off'
-  | 'card';
+  | 'card'
+  // Map: a place pin, the crossed-out pin (no location), "to my location", a list of places, no internet.
+  | 'pin'
+  | 'pin-off'
+  | 'locate'
+  | 'list'
+  | 'wifi-off';
 
 export interface IconProps {
   name: IconName;
@@ -146,6 +152,11 @@ const PATHS: Partial<Record<IconName, string>> = {
   trash: 'M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16',
   flame: 'M12 3 C13 7 18 9 18 14.5 A6 6 0 0 1 6 14.5 C6 11.5 8 10 9 7.5 C10.5 9 11 10 11 11.5 C13 9.5 12.5 6 12 3 Z M12 20.5 C10.3 20.5 9.5 19.3 9.5 18 C9.5 16.3 11.3 15.6 12 14 C12.7 15.6 14.5 16.3 14.5 18 C14.5 19.3 13.7 20.5 12 20.5 Z',
   target: 'M12 3 a9 9 0 1 0 0.001 0 Z M12 8 a4 4 0 1 0 0.001 0 Z M12 12 V12.1',
+  pin: 'M12 21 C12 21 5.5 15.2 5.5 10 A6.5 6.5 0 0 1 18.5 10 C18.5 15.2 12 21 12 21 Z M12 7.7 a2.3 2.3 0 1 0 0.001 0 Z',
+  'pin-off': 'M12 21 C12 21 5.5 15.2 5.5 10 A6.5 6.5 0 0 1 16.1 5 M18.5 10 C18.5 12.2 17.3 14.4 15.7 16.3 M4 4 L20 20',
+  locate: 'M12 8.5 a3.5 3.5 0 1 0 0.001 0 Z M12 4.5 a7.5 7.5 0 1 0 0.001 0 Z M12 2.5 V5.5 M12 18.5 V21.5 M2.5 12 H5.5 M18.5 12 H21.5',
+  list: 'M8 6 H20 M8 12 H20 M8 18 H20 M4 6 H4.01 M4 12 H4.01 M4 18 H4.01',
+  'wifi-off': 'M2.5 9 A15 15 0 0 1 6.5 6.5 M21.5 9 A15 15 0 0 0 12 5.5 M5.5 12.5 A10 10 0 0 1 8.5 10.7 M18.5 12.5 A10 10 0 0 0 15.5 10.7 M9 16 A5 5 0 0 1 15 16 M12 19.5 H12.01 M3 3 L21 21',
   'file-text': 'M6 3 H14 L19 8 V21 H6 Z M14 3 V8 H19 M9 13 H16 M9 17 H15',
   tag: 'M3 12 V4 H11 L21 14 L14 21 Z M7.5 8 V8.1',
   download: 'M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19',

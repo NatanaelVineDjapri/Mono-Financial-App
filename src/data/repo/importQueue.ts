@@ -25,6 +25,7 @@ export interface QueueRow {
 export interface QueueRowWithNames extends QueueRow {
   account_name: string;
   category_name: string | null;
+  has_location: number; // 1 when a location waits with the item (import_queue_locations)
 }
 
 export interface NewQueueItem {
@@ -62,7 +63,8 @@ export async function insertQueueItem(db: Db, item: NewQueueItem): Promise<boole
 }
 
 const SELECT_WITH_NAMES = `
-  select q.*, a.name as account_name, c.name as category_name
+  select q.*, a.name as account_name, c.name as category_name,
+         (select count(*) from import_queue_locations ql where ql.queue_id = q.id) as has_location
   from import_queue q
   join accounts a on a.id = q.account_id
   left join categories c on c.id = q.category_id`;
@@ -131,4 +133,46 @@ export async function setMerchantCategory(db: Db, merchantKey: string, categoryI
 
 export async function forgetMerchant(db: Db, merchantKey: string): Promise<void> {
   await db.runAsync('delete from import_merchant_memory where merchant_key = $key', { $key: merchantKey });
+}
+
+// ---------------------------------------------------------------- a queue item's location (migration v22)
+
+export interface QueueLocation {
+  latE6: number;
+  lngE6: number;
+  accuracyM: number | null;
+  source: 'current' | 'last_known' | 'picked';
+  capturedAt: string;
+}
+
+export async function getQueueIdByFingerprint(db: Db, fingerprint: string): Promise<number | null> {
+  const row = await db.getFirstAsync<{ id: number }>('select id from import_queue where fingerprint = $fingerprint', { $fingerprint: fingerprint });
+  return row?.id ?? null;
+}
+
+export async function setQueueLocation(db: Db, queueId: number, location: QueueLocation): Promise<void> {
+  await db.runAsync(
+    `insert or replace into import_queue_locations (queue_id, lat_e6, lng_e6, accuracy_m, source, captured_at)
+     values ($queueId, $latE6, $lngE6, $accuracyM, $source, $capturedAt)`,
+    {
+      $queueId: queueId,
+      $latE6: location.latE6,
+      $lngE6: location.lngE6,
+      $accuracyM: location.accuracyM,
+      $source: location.source,
+      $capturedAt: location.capturedAt,
+    },
+  );
+}
+
+export async function getQueueLocation(db: Db, queueId: number): Promise<QueueLocation | null> {
+  const row = await db.getFirstAsync<{ lat_e6: number; lng_e6: number; accuracy_m: number | null; source: QueueLocation['source']; captured_at: string }>(
+    'select lat_e6, lng_e6, accuracy_m, source, captured_at from import_queue_locations where queue_id = $queueId',
+    { $queueId: queueId },
+  );
+  return row ? { latE6: row.lat_e6, lngE6: row.lng_e6, accuracyM: row.accuracy_m, source: row.source, capturedAt: row.captured_at } : null;
+}
+
+export async function deleteQueueLocation(db: Db, queueId: number): Promise<void> {
+  await db.runAsync('delete from import_queue_locations where queue_id = $queueId', { $queueId: queueId });
 }

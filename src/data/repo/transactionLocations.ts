@@ -7,6 +7,7 @@ export interface TransactionLocation {
   accuracy_m: number | null;
   place_name: string | null;
   captured_at: string;
+  source: 'current' | 'last_known' | 'picked' | null; // null for a row saved before migration 22
 }
 
 export interface NewTransactionLocation {
@@ -16,12 +17,13 @@ export interface NewTransactionLocation {
   accuracyM: number | null;
   placeName?: string | null;
   capturedAt: string;
+  source?: 'current' | 'last_known' | 'picked' | null;
 }
 
 export async function insertTransactionLocation(db: Db, location: NewTransactionLocation): Promise<void> {
   await db.runAsync(
-    `insert into transaction_locations (transaction_id, lat_e6, lng_e6, accuracy_m, place_name, captured_at)
-     values ($transactionId, $latE6, $lngE6, $accuracyM, $placeName, $capturedAt)`,
+    `insert into transaction_locations (transaction_id, lat_e6, lng_e6, accuracy_m, place_name, captured_at, source)
+     values ($transactionId, $latE6, $lngE6, $accuracyM, $placeName, $capturedAt, $source)`,
     {
       $transactionId: location.transactionId,
       $latE6: location.latE6,
@@ -29,6 +31,7 @@ export async function insertTransactionLocation(db: Db, location: NewTransaction
       $accuracyM: location.accuracyM,
       $placeName: location.placeName?.trim().slice(0, 60) || null,
       $capturedAt: location.capturedAt,
+      $source: location.source ?? null,
     },
   );
 }

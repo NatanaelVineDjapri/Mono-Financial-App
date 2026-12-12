@@ -6,6 +6,8 @@ import { useMemo } from 'react';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { showToast } from '@/components/toast-store';
 import { nowIso, today } from '@/core/clock';
+import { locationAllowed } from '@/core/tx/save';
+import { captureCurrentFirst } from '@/features/location/capture';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite, queryKeys } from '@/data/queryKeys';
 import { getTxFormData } from '@/domain/txForm';
@@ -24,6 +26,8 @@ export function useChatEnv(): ChatEnv {
       isHidden: () => useHideAmounts.getState().hidden,
       now: nowIso,
       today,
+      // Only when both location switches are on (the chat is an automatic record); otherwise nothing is read.
+      captureLocation: async () => ((await locationAllowed(db, 'ai')) ? captureCurrentFirst() : null),
     }),
     [db, queryClient],
   );

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { LocationRow, type LocationRowState } from '@/components/LocationRow';
 import { IconButton } from '@/components/IconButton';
 import { MonoSwitch } from '@/components/MonoSwitch';
 import { Segmented } from '@/components/Segmented';
@@ -71,11 +72,15 @@ export interface ImportEditViewProps {
   // Save the changes first, then Simpan (the domain saves from the stored row).
   onSave: (change: ImportEditChange, remember: boolean) => void;
   onReject: () => void;
+  // The item's location: kept with it, being taken, or none (then "Tambah lokasi" when the switches allow it).
+  location?: LocationRowState;
+  onRemoveLocation?: () => void;
+  onAddLocation?: () => void;
 }
 
 type SheetName = 'account' | 'category' | 'date' | null;
 
-export function ImportEditView({ item, data, today, saving, error, onBack, onSave, onReject }: ImportEditViewProps) {
+export function ImportEditView({ item, data, today, saving, error, onBack, onSave, onReject, location = 'none', onRemoveLocation, onAddLocation }: ImportEditViewProps) {
   const insets = useSafeAreaInsets();
   const hidden = useHideAmounts(s => s.hidden);
 
@@ -205,6 +210,8 @@ export function ImportEditView({ item, data, today, saving, error, onBack, onSav
               <Text style={styles.value}>{formatShortDate(date)}</Text>
             </EditRow>
           </View>
+
+          <LocationRow state={location} onRemove={onRemoveLocation} onAdd={onAddLocation} testID="import-edit-location" />
 
           {subcategories.length > 0 && (
             <View style={styles.section}>

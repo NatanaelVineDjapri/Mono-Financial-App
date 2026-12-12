@@ -14,11 +14,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { MAP_STYLE_URL } from '@/features/map/config';
 import { MonoColors } from '@/theme/tokens';
 
 export type MapState = 'loading' | 'ready' | 'offline';
 
-export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+export { MAP_STYLE_URL };
 export const MAP_ZOOM = 15; // street level
 
 type MapLibre = typeof import('@maplibre/maplibre-react-native');

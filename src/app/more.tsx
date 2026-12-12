@@ -44,6 +44,8 @@ import {
   moreLogoLabel,
   moreRecurringSub,
   moreRecurringTitle,
+  moreMapSub,
+  moreMapTitle,
   moreReportsSub,
   moreReportsTitle,
   moreScreenTitle,
@@ -100,6 +102,7 @@ export default function MoreScreen() {
           <MoreRow icon="refresh" title={moreRecurringTitle()} sub={moreRecurringSub(dueCount)} onPress={go('/recurring')} testID="more-recurring" />
           <MoreRow icon="transfer" title={debtsTitle()} sub={debtsMoreSub()} onPress={go('/debts')} testID="more-debts" />
           <MoreRow icon="file-text" title={moreReportsTitle()} sub={moreReportsSub()} onPress={go('/reports')} testID="more-reports" />
+          <MoreRow icon="pin" title={moreMapTitle()} sub={moreMapSub()} onPress={go('/map')} testID="more-map" />
           <MoreRow
             icon="pulse"
             title={analysisMoreTitle()}

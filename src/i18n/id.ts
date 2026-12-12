@@ -5381,3 +5381,60 @@ export const accCardImageSaved = () => `Gambar kartu disimpan`;
 // A draft's saved location (AI chat, notification import).
 export function aiDraftLocationRemove(): string { return 'Hapus'; }
 export function aiDraftLocationRemoveA11y(): string { return 'Hapus lokasi tersimpan'; }
+export function locationAdd(): string { return 'Tambah lokasi'; }
+export function settingsLocationAutoTitle(): string { return 'Termasuk catatan otomatis (chat AI dan notifikasi)'; }
+export function settingsLocationAutoSub(): string { return 'Posisi saat kamu mengirim pesan chat, atau posisi terakhir saat notifikasi masuk. Tidak pernah dikirim ke AI.'; }
+
+// The map (/map, /map/place/[key], /map/places).
+export function mapTitle(): string { return 'Peta'; }
+export function mapPlacesTitle(): string { return 'Tempat'; }
+export function mapKindAll(): string { return 'Semua'; }
+export function mapKindExpense(): string { return 'Pengeluaran'; }
+export function mapKindIncome(): string { return 'Pemasukan'; }
+export function mapBackA11y(): string { return 'Kembali'; }
+export function mapBackToMapA11y(): string { return 'Kembali ke peta'; }
+export function mapCloseA11y(): string { return 'Tutup'; }
+export function mapA11y(): string { return 'Peta transaksi dengan lingkaran per tempat. Merah pengeluaran, hijau pemasukan, abu cluster.'; }
+export function mapSheetCaption(month: string): string { return `${month} · di peta`; }
+export function mapLocatedOf(located: number, total: number): string { return `${located} dari ${total} transaksi`; }
+export function mapExpenseLabel(): string { return 'Pengeluaran'; }
+export function mapIncomeLabel(): string { return 'Pemasukan'; }
+export function mapSeePlaces(): string { return 'Lihat daftar tempat'; }
+export function mapUnlocatedNote(count: number, amount: string): string { return `${count} transaksi tanpa lokasi · ${amount}. Ukuran lingkaran = total di tempat itu.`; }
+export function mapCircleNote(): string { return 'Ukuran lingkaran = total di tempat itu.'; }
+export function mapLocateMeA11y(): string { return 'Ke lokasiku'; }
+export function mapYourPositionA11y(): string { return 'Posisimu'; }
+export function mapPermTitle(): string { return 'Izin lokasi mati'; }
+export function mapPermBody(): string { return 'Titik lama tetap tampil. Transaksi baru tidak menyimpan lokasi sampai kamu mengizinkan.'; }
+export function mapPermAllow(): string { return 'Izinkan lokasi'; }
+export function mapPermLater(): string { return 'Nanti'; }
+export function mapEmptyTitle(): string { return 'Belum ada transaksi berlokasi'; }
+export function mapEmptyBody(): string { return 'Nyalakan "Simpan lokasi" saat mencatat transaksi. Titiknya akan muncul di sini.'; }
+export function mapEmptyAction(): string { return 'Catat transaksi'; }
+export function mapEmptyFoot(): string { return 'Lokasi hanya tersimpan di ponselmu.'; }
+export function mapOfflineTitle(): string { return 'Tidak ada internet'; }
+export function mapOfflineBody(): string { return 'Peta dasar tidak bisa dimuat. Titik dan angkamu tetap tampil.'; }
+export function mapTopPlaces(): string { return 'Tempat terbesar'; }
+export function mapSeeAllPlaces(count: number): string { return `Lihat semua ${count} tempat`; }
+export function mapUnnamedPlace(): string { return 'Tempat tanpa nama'; }
+export function mapPlaceSub(category: string, count: number): string { return `${category} · ${count}×`; }
+export function mapPlaceCountOnly(count: number): string { return `${count}×`; }
+export function mapPlaceA11y(name: string, amount: string, count: number): string { return `${name}, ${amount}, ${count} transaksi`; }
+export function mapClusterA11y(count: number, amount: string): string { return `${count} transaksi, ${amount}. Ketuk untuk memperbesar.`; }
+export function mapPlaceTotal(): string { return 'Total'; }
+export function mapPlaceCount(): string { return 'Transaksi'; }
+export function mapPlaceAverage(): string { return 'Rata-rata'; }
+export function mapPlaceTxHeading(): string { return 'Transaksi di sini'; }
+export function mapPlaceTxSub(date: string, account: string): string { return `${date} · ${account}`; }
+export function mapPlaceMore(count: number, amount: string): string { return `${count} lainnya · ${amount}`; }
+export function mapOpenInMaps(): string { return 'Buka di peta'; }
+export function mapSeeInTransactions(): string { return 'Lihat di Transaksi'; }
+export function mapPlacesSummary(places: number, count: number): string { return `${places} tempat · ${count} transaksi · urut dari total terbesar`; }
+export function mapNoLocationRow(): string { return 'Tanpa lokasi'; }
+export function mapNoLocationSub(count: number): string { return `${count} transaksi · tidak di peta`; }
+export function mapPlacesFoot(): string { return 'Lokasi hanya tersimpan di ponselmu dan ikut cadangan.'; }
+export function mapPlaceGone(): string { return 'Tidak ada catatan di sini pada periode ini.'; }
+export function moreMapTitle(): string { return 'Peta'; }
+export function moreMapSub(): string { return 'Pengeluaran dan pemasukan per tempat'; }
+export function settingsAboutMapTilesTitle(): string { return 'Tile peta'; }
+export function settingsAboutMapTilesSub(): string { return 'Peta memuat tile dari OpenFreeMap; area yang kamu lihat bisa terlihat penyedia.'; }

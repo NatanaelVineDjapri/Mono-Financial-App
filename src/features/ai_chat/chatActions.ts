@@ -10,7 +10,8 @@ import type { TxFormValues } from '../../core/tx/validate';
 import type { Db } from '../../data/db/types';
 import { getTxFormData } from '../../domain/txForm';
 import { aiUndoFailed, aiUndoLabel } from '../../i18n';
-import { chooseAmount, evaluateDrafts, type Draft } from './draft';
+import type { CapturedLocation } from '../location/capture';
+import { attachLocation, chooseAmount, evaluateDrafts, type Draft } from './draft';
 import { fillClarification, interpret, recordAsExpense, type InterpretContext, type InterpretResult } from './interpret';
 import { savedManyText, savedText } from './messages';
 import { saveDrafts, undoDrafts, type SavedBatch } from './saveDrafts';
@@ -24,6 +25,8 @@ export interface ChatEnv {
   isHidden: () => boolean;
   now: () => string; // ISO instant, WIB
   today: () => string; // 'YYYY-MM-DD', WIB
+  // The phone's position for the drafts, or none (switches off, no permission, no fix). Absent: no location at all.
+  captureLocation?: () => Promise<CapturedLocation | null>;
   interpret?: typeof interpret; // tests
 }
 
@@ -71,6 +74,9 @@ export async function sendMessage(env: ChatEnv, text: string, signal?: AbortSign
 
   const userId = state.addMessage({ role: 'user', text: message });
   state.setProcessing(true);
+  // The phone's position, taken on the device alongside the request and never waited for: it is not part of what goes
+  // to the model (interpret gets only the text and the context), and it is put on the drafts once it arrives.
+  const locationPromise = env.captureLocation ? env.captureLocation().catch(() => null) : null;
   let result: InterpretResult;
   try {
     const ctx = await loadChatContext(env);
@@ -91,9 +97,33 @@ export async function sendMessage(env: ChatEnv, text: string, signal?: AbortSign
   }
 
   const content = contentFromResult(result, message);
-  if (content) store().addMessage({ role: 'assistant', content });
+  if (content) {
+    const assistantId = store().addMessage({ role: 'assistant', content });
+    if (locationPromise && (content.type === 'drafts' || content.type === 'clarify')) {
+      const today = env.today();
+      void locationPromise.then(location => {
+        if (location) setMessageLocation(assistantId, location, today);
+      });
+    }
+  }
   store().setPending(result.kind === 'clarify' ? result.pendingMessage : null);
   return result.kind === 'error' ? 'failed' : 'sent';
+}
+
+// The drafts of one card get the position (only those dated today; see attachLocation).
+function setMessageLocation(messageId: string, location: CapturedLocation, today: string): void {
+  store().updateContent(messageId, c => {
+    if (c.type === 'drafts') return { ...c, drafts: attachLocation(c.drafts, location, today) };
+    if (c.type === 'clarify') return { ...c, result: { ...c.result, drafts: attachLocation(c.result.drafts, location, today) } };
+    return c;
+  });
+}
+
+// "Hapus" on a draft's location: that draft (or, without an id, every draft of the card) is saved without one.
+export function removeDraftLocation(messageId: string, draftId?: string): void {
+  store().updateContent(messageId, c =>
+    c.type === 'drafts' ? { ...c, drafts: c.drafts.map(d => (draftId == null || d.id === draftId ? { ...d, location: null } : d)) } : c,
+  );
 }
 
 // ---------------------------------------------------------------- clarification (no model call)

@@ -9,7 +9,8 @@ import { Button } from '@/components/Button';
 
 import { today as todayLocal } from '@/core/clock';
 import { ImportEditView, type ImportEditChange } from '@/features/import/ImportEditView';
-import { useImportQueueActions, useImportQueueItem } from '@/features/import/useImportQueue';
+import { useImportLocationAllowed, useImportQueueActions, useImportQueueItem } from '@/features/import/useImportQueue';
+import { captureCurrentFirst } from '@/features/location/capture';
 import { useTxFormData } from '@/features/transactions/form/useTxForm';
 import { importBackLabel, importItemGone } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
@@ -25,6 +26,8 @@ export default function ImportEditRoute() {
   const today = useMemo(() => todayLocal(), []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const locationAllowed = useImportLocationAllowed();
+  const [capture, setCapture] = useState<'idle' | 'capturing' | 'unavailable'>('idle');
 
   if (isLoading || !formData) return <View style={styles.screen} />;
   if (!item || item.status !== 'pending') {
@@ -62,7 +65,32 @@ export default function ImportEditRoute() {
     router.back();
   };
 
-  return <ImportEditView item={item} data={formData} today={today} saving={saving} error={error} onBack={() => router.back()} onSave={(c, r) => void onSave(c, r)} onReject={() => void onReject()} />;
+  // "Tambah lokasi" takes the position of now: the person decides it is where this happened.
+  const onAddLocation = async () => {
+    setCapture('capturing');
+    const fix = await captureCurrentFirst();
+    if (fix) {
+      await actions.setLocation(id, fix);
+      setCapture('idle');
+    } else setCapture('unavailable');
+  };
+  const location = item.has_location === 1 ? 'saved' : capture === 'capturing' ? 'capturing' : capture === 'unavailable' ? 'unavailable' : 'none';
+
+  return (
+    <ImportEditView
+      item={item}
+      data={formData}
+      today={today}
+      saving={saving}
+      error={error}
+      onBack={() => router.back()}
+      onSave={(c, r) => void onSave(c, r)}
+      onReject={() => void onReject()}
+      location={location}
+      onRemoveLocation={() => void actions.removeLocation(id)}
+      onAddLocation={locationAllowed ? () => void onAddLocation() : undefined}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

@@ -22,7 +22,7 @@ import type { TxFormValues, TxType } from './validate';
 export type SaveOutcome<T> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface TransactionLocationInput extends CapturedLocation {
-  placeName?: string;
+  placeName?: string | null;
 }
 
 // The database's own error code as a message (DESIGN.md section 14). Unknown codes, and any
@@ -110,6 +110,28 @@ export async function writeNewTransaction(txn: Db, values: TxFormValues, now: st
   return (values.type === 'income' ? await addIncome(txn, input, now) : await addExpense(txn, input, now)).id;
 }
 
+// Which records may carry a location, and under which switch. The form needs "Save transaction location"
+// (settings.location_enabled); the AI chat and the notification import also need "Include automatic records"
+// (settings.location_auto). With the first switch off nothing stores a location, whatever the source. Checked here,
+// inside the write, so a switch turned off after the position was taken still wins.
+const LOCATION_SWITCH: Partial<Record<TxSource, 'manual' | 'auto'>> = { manual: 'manual', ai: 'auto', import: 'auto' };
+
+export async function locationAllowed(db: Db, source: TxSource): Promise<boolean> {
+  const kind = LOCATION_SWITCH[source];
+  if (!kind) return false;
+  const rows = await db.getAllAsync<{ key: string; value: string }>("select key, value from settings where key in ('location_enabled', 'location_auto')");
+  const on = (key: string) => rows.some(r => r.key === key && r.value === '1');
+  return on('location_enabled') && (kind === 'manual' || on('location_auto'));
+}
+
+// Writes the location of a just-written transaction (same transaction as the row), or nothing when the switches,
+// the source or the accuracy say no.
+export async function writeLocationIfAllowed(txn: Db, transactionId: number, source: TxSource, location: TransactionLocationInput | null | undefined): Promise<void> {
+  if (!location || (location.accuracyM != null && location.accuracyM > 500)) return;
+  if (!(await locationAllowed(txn, source))) return;
+  await insertTransactionLocation(txn, { transactionId, ...location });
+}
+
 // A new record. `values` has passed validateTx; `now` is an ISO instant with offset. `source` is where
 // it came from: the form (the default), or a scanned receipt ('scan').
 export async function saveNewTransaction(db: Db, values: TxFormValues, now: string, source: TxSource = 'manual', location?: TransactionLocationInput | null): Promise<SaveOutcome<SavedTransaction>> {
@@ -118,9 +140,7 @@ export async function saveNewTransaction(db: Db, values: TxFormValues, now: stri
   try {
     await db.withExclusiveTransactionAsync(async txn => {
       id = await writeNewTransaction(txn, values, now, source);
-      if (location && source === 'manual' && (location.accuracyM == null || location.accuracyM <= 500)) {
-        await insertTransactionLocation(txn, { transactionId: id, ...location });
-      }
+      await writeLocationIfAllowed(txn, id, source, location);
     });
   } catch (error) {
     return failure(error, now.slice(0, 10));
