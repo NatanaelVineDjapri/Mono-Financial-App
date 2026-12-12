@@ -1856,3 +1856,4 @@ export const accCardImageRemove = pick(en.accCardImageRemove, id.accCardImageRem
 export const accCardImageHelp = pick(en.accCardImageHelp, id.accCardImageHelp);
 export const accCardImageFailed = pick(en.accCardImageFailed, id.accCardImageFailed);
 export const accCardImageSaved = pick(en.accCardImageSaved, id.accCardImageSaved);
+export const cardStackDetailRow = pick(en.cardStackDetailRow, id.cardStackDetailRow);

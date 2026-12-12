@@ -5377,3 +5377,4 @@ export const accCardImageRemove = () => `Pakai kartu bank lagi`;
 export const accCardImageHelp = () => `Pilih gambar apa saja; dipotong sesuai bentuk kartu. Gambarnya tetap di ponsel ini dan tidak ikut cadangan.`;
 export const accCardImageFailed = () => `Gambarnya tidak bisa disimpan. Coba gambar lain.`;
 export const accCardImageSaved = () => `Gambar kartu disimpan`;
+export const cardStackDetailRow = () => `Buka detail akun`;

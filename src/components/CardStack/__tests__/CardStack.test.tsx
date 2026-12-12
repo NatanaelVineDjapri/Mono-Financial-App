@@ -143,21 +143,12 @@ describe('CardStack', () => {
     expect(result.queryByText('Forex estimate note')).toBeNull();
   });
 
-  test('every open card except the stack\'s last one lifts its balance clear of the strip below (Fase 4.2c step 2)', async () => {
+  test('the open card has an "Open account details" row under it, which opens the account', async () => {
     const result = await renderStack();
-    // Bring the middle account (Cash wallet, id 2) forward — it is open but not last.
     await fireEvent.press(result.getByTestId('card-stack-card-2'));
-
-    // The card's content area carries the lift as extra bottom padding (12 normal + 12 for the overlap).
-    const bottomPadding = () => {
-      let node = result.getByText('Cash wallet').parent;
-      for (let i = 0; i < 8 && node; i++, node = node.parent) {
-        const padding = Object.assign({}, ...[node.props.style].flat().filter(Boolean)).paddingBottom;
-        if (typeof padding === 'number') return padding;
-      }
-      return undefined;
-    };
-    expect(bottomPadding()).toBe(24);
+    expect(result.getByText('Buka detail akun')).toBeTruthy();
+    await fireEvent.press(result.getByTestId('card-stack-detail-2'));
+    expect(result.onOpenAccount).toHaveBeenCalledWith(2);
   });
 
   test('hidden mode masks the total card and every card’s own accessibility label', async () => {

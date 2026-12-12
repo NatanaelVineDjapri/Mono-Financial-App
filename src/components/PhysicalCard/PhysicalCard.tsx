@@ -1,6 +1,7 @@
 // An account drawn as a bank card (PhysicalCard). A bank the owner picked a picture for shows that picture
-// (cardPhotos.ts); every other account is drawn in its brand's colours with its logo large in the lower left.
-// On every card the account's name sits on a dark pill in the top left and the balance on one in the top right.
+// (cardPhotos.ts), or the person's own (customImage); every other account is drawn in its brand's colours with its
+// logo in the top left. The name and balance are plain white text on a shade: lower left on an open card, on the
+// right of a closed card in the stack (the owner's design).
 // The app has no card number, holder or expiry date, so none is shown.
 import React, { useMemo, useState } from 'react';
 import {
@@ -86,7 +87,7 @@ function PhysicalCardImpl({
   const defaultLabel = bankCardAccessibilityLabel(name, type, balanceText);
 
   // A bank with a picture shows it whole (its own logo is in the picture); the others are drawn: the brand's
-  // colours with its logo large in the lower left, like a real card's face.
+  // colours with its logo in the top left, like a real card's face.
   const slug = icon ?? '';
   const brandSvg = BRAND_LOGOS[slug];
   const neutralSvg = NEUTRAL_GLYPHS[slug];
@@ -114,19 +115,21 @@ function PhysicalCardImpl({
     </Text>
   );
 
-  // The amount sits on its own dark pill in the top right, the account's name on one in the top left, so both
-  // read on any picture.
+  // No pills (the owner's design): the figures are plain white text on a shade laid over the picture. A closed card in
+  // the stack keeps its left side clear for the bank's logo and puts the balance, with the name under it, on the right;
+  // an open or carousel card puts the name and a large balance in its lower left.
+  const text = isStrip ? styles.stripText : styles.cardText;
   const amountNode = nativeOnly ? (
-    <Text style={[isStrip ? MonoText.bodyS : MonoText.bodyStrong, isStrip ? styles.stripText : styles.pillText]}>{subline}</Text>
+    <Text style={[isStrip ? MonoText.bodyS : MonoText.bodyStrong, text]}>{subline}</Text>
   ) : (
     <View style={styles.balanceRow}>
-      {type === 'forex' && <Text style={[isStrip ? styles.approx : styles.approxS, isStrip ? styles.stripText : styles.pillText]}>{'≈ '}</Text>}
-      <Amount value={balance} variant={isStrip ? 'figureRow' : 'figureS'} style={isStrip ? styles.stripText : styles.pillText} />
+      {type === 'forex' && <Text style={[isStrip ? styles.approxS : styles.approxL, text]}>{'≈ '}</Text>}
+      <Amount value={balance} variant={isStrip ? 'figureS' : 'figureCard'} style={text} />
     </View>
   );
 
-  // A drawn card gets what a real card's face has: its brand mark large and faded off the right edge, and a chip
-  // with the contactless sign (not for cash or Valas, which are no card).
+  // A drawn card gets what a real card's face has: its brand mark large and faded off the right edge, its logo in the
+  // top left, and a chip with the contactless sign (not for cash or Valas, which are no card).
   const background = photo ? (
     <PhotoBackground source={photo} strip={isStrip} />
   ) : (
@@ -147,13 +150,15 @@ function PhysicalCardImpl({
         style={[styles.stripContainer, { backgroundColor: theme.bg }]}
       >
         <View style={StyleSheet.absoluteFill}>{background}</View>
-        {/* A closed card in the stack: the picture dimmed under plain white text, no pills (the owner's reference). */}
-        <View style={styles.stripScrim} />
+        <Shade xml={SHADE_RIGHT} />
         <View style={styles.stripInner}>
-          <Text style={[styles.stripName, styles.stripText]} numberOfLines={1}>
-            {name}
-          </Text>
-          <View style={styles.amountPill}>{amountNode}</View>
+          <View style={styles.stripLeft}>{!photo && logoNode}</View>
+          <View style={styles.stripRight}>
+            {amountNode}
+            <Text style={[styles.stripName, text]} numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
         </View>
       </Pressable>
     );
@@ -168,30 +173,43 @@ function PhysicalCardImpl({
       style={[styles.cardContainer, isCarousel ? styles.carouselCard : styles.listCard, { backgroundColor: theme.bg }]}
     >
       <View style={StyleSheet.absoluteFill}>{background}</View>
+      <Shade xml={SHADE_BOTTOM} />
       <View style={styles.cardGlossBorder} />
       <View style={[styles.cardContent, liftContent && styles.cardContentLifted]}>
-        <View style={styles.headerRow}>
-          <View style={[styles.pill, styles.namePill]}>
-            <Text style={[styles.nameText, styles.pillText]} numberOfLines={1}>
-              {name}
-            </Text>
-          </View>
-          <View style={[styles.pill, styles.amountPill]}>
-            {amountNode}
-            {!!subline && !nativeOnly && <Text style={[MonoText.caption, styles.pillText, styles.subline]}>{subline}</Text>}
-          </View>
+        <View style={styles.cardTop}>
+          {!photo && logoNode}
+          {!photo && isCard && (
+            <View style={styles.chipRow}>
+              <EmvChip variant={theme.chipVariant} width={isCarousel ? 30 : 36} height={isCarousel ? 22 : 27} />
+              <ContactlessGlyph size={isCarousel ? 18 : 22} color={fg} />
+            </View>
+          )}
         </View>
-        {!photo && isCard && (
-          <View style={styles.chipRow}>
-            <EmvChip variant={theme.chipVariant} width={isCarousel ? 30 : 36} height={isCarousel ? 22 : 27} />
-            <ContactlessGlyph size={isCarousel ? 18 : 22} color={fg} />
-          </View>
-        )}
-        {!photo && <View style={styles.brandRow}>{logoNode}</View>}
+        <View style={styles.cardBottom}>
+          <Text style={[styles.cardName, text]} numberOfLines={1}>
+            {name}
+          </Text>
+          {amountNode}
+          {!!subline && !nativeOnly && <Text style={[MonoText.caption, text, styles.subline]}>{subline}</Text>}
+        </View>
       </View>
     </Pressable>
   );
 }
+
+// The shades the text sits on: darker towards the right edge of a strip, towards the bottom of a card.
+const SHADE_RIGHT =
+  '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.78"/></linearGradient></defs><rect width="100" height="100" fill="url(#r)"/></svg>';
+const SHADE_BOTTOM =
+  '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0.4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.72"/></linearGradient></defs><rect width="100" height="100" fill="url(#b)"/></svg>';
+
+const Shade = React.memo(function Shade({ xml }: { xml: string }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio="none" />
+    </View>
+  );
+});
 
 // The picture, drawn once and left alone when only the balance or Hide amounts changes. It fills the card's
 // width and keeps to the top, where the bank's name is; a shorter slot (the stack's strip) shows that top band.
@@ -227,7 +245,6 @@ const PhotoBackground = React.memo(function PhotoBackground({ source, strip }: {
 // Memoized: a card is redrawn only when its own props change, not when a sibling or the list does.
 export const PhysicalCard = React.memo(PhysicalCardImpl);
 
-const PILL_BG = 'rgba(10, 10, 10, 0.62)';
 
 const styles = StyleSheet.create({
   cardContainer: {
@@ -262,35 +279,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',
   },
-  cardContent: { flex: 1, padding: 12, justifyContent: 'space-between' },
+  cardContent: { flex: 1, padding: 14, justifyContent: 'space-between' },
   cardContentLifted: { paddingBottom: 12 + LIFT_EXTRA },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  pill: { backgroundColor: PILL_BG, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
-  // The name gives way to the amount: a long name is cut with an ellipsis, the amount never is.
-  namePill: { flexShrink: 1, minWidth: 0 },
-  amountPill: { flexShrink: 0, alignItems: 'flex-end' },
-  pillText: { color: '#F5F5F5' },
-  nameText: { ...MonoText.bodyS, fontWeight: '600', flexShrink: 1 },
+  cardTop: { gap: 12, alignItems: 'flex-start' },
+  cardBottom: { gap: 2 },
+  cardName: { ...MonoText.bodyS, fontWeight: '600' },
+  cardText: { color: '#F5F5F5', textShadowColor: 'rgba(0, 0, 0, 0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   subline: { opacity: 0.8 },
-  brandRow: { flexDirection: 'row', alignItems: 'flex-end' },
-  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 2 },
   brandMark: { position: 'absolute', right: '-12%', bottom: '-14%', width: '78%', height: '76%', opacity: 0.12 },
   brandText: { ...MonoText.titleM, fontWeight: '700', letterSpacing: 0.5 },
   brandTextS: { ...MonoText.bodyStrong, fontWeight: '700' },
   balanceRow: { flexDirection: 'row', alignItems: 'baseline' },
-  approx: { ...MonoText.figureRow },
   approxS: { ...MonoText.figureS },
-  // the text sits in the band the next card in the stack leaves uncovered
+  approxL: { ...MonoText.figureCard },
+  // the figures sit in the band the next card in the stack leaves uncovered
   stripInner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     paddingHorizontal: 16,
-    paddingTop: 15,
+    paddingTop: 8,
     gap: 12,
     height: '100%',
   },
-  stripScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10, 10, 10, 0.5)' },
-  stripName: { ...MonoText.body, fontWeight: '600', flexShrink: 1, minWidth: 0 },
+  stripLeft: { flexShrink: 1, minWidth: 0, paddingTop: 6 },
+  // the amount never gives way; a long name is cut with an ellipsis
+  stripRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '70%' },
+  stripName: { ...MonoText.caption, fontWeight: '500', flexShrink: 1 },
   stripText: { color: '#F5F5F5', textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
 });
