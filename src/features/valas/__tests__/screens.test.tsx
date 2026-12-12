@@ -1,6 +1,7 @@
 // The Valas screens drawn from plain props: the transaction form on a pocket, the exchange form, the
 // detail, the create form and the Rates screen. The app's text is Indonesian in tests (jest-setup).
 import { act, fireEvent, render, within } from '@testing-library/react-native';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useHideAmounts } from '@/components/hide-amounts-store';
@@ -399,5 +400,16 @@ describe('Rates (/settings/rates)', () => {
     expect(result.getByText(/Tiap transaksi menyimpan nilai rupiah pada hari dicatat/)).toBeTruthy();
     expect(result.getByText(/Catatan, saldo, dan nama akunmu tidak pernah ikut/)).toBeTruthy();
     expect(result.getByTestId('rates-attribution').props.children).toBe('Kurs oleh Exchange Rate API');
+  });
+});
+
+describe('the Valas card picture', () => {
+  test('editing the Valas account shows the Card picture section; creating it does not', async () => {
+    const section = <Text testID="card-image-slot">slot</Text>;
+    const editing = await renderValasForm({ mode: 'edit', cardImage: section }).view;
+    expect(editing.getByTestId('card-image-slot')).toBeTruthy();
+    editing.unmount();
+    const adding = await renderValasForm({ cardImage: section }).view;
+    expect(adding.queryByTestId('card-image-slot')).toBeNull();
   });
 });

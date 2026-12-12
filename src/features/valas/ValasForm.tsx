@@ -8,7 +8,7 @@
 //           balance of exactly 0) and "Tambah mata uang".
 //
 // It owns the form state; the rules are formValidate.ts (pure, tested) and saving is the caller's.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -74,11 +74,12 @@ export interface ValasFormProps {
   pockets?: readonly ValasFormPocket[];
   onAddPocket?: (currency: string) => Promise<ValasFormResult>;
   onArchivePocket?: (currency: string) => Promise<ValasFormResult>;
+  cardImage?: ReactNode; // the "Card picture" section
   onCancel: () => void;
   onSubmit: (values: ValasFormValues) => Promise<ValasFormResult>;
 }
 
-export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAddPocket, onArchivePocket, onCancel, onSubmit }: ValasFormProps) {
+export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAddPocket, onArchivePocket, cardImage, onCancel, onSubmit }: ValasFormProps) {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState(initial.name);
   const [rows, setRows] = useState<readonly ValasFormRow[]>(initial.rows);
@@ -300,6 +301,8 @@ export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAd
             <Text style={styles.help}>{valasOpeningHelp()}</Text>
           </View>
         )}
+
+        {mode === 'edit' && cardImage}
       </ScrollView>
 
       <View style={[styles.bar, { paddingBottom: 16 + insets.bottom }]}>

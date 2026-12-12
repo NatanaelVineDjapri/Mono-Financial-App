@@ -12,6 +12,7 @@ import { today as todayLocal } from '@/core/clock';
 import { useDb } from '@/data/db/DbProvider';
 import { queryKeys } from '@/data/queryKeys';
 import { listAccountNames } from '@/domain/accountDetail';
+import { CardImageSection } from '@/features/accounts/CardImageSection';
 import { accountNotFoundMessage, backLabel, retryLabel, txDetailLoadError } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -94,6 +95,7 @@ export function ValasFormScreen({ editId }: { editId?: number }) {
             }
           : undefined
       }
+      cardImage={editId != null ? <CardImageSection accountId={editId} /> : undefined}
       onCancel={() => router.back()}
       onSubmit={onSubmit}
     />
