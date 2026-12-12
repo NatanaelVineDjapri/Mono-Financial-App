@@ -88,8 +88,11 @@ describe('PhysicalCard Component', () => {
   });
 
   test('the strip of a bank with a picture shows the top of the picture', async () => {
-    const view = await render(<PhysicalCard name="DBS" type="bank" icon="dbs" balance={1} variant="strip" />);
-    expect(view.getByTestId('card-photo')).toBeTruthy();
+    const view = await render(<PhysicalCard name="DBS" type="bank" icon="dbs" balance={1} variant="strip" testID="strip" />);
+    // the band is drawn once the strip's width is known, a card's height for that width, from the top
+    await fireEvent(view.getByTestId('card-photo-band'), 'layout', { nativeEvent: { layout: { width: 358, height: 68 } } });
+    const photo = view.getByTestId('card-photo');
+    expect([photo.props.style].flat()).toEqual(expect.arrayContaining([{ width: 358, height: 226 }]));
   });
 
   test('renders strip variant correctly', async () => {

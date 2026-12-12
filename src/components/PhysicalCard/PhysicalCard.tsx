@@ -2,7 +2,7 @@
 // (cardPhotos.ts); every other account is drawn in its brand's colours with its logo large in the lower left.
 // On every card the account's name sits on a dark pill in the top left and the balance on one in the top right.
 // The app has no card number, holder or expiry date, so none is shown.
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -128,7 +128,7 @@ function PhysicalCardImpl({
   // A drawn card gets what a real card's face has: its brand mark large and faded off the right edge, and a chip
   // with the contactless sign (not for cash or Valas, which are no card).
   const background = photo ? (
-    <PhotoBackground source={photo} />
+    <PhotoBackground source={photo} strip={isStrip} />
   ) : (
     <>
       <theme.Background />
@@ -204,8 +204,18 @@ const BrandMark = React.memo(function BrandMark({ xml }: { xml: string }) {
   );
 });
 
-const PhotoBackground = React.memo(function PhotoBackground({ source }: { source: ImageSourcePropType }) {
-  return <Image source={source} style={styles.photo} resizeMode="cover" fadeDuration={0} testID="card-photo" />;
+// An open card and a carousel card have a card's shape, so the picture simply fills them (pinned to all four sides:
+// an absolute Image given width: '100%' instead is drawn at the file's own size). A strip shows the picture's top band.
+const PhotoBackground = React.memo(function PhotoBackground({ source, strip }: { source: ImageSourcePropType; strip: boolean }) {
+  const [width, setWidth] = useState(0);
+  if (!strip) return <Image source={source} style={styles.photoFill} resizeMode="cover" fadeDuration={0} testID="card-photo" />;
+  return (
+    <View style={styles.photoFill} onLayout={e => setWidth(e.nativeEvent.layout.width)} testID="card-photo-band">
+      {width > 0 && (
+        <Image source={source} style={[styles.photoBand, { width, height: Math.round(width / CARD_RATIO) }]} resizeMode="cover" fadeDuration={0} testID="card-photo" />
+      )}
+    </View>
+  );
 });
 
 // Memoized: a card is redrawn only when its own props change, not when a sibling or the list does.
@@ -238,7 +248,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
-  photo: { position: 'absolute', top: 0, left: 0, width: '100%', aspectRatio: CARD_RATIO }, // the whole card in the open card; its top band in a strip
+  photoFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  photoBand: { position: 'absolute', top: 0, left: 0 },
   cardGlossBorder: {
     ...StyleSheet.absoluteFill,
     borderRadius: 16,
