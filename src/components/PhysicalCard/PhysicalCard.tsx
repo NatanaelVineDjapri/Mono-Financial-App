@@ -199,7 +199,7 @@ function PhysicalCardImpl({
 
 // The shades the text sits on: darker towards the right edge of a strip, towards the bottom of a card.
 const SHADE_RIGHT =
-  '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.78"/></linearGradient></defs><rect width="100" height="100" fill="url(#r)"/></svg>';
+  '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0.15" stop-color="#000" stop-opacity="0"/><stop offset="0.55" stop-color="#000" stop-opacity="0.6"/><stop offset="1" stop-color="#000" stop-opacity="0.9"/></linearGradient></defs><rect width="100" height="100" fill="url(#r)"/></svg>';
 const SHADE_BOTTOM =
   '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0.4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.72"/></linearGradient></defs><rect width="100" height="100" fill="url(#b)"/></svg>';
 
@@ -307,5 +307,5 @@ const styles = StyleSheet.create({
   // the amount never gives way; a long name is cut with an ellipsis
   stripRight: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '70%' },
   stripName: { ...MonoText.caption, fontWeight: '500', flexShrink: 1 },
-  stripText: { color: '#F5F5F5', textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  stripText: { color: '#F5F5F5', textShadowColor: 'rgba(0, 0, 0, 0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
 });
