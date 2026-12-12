@@ -204,15 +204,21 @@ const BrandMark = React.memo(function BrandMark({ xml }: { xml: string }) {
   );
 });
 
-// An open card and a carousel card have a card's shape, so the picture simply fills them (pinned to all four sides:
-// an absolute Image given width: '100%' instead is drawn at the file's own size). A strip shows the picture's top band.
+// The picture gets the card's measured size in numbers: on Android an Image only pinned to the card's sides (or given
+// width: '100%') is drawn at the file's own size, zoomed in. An open or carousel card shows the whole picture; a strip
+// shows its top band (a card's height for the strip's width, from the top).
 const PhotoBackground = React.memo(function PhotoBackground({ source, strip }: { source: ImageSourcePropType; strip: boolean }) {
-  const [width, setWidth] = useState(0);
-  if (!strip) return <Image source={source} style={styles.photoFill} resizeMode="cover" fadeDuration={0} testID="card-photo" />;
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   return (
-    <View style={styles.photoFill} onLayout={e => setWidth(e.nativeEvent.layout.width)} testID="card-photo-band">
-      {width > 0 && (
-        <Image source={source} style={[styles.photoBand, { width, height: Math.round(width / CARD_RATIO) }]} resizeMode="cover" fadeDuration={0} testID="card-photo" />
+    <View style={styles.photoFill} onLayout={e => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="card-photo-box">
+      {box != null && box.width > 0 && (
+        <Image
+          source={source}
+          style={[styles.photo, { width: box.width, height: strip ? Math.round(box.width / CARD_RATIO) : box.height }]}
+          resizeMode="cover"
+          fadeDuration={0}
+          testID="card-photo"
+        />
       )}
     </View>
   );
@@ -249,7 +255,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   photoFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  photoBand: { position: 'absolute', top: 0, left: 0 },
+  photo: { position: 'absolute', top: 0, left: 0 },
   cardGlossBorder: {
     ...StyleSheet.absoluteFill,
     borderRadius: 16,

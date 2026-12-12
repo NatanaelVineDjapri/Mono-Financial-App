@@ -69,7 +69,8 @@ describe('PhysicalCard Component', () => {
     const { getByTestId, queryByTestId, getByText } = await render(
       <PhysicalCard name="BCA Tahapan" type="savings" icon="bca" balance={15000000} onPress={onPress} testID="card-bca" />
     );
-    expect(getByTestId('card-photo')).toBeTruthy();
+    await fireEvent(getByTestId('card-photo-box'), 'layout', { nativeEvent: { layout: { width: 358, height: 226 } } });
+    expect([getByTestId('card-photo').props.style].flat()).toEqual(expect.arrayContaining([{ width: 358, height: 226 }]));
     expect(getByText('BCA Tahapan')).toBeTruthy();
     expect(getByText('Rp15.000.000')).toBeTruthy();
     expect(queryByTestId('emv-chip')).toBeNull(); // the picture has its own
@@ -90,7 +91,7 @@ describe('PhysicalCard Component', () => {
   test('the strip of a bank with a picture shows the top of the picture', async () => {
     const view = await render(<PhysicalCard name="DBS" type="bank" icon="dbs" balance={1} variant="strip" testID="strip" />);
     // the band is drawn once the strip's width is known, a card's height for that width, from the top
-    await fireEvent(view.getByTestId('card-photo-band'), 'layout', { nativeEvent: { layout: { width: 358, height: 68 } } });
+    await fireEvent(view.getByTestId('card-photo-box'), 'layout', { nativeEvent: { layout: { width: 358, height: 68 } } });
     const photo = view.getByTestId('card-photo');
     expect([photo.props.style].flat()).toEqual(expect.arrayContaining([{ width: 358, height: 226 }]));
   });
@@ -179,6 +180,7 @@ describe('PhysicalCard is decorative and cheap to redraw', () => {
 describe('a card picture the person chose', () => {
   test('is drawn instead of the bank\'s card', async () => {
     const view = await render(<PhysicalCard name="GoPay" type="ewallet" icon="gopay" balance={1} customImage="file:///cards/1-a.jpg" />);
+    await fireEvent(view.getByTestId('card-photo-box'), 'layout', { nativeEvent: { layout: { width: 358, height: 226 } } });
     expect(view.getByTestId('card-photo').props.source).toEqual({ uri: 'file:///cards/1-a.jpg' });
   });
 });
