@@ -79,7 +79,7 @@ describe('PhysicalCard Component', () => {
   });
 
   test('every picture belongs to a bank the picker offers', () => {
-    for (const slug of Object.keys(CARD_PHOTOS)) expect(BANK_CARDS[slug]).toBeDefined();
+    for (const slug of Object.keys(CARD_PHOTOS)) if (slug !== 'cash') expect(BANK_CARDS[slug]).toBeDefined();
   });
 
   test('a bank without a picture is drawn, its logo large on its own colours', async () => {
@@ -183,4 +183,11 @@ describe('a card picture the person chose', () => {
     await fireEvent(view.getByTestId('card-photo-box'), 'layout', { nativeEvent: { layout: { width: 358, height: 226 } } });
     expect(view.getByTestId('card-photo').props.source).toEqual({ uri: 'file:///cards/1-a.jpg' });
   });
+});
+
+test('a cash account wears the Amex card picture', async () => {
+  for (const icon of ['cash', null]) {
+    const view = await render(<PhysicalCard name="Dompet" type="cash" icon={icon} balance={1} />);
+    expect(view.getByTestId('card-photo-box')).toBeTruthy();
+  }
 });

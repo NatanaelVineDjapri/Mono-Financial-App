@@ -81,7 +81,7 @@ function PhysicalCardImpl({
   const fg = theme.fg;
   const isStrip = variant === 'strip';
   const isCarousel = variant === 'carousel';
-  const photo = useMemo(() => (customImage ? { uri: customImage } : cardPhotoFor(icon)), [customImage, icon]);
+  const photo = useMemo(() => (customImage ? { uri: customImage } : cardPhotoFor(icon, type)), [customImage, icon, type]);
 
   const balanceText = shown(rp(balance), hidden);
   const defaultLabel = bankCardAccessibilityLabel(name, type, balanceText);

@@ -23,8 +23,10 @@ export const CARD_PHOTOS: Record<string, ImageSourcePropType> = {
   hsbc: require('../../../assets/bank-cards/photos/hsbc.jpg'),
   superbank: require('../../../assets/bank-cards/photos/superbank.jpg'),
   seabank: require('../../../assets/bank-cards/photos/seabank.jpg'),
+  // a cash account wears the Amex card (the owner's choice)
+  cash: require('../../../assets/bank-cards/photos/american-express.jpg'),
 };
 
-export function cardPhotoFor(icon: string | null | undefined): ImageSourcePropType | null {
-  return (icon && CARD_PHOTOS[icon]) || null;
+export function cardPhotoFor(icon: string | null | undefined, type?: string): ImageSourcePropType | null {
+  return (icon && CARD_PHOTOS[icon]) || (!icon && type === 'cash' ? CARD_PHOTOS.cash : null) || null;
 }
