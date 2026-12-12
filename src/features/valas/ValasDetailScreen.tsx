@@ -8,11 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { HeaderButton } from '@/components/HeaderButton';
 import { IconButton } from '@/components/IconButton';
 
 import { today as todayLocal } from '@/core/clock';
 import { useStatsCollapsed } from '@/features/transactions/statsStore';
-import { accountDetailLoadError, accountNotFoundMessage, backLabel, retryLabel } from '@/i18n';
+import { accountDetailLoadError, accountNotFoundMessage, backLabel, editAccountLabel, retryLabel } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
@@ -41,6 +42,8 @@ export function ValasDetailScreen({ accountId }: { accountId: number }) {
         <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
           {detail?.name ?? ''}
         </Text>
+        {/* the Valas form: the name, the pockets and the card picture */}
+        <HeaderButton icon="pencil" label={editAccountLabel()} onPress={() => router.push({ pathname: '/account/edit', params: { id: String(accountId) } } as never)} testID="valas-edit" />
       </View>
     </View>
   );

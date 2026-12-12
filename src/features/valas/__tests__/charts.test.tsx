@@ -83,3 +83,11 @@ test('a currency screen shows its amount, its rate and value lines, and its fact
   await fireEvent.press(view.getByTestId('pocket-chart-table-toggle'));
   expect(view.getAllByText(/^Rp/).length).toBeGreaterThan(0);
 });
+
+test('the pencil on the Valas detail opens the Valas form', async () => {
+  const valas = await seed();
+  const view = await render(wrap(<ValasDetailScreen accountId={valas} />));
+  await waitFor(() => expect(view.getByTestId('valas-edit')).toBeTruthy());
+  await fireEvent.press(view.getByTestId('valas-edit'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/account/edit', params: { id: String(valas) } });
+});
