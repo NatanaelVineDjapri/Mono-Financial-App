@@ -5380,4 +5380,7 @@ export const accCardImageRemove = () => `Use the bank's card again`;
 export const accCardImageHelp = () => `Pick any picture; it is cropped to a card's shape. It stays on this phone and is not in backups.`;
 export const accCardImageFailed = () => `The picture could not be saved. Try another one.`;
 export const accCardImageSaved = () => `Card picture saved`;
-export const cardStackDetailRow = () => `Open account details`;
+
+// A draft's saved location (AI chat, notification import).
+export function aiDraftLocationRemove(): string { return 'Remove'; }
+export function aiDraftLocationRemoveA11y(): string { return 'Remove saved location'; }

@@ -5377,4 +5377,7 @@ export const accCardImageRemove = () => `Pakai kartu bank lagi`;
 export const accCardImageHelp = () => `Pilih gambar apa saja; dipotong sesuai bentuk kartu. Gambarnya tetap di ponsel ini dan tidak ikut cadangan.`;
 export const accCardImageFailed = () => `Gambarnya tidak bisa disimpan. Coba gambar lain.`;
 export const accCardImageSaved = () => `Gambar kartu disimpan`;
-export const cardStackDetailRow = () => `Buka detail akun`;
+
+// A draft's saved location (AI chat, notification import).
+export function aiDraftLocationRemove(): string { return 'Hapus'; }
+export function aiDraftLocationRemoveA11y(): string { return 'Hapus lokasi tersimpan'; }

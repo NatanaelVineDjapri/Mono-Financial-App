@@ -143,11 +143,12 @@ describe('CardStack', () => {
     expect(result.queryByText('Forex estimate note')).toBeNull();
   });
 
-  test('the open card has an "Open account details" row under it, which opens the account', async () => {
+  test('a closed card comes forward on the first tap; the open card opens its account on the next, with no separate row', async () => {
     const result = await renderStack();
     await fireEvent.press(result.getByTestId('card-stack-card-2'));
-    expect(result.getByText('Buka detail akun')).toBeTruthy();
-    await fireEvent.press(result.getByTestId('card-stack-detail-2'));
+    expect(result.onOpenAccount).not.toHaveBeenCalled();
+    expect(result.queryByText('Buka detail akun')).toBeNull();
+    await fireEvent.press(result.getByTestId('card-stack-card-2'));
     expect(result.onOpenAccount).toHaveBeenCalledWith(2);
   });
 

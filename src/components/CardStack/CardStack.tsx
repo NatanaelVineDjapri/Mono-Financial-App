@@ -18,28 +18,26 @@
 // (CLAUDE.md: "Data, hook, dan query tab Akun yang sudah ada TIDAK diubah; hanya
 // presentasi") — this component only re-presents it.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 
 import { Amount } from '@/components/Amount';
-import { Icon } from '@/components/Icon';
 import { Rise, useDropIn } from '@/components/Intro';
 import { LIST_HEIGHT, PhysicalCard } from '@/components/PhysicalCard';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { rp, shown } from '@/core/money';
 import type { AccountType } from '@/data/repo/accounts';
-import { accountsCountLabel, accountsSummaryLabel, cardStackAdvanceLabel, cardStackDetailRow, cardStackOpenLabel } from '@/i18n';
+import { accountsCountLabel, accountsSummaryLabel, cardStackAdvanceLabel, cardStackOpenLabel } from '@/i18n';
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 const STRIP_HEIGHT = 68;
 const OPEN_HEIGHT = LIST_HEIGHT; // PhysicalCard's own "list" card, a real card's shape at the screen's typical width
 const OVERLAP = 12;
-// Under the open card: the "Open account details" row (its gap, its height, and the overlap the next card hides).
 const DETAIL_GAP = 8;
-const DETAIL_ROW = 44;
-const DETAIL_BLOCK = DETAIL_GAP + DETAIL_ROW + OVERLAP;
+// Under the open card: the gap to the next card, plus the overlap that card slides up by.
+const DETAIL_BLOCK = DETAIL_GAP + OVERLAP;
 const DURATION = 200;
 const TOTAL_CARD_HEIGHT = 140;
 const HOLD_TO_DRAG = 220; // ms of stillness before a card is "in hand" and can be dragged
@@ -341,18 +339,9 @@ function StackedCard({
           testID={`card-stack-card-${account.id}`}
         />
       </Reanimated.View>
-      {isOpen && (
-        <Pressable
-          onPress={() => onOpen(account.id)}
-          accessibilityRole="button"
-          accessibilityLabel={cardStackDetailRow()}
-          style={({ pressed }) => [styles.detailRow, pressed && styles.detailRowPressed]}
-          testID={`card-stack-detail-${account.id}`}
-        >
-          <Text style={styles.detailText}>{cardStackDetailRow()}</Text>
-          <Icon name="chevron-right" size={16} color={MonoColors.textMeta} />
-        </Pressable>
-      )}
+      {/* The open card opens its account when tapped, so there is no separate row; this only keeps the next card's
+          overlap off the open card. */}
+      {isOpen && <View style={styles.openGap} />}
     </Animated.View>
   );
 }
@@ -589,17 +578,5 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   clipWrap: { overflow: 'hidden', borderRadius: radius.lg },
-  detailRow: {
-    marginTop: DETAIL_GAP,
-    marginBottom: OVERLAP,
-    height: DETAIL_ROW,
-    borderRadius: radius.md,
-    backgroundColor: MonoColors.raised,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  detailRowPressed: { opacity: 0.7 },
-  detailText: { ...MonoText.bodyS, color: MonoColors.text },
+  openGap: { height: DETAIL_BLOCK },
 });
