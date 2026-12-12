@@ -117,11 +117,11 @@ function PhysicalCardImpl({
   // The amount sits on its own dark pill in the top right, the account's name on one in the top left, so both
   // read on any picture.
   const amountNode = nativeOnly ? (
-    <Text style={[isStrip ? MonoText.bodyS : MonoText.bodyStrong, styles.pillText]}>{subline}</Text>
+    <Text style={[isStrip ? MonoText.bodyS : MonoText.bodyStrong, isStrip ? styles.stripText : styles.pillText]}>{subline}</Text>
   ) : (
     <View style={styles.balanceRow}>
-      {type === 'forex' && <Text style={[isStrip ? styles.approx : styles.approxS, styles.pillText]}>{'≈ '}</Text>}
-      <Amount value={balance} variant={isStrip ? 'figureRow' : 'figureS'} style={styles.pillText} />
+      {type === 'forex' && <Text style={[isStrip ? styles.approx : styles.approxS, isStrip ? styles.stripText : styles.pillText]}>{'≈ '}</Text>}
+      <Amount value={balance} variant={isStrip ? 'figureRow' : 'figureS'} style={isStrip ? styles.stripText : styles.pillText} />
     </View>
   );
 
@@ -147,13 +147,13 @@ function PhysicalCardImpl({
         style={[styles.stripContainer, { backgroundColor: theme.bg }]}
       >
         <View style={StyleSheet.absoluteFill}>{background}</View>
+        {/* A closed card in the stack: the picture dimmed under plain white text, no pills (the owner's reference). */}
+        <View style={styles.stripScrim} />
         <View style={styles.stripInner}>
-          <View style={[styles.pill, styles.namePill]}>
-            <Text style={[styles.nameText, styles.pillText]} numberOfLines={1}>
-              {name}
-            </Text>
-          </View>
-          <View style={[styles.pill, styles.amountPill]}>{amountNode}</View>
+          <Text style={[styles.stripName, styles.stripText]} numberOfLines={1}>
+            {name}
+          </Text>
+          <View style={styles.amountPill}>{amountNode}</View>
         </View>
       </Pressable>
     );
@@ -280,12 +280,17 @@ const styles = StyleSheet.create({
   balanceRow: { flexDirection: 'row', alignItems: 'baseline' },
   approx: { ...MonoText.figureRow },
   approxS: { ...MonoText.figureS },
+  // the text sits in the band the next card in the stack leaves uncovered
   stripInner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    gap: 8,
+    alignItems: 'flex-start',
+    paddingHorizontal: 16,
+    paddingTop: 15,
+    gap: 12,
     height: '100%',
   },
+  stripScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10, 10, 10, 0.5)' },
+  stripName: { ...MonoText.body, fontWeight: '600', flexShrink: 1, minWidth: 0 },
+  stripText: { color: '#F5F5F5', textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
 });
