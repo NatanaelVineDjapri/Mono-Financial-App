@@ -14,16 +14,17 @@ import { EmptyState } from '@/components/EmptyState';
 import { Icon, type IconName } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { ListSkeleton } from '@/components/ListSkeleton';
+import { RangePill } from '@/components/RangePill';
 import { Segmented } from '@/components/Segmented';
 import { Sheet } from '@/components/Sheet';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { nowIso, today as todayLocal } from '@/core/clock';
-import { daysBetween, formatDateTime, formatShortDate } from '@/core/date';
-import { pct, rp, shown } from '@/core/money';
+import { labelIndexes } from '@/core/chartScale';
+import { daysBetween, formatDateTime, formatDayMonth, formatShortDate, monthAbbrev } from '@/core/date';
+import { pct, rp, shown, shownPct } from '@/core/money';
 import { useDb } from '@/data/db/DbProvider';
 import { invalidateAfterWrite } from '@/data/queryKeys';
 import {
-  allocationOf,
   createPortfolio,
   deletePortfolio,
   holdingProfit,
@@ -35,9 +36,14 @@ import {
   type HoldingRow,
   type NetWorthMode,
 } from '@/domain/portfolio';
-import { codeOf, HeroCard, NameSheet, Note, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
+import type { AccountChartRange } from '@/domain/accountDetail';
+import { BalanceChart } from '@/features/overview/BalanceChart';
+import { CHIP_FILL_NEGATIVE, CHIP_FILL_POSITIVE } from '@/features/overview/palette';
+import { Triangle } from '@/features/overview/parts';
+import { codeOf, NameSheet, Note, profitColor, ProfitText, quantityText, StockTile } from '@/features/portfolio/parts';
 import { PricesSheet } from '@/features/portfolio/PricesSheet';
 import { usePortfolio, usePriceUpdate } from '@/features/portfolio/usePortfolio';
+import { usePortfolioHistory } from '@/features/portfolio/usePortfolioHistory';
 import { useLogoDownload } from '@/features/portfolio/useStockLogos';
 import {
   backLabel,
@@ -46,7 +52,7 @@ import {
   moreScreenTitle,
   portfolioAddRecordA11y,
   portfolioAll,
-  portfolioAllocationA11y,
+  portfolioChartA11y,
   portfolioCountInAll,
   portfolioDelete,
   portfolioDeleteBody,
@@ -60,7 +66,6 @@ import {
   portfolioErrorText,
   portfolioFootnote,
   portfolioIncomplete,
-  portfolioInvested,
   portfolioInvestAccountName,
   portfolioMarketValue,
   portfolioMarketValueEstimate,
@@ -74,7 +79,6 @@ import {
   portfolioNoPrices,
   portfolioNotCountedInAll,
   portfolioOldTag,
-  portfolioOtherSlice,
   portfolioPricesOld,
   portfolioPricesUpdated,
   portfolioRefresh,
@@ -83,24 +87,38 @@ import {
   portfolioStaleWarning,
   portfolioStocks,
   portfolioTitle,
-  portfolioUnrealizedNote,
+  portfolioVsInvested,
   portfolioYourStocks,
   priceSourceName,
+  rangeAllLabel,
+  rangeOneMonthLabel,
+  rangeOneWeekLabel,
+  rangeOneYearLabel,
+  rangeSixMonthsLabel,
   removeConfirmLabel,
   tradeBuyLabel,
   tradeDividendLabel,
   tradeSellLabel,
 } from '@/i18n';
-import { CHART_CATEGORY_COLORS, MonoColors } from '@/theme/tokens';
+import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
+
+const RANGES: { key: AccountChartRange; label: () => string }[] = [
+  { key: '1W', label: rangeOneWeekLabel },
+  { key: '1M', label: rangeOneMonthLabel },
+  { key: '6M', label: rangeSixMonthsLabel },
+  { key: '1Y', label: rangeOneYearLabel },
+  { key: 'All', label: rangeAllLabel },
+];
 
 const daysOld = (iso: string) => daysBetween(iso.slice(0, 10), todayLocal());
 
-function Chip({ label, selected, onPress, icon, testID }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; testID?: string }) {
+// `stacked`: the icon above the label and the chip shares the row with its neighbours (the five actions under the chart).
+function Chip({ label, selected, onPress, icon, stacked, testID }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; stacked?: boolean; testID?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={label} style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && styles.pressed]} testID={testID}>
-      {icon && <Icon name={icon} size={16} color={selected ? MonoColors.bg : MonoColors.text} />}
-      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={label} style={({ pressed }) => [styles.chip, stacked && styles.chipStacked, selected && styles.chipOn, pressed && styles.pressed]} testID={testID}>
+      {icon && <Icon name={icon} size={stacked ? 18 : 16} color={selected ? MonoColors.bg : MonoColors.text} />}
+      <Text style={[styles.chipText, stacked && styles.chipTextStacked, selected && styles.chipTextOn]} numberOfLines={stacked ? 2 : undefined}>{label}</Text>
     </Pressable>
   );
 }
@@ -135,6 +153,7 @@ export default function PortfolioScreen() {
   const { update, updating, error } = usePriceUpdate(true);
   useLogoDownload(data?.holdings ?? []);
   const [scope, setScope] = useState<number | null>(null); // null: all
+  const [range, setRange] = useState<AccountChartRange>('1M');
   const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
   const [menu, setMenu] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -151,7 +170,8 @@ export default function PortfolioScreen() {
   const dividends = (data?.dividends ?? []).filter(d => inScope.has(d.portfolio_id));
   const dividendTotal = dividends.reduce((sum, d) => sum + d.amount_idr, 0);
   const totals = totalsOf(held);
-  const slices = allocationOf(held);
+  const history = usePortfolioHistory([...inScope], range, totals.value);
+  const points = history.data ?? [];
   const status = data?.status ?? null;
   const age = status ? daysOld(status.at) : null;
   const stale = age != null && age >= STALE_PRICE_DAYS;
@@ -209,59 +229,57 @@ export default function PortfolioScreen() {
               </Note>
             )}
 
-            <HeroCard testID="portfolio-total">
-              <Text style={styles.cap}>{stale ? portfolioMarketValueEstimate() : portfolioMarketValue()}</Text>
-              <Amount value={totals.value} variant="displayS" style={styles.value} />
+            {/* no card: a centred block like the net worth pages of the Overview */}
+            <View style={styles.hero} testID="portfolio-total">
+              <Text style={styles.capCenter}>{stale ? portfolioMarketValueEstimate() : portfolioMarketValue()}</Text>
+              <Text style={styles.subtitle}>{portfolioStocks(held.length)}</Text>
+              <Amount value={totals.value} variant="heroBalance" style={styles.value} />
               {totals.profit != null ? (
-                <View style={styles.profitLine}>
-                  <ProfitText profit={totals.profit} bp={totals.profitBp} size="large" />
-                  <Text style={styles.sub}>{portfolioUnrealizedNote()}</Text>
+                <View style={styles.changeRow}>
+                  <View style={[styles.chip2, { backgroundColor: totals.profit > 0 ? CHIP_FILL_POSITIVE : totals.profit < 0 ? CHIP_FILL_NEGATIVE : MonoColors.surface }]}>
+                    {totals.profit !== 0 && <Triangle up={totals.profit > 0} color={profitColor(totals.profit)} />}
+                    <Text style={[styles.chipText2, { color: profitColor(totals.profit) }]}>
+                      {`${shown(rp(totals.profit, true), hidden)}${totals.profitBp == null ? '' : ` (${shownPct(pct(totals.profitBp, true), hidden)})`}`}
+                    </Text>
+                  </View>
+                  <Text style={styles.vs}>{portfolioVsInvested(shown(rp(totals.cost), hidden))}</Text>
                 </View>
               ) : (
                 <Text style={styles.sub}>{portfolioNoPrices()}</Text>
               )}
-              <View style={styles.between}>
-                <Text style={styles.muted}>{portfolioInvested()}</Text>
-                <Amount value={totals.cost} variant="figureS" />
-              </View>
 
-              {slices.length > 0 && (
-                <View accessible accessibilityLabel={portfolioAllocationA11y(slices.map(s => `${s.label ? codeOf(s.label) : portfolioOtherSlice()} ${pct(s.bp)}`).join(', '))}>
-                  <View style={styles.bar}>
-                    {slices.map((s, i) => (
-                      <View key={s.label ?? 'other'} style={[styles.slice, { flex: Math.max(s.bp, 100), backgroundColor: CHART_CATEGORY_COLORS[i] }]} />
-                    ))}
-                  </View>
-                  <View style={styles.legend}>
-                    {slices.map((s, i) => (
-                      <View key={s.label ?? 'other'} style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: CHART_CATEGORY_COLORS[i] }]} />
-                        <Text style={styles.legendName}>{s.label ? codeOf(s.label) : portfolioOtherSlice()}</Text>
-                        <Text style={styles.legendValue}>{pct(s.bp)}</Text>
-                      </View>
-                    ))}
-                  </View>
+              {points.length > 1 && (
+                <BalanceChart
+                  values={points.map(p => p.value)}
+                  dates={points.map(p => formatShortDate(p.date))}
+                  labelAt={labelIndexes(points.length, 3)}
+                  labelOf={i => (range === '1W' || range === '1M' ? formatDayMonth(points[i].date) : range === 'All' ? `${monthAbbrev(points[i].date.slice(0, 7))} ${points[i].date.slice(2, 4)}` : monthAbbrev(points[i].date.slice(0, 7)))}
+                  accessibilityLabel={portfolioChartA11y(formatShortDate(points[0].date), formatShortDate(points[points.length - 1].date), shown(rp(points[0].value), hidden), shown(rp(points[points.length - 1].value), hidden))}
+                  testID="portfolio-chart"
+                />
+              )}
+              {points.length > 1 && (
+                <View style={styles.pill}>
+                  <RangePill options={RANGES.map(r => ({ key: r.key, label: r.label() }))} value={range} onChange={setRange} testID="portfolio-range" />
                 </View>
               )}
 
-              <View style={styles.divider} />
               <View style={styles.status}>
                 <View style={[styles.statusDot, { backgroundColor: stale || !status ? MonoColors.textMeta : MonoColors.accent }]} />
-                <View style={styles.statusText}>
-                  <Text style={styles.statusTitle}>{updating ? portfolioRefreshing() : stale || !status ? portfolioPricesOld() : portfolioPricesUpdated()}</Text>
-                  <Text style={styles.sub}>{status ? `${formatDateTime(status.at)} · ${priceSourceName(status.source)}` : portfolioNoPrices()}</Text>
-                </View>
-                <Chip label={portfolioEditPrices()} icon="pencil" onPress={() => setEditing(true)} testID="portfolio-edit-prices" />
-                <Chip label={portfolioRefresh()} icon="refresh" onPress={() => void update()} testID="portfolio-refresh" />
+                <Text style={styles.sub}>
+                  {`${updating ? portfolioRefreshing() : stale || !status ? portfolioPricesOld() : portfolioPricesUpdated()} · ${status ? `${formatDateTime(status.at)} · ${priceSourceName(status.source)}` : portfolioNoPrices()}`}
+                </Text>
+              </View>
+              {/* one centred row of the same kind of button: trade, then prices; it wraps on a narrow phone */}
+              <View style={styles.statusActions}>
+                <Chip label={tradeBuyLabel()} icon="buy" onPress={() => trade('buy')} stacked testID="portfolio-buy" />
+                <Chip label={tradeSellLabel()} icon="sell" onPress={() => trade('sell')} stacked testID="portfolio-sell" />
+                <Chip label={tradeDividendLabel()} icon="coin" onPress={() => trade('dividend')} stacked testID="portfolio-dividend" />
+                <Chip label={portfolioEditPrices()} icon="pencil" onPress={() => setEditing(true)} stacked testID="portfolio-edit-prices" />
+                <Chip label={portfolioRefresh()} icon="refresh" onPress={() => void update()} stacked testID="portfolio-refresh" />
               </View>
               {error && <Text style={styles.warn}>{portfolioErrorText(error)}</Text>}
               {totals.incomplete && <Text style={styles.warn}>{portfolioIncomplete()}</Text>}
-            </HeroCard>
-
-            <View style={styles.actions}>
-              <Button label={tradeBuyLabel()} icon="buy" onPress={() => trade('buy')} style={styles.action} testID="portfolio-buy" />
-              <Button label={tradeSellLabel()} icon="sell" variant="secondary" onPress={() => trade('sell')} style={styles.action} testID="portfolio-sell" />
-              <Button label={tradeDividendLabel()} icon="coin" variant="secondary" onPress={() => trade('dividend')} style={styles.action} testID="portfolio-dividend" />
             </View>
 
             {stocks.length > 0 && (
@@ -329,7 +347,7 @@ export default function PortfolioScreen() {
               {data.mode === 'off' && <Text style={styles.sub}>{portfolioModeHelp()}</Text>}
             </View>
 
-            <Note>{portfolioFootnote()}</Note>
+            <Text style={styles.footnote}>{portfolioFootnote()}</Text>
           </>
         )}
       </ScrollView>
@@ -408,35 +426,32 @@ const styles = StyleSheet.create({
   chipsScroll: { flexGrow: 0 },
   chips: { gap: 8 },
   chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: MonoColors.border, backgroundColor: '#151516' },
+  chipStacked: { flexDirection: 'column', justifyContent: 'center', flexGrow: 1, flexBasis: 56, minHeight: 60, gap: 4, paddingHorizontal: 4, paddingVertical: 8 },
   chipOn: { backgroundColor: MonoColors.text, borderColor: MonoColors.text },
   chipText: { ...MonoText.bodyS, color: MonoColors.text },
+  chipTextStacked: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
   chipTextOn: { color: MonoColors.bg },
   pressed: { opacity: 0.75 },
   cap: { ...MonoText.label, color: MonoColors.textMeta, textTransform: 'uppercase' },
-  value: { marginTop: 4 },
-  profitLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 },
-  between: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginTop: 14 },
-  muted: { ...MonoText.bodyS, color: MonoColors.textSecond },
+  capCenter: { ...MonoText.label, color: MonoColors.textMeta, textTransform: 'uppercase', textAlign: 'center' },
+  hero: { alignItems: 'center', gap: 6, paddingTop: 4 },
+  subtitle: { ...MonoText.body, color: MonoColors.textSecond, textAlign: 'center' },
+  value: { marginTop: 4, textAlign: 'center' },
+  changeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 6, marginTop: 4 },
+  chip2: { minHeight: 28, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chipText2: { ...MonoText.chip },
+  vs: { ...MonoText.bodyS, color: MonoColors.textSecond },
+  pill: { alignSelf: 'stretch', marginTop: 8 },
+  statusActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6, alignSelf: 'stretch' },
   sub: { ...MonoText.caption, color: MonoColors.textMeta },
   warn: { ...MonoText.caption, color: MonoColors.textSecond, marginTop: 8 },
-  bar: { flexDirection: 'row', gap: 2, height: 8, marginTop: 16 },
-  slice: { borderRadius: 4 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 12 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 2 },
-  legendName: { ...MonoText.caption, color: MonoColors.textSecond },
-  legendValue: { ...MonoText.caption, color: MonoColors.text },
-  divider: { height: 1, backgroundColor: MonoColors.border, marginTop: 18, marginBottom: 14 },
-  status: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  status: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { flexGrow: 1, flexShrink: 1, minWidth: 120 },
-  statusTitle: { ...MonoText.bodyS, color: MonoColors.text },
   staleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   staleText: { ...MonoText.bodyS, color: MonoColors.textSecond, flex: 1, minWidth: 160 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  action: { flexGrow: 1, minWidth: 96 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingBottom: 8 },
-  card: { backgroundColor: MonoColors.surface, borderRadius: 20, borderWidth: 1, borderColor: '#242425', overflow: 'hidden' },
+  // no card around the lists: the rows sit on the page, parted by hairlines
+  card: { borderTopWidth: 1, borderTopColor: '#272728' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#272728' },
   rowText: { flex: 1 },
   rowValues: { alignItems: 'flex-end', gap: 2, flexShrink: 1 },
@@ -444,6 +459,7 @@ const styles = StyleSheet.create({
   gain: { ...MonoText.figureRow, color: MonoColors.positive },
   roundIcon: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: '#2A2A2B', backgroundColor: '#1D1D1E', alignItems: 'center', justifyContent: 'center' },
   modeBlock: { gap: 8 },
+  footnote: { ...MonoText.caption, color: MonoColors.textMeta, textAlign: 'center', paddingHorizontal: 12 },
   menu: { gap: 10 },
   menuTitle: { ...MonoText.titleM, color: MonoColors.text },
 });
