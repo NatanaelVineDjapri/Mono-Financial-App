@@ -70,7 +70,8 @@ export default function ImportEditRoute() {
     setCapture('capturing');
     const fix = await captureCurrentFirst();
     if (fix) {
-      await actions.setLocation(id, fix);
+      // 'picked': the person chose to add it, so it follows the same switch as the manual form
+      await actions.setLocation(id, { ...fix, source: 'picked' });
       setCapture('idle');
     } else setCapture('unavailable');
   };

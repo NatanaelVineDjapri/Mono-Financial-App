@@ -116,9 +116,10 @@ export function useFreshQueueLocations(items: readonly QueueRowWithNames[] | und
   }, [items, db, queryClient]);
 }
 
-// Whether the location switches allow a location on an imported record (the edit screen's "Tambah lokasi").
+// Whether the edit screen may offer "Tambah lokasi": the person adds it herself, so only "Save transaction location"
+// has to be on (not "Include automatic records").
 export function useImportLocationAllowed(): boolean {
   const db = useDb();
-  const { data } = useQuery({ queryKey: [...queryKeys.importQueue, 'location-allowed'], queryFn: () => locationAllowed(db, 'import'), staleTime: 0 });
+  const { data } = useQuery({ queryKey: [...queryKeys.importQueue, 'location-allowed'], queryFn: () => locationAllowed(db, 'import', true), staleTime: 0 });
   return data === true;
 }

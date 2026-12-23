@@ -114,10 +114,14 @@ export async function writeNewTransaction(txn: Db, values: TxFormValues, now: st
 // (settings.location_enabled); the AI chat and the notification import also need "Include automatic records"
 // (settings.location_auto). With the first switch off nothing stores a location, whatever the source. Checked here,
 // inside the write, so a switch turned off after the position was taken still wins.
+//
+// One exception, for the notification import only: a position the person added herself on the check screen
+// ("Tambah lokasi", stored with source 'picked') is a deliberate act like the form's, so it needs only the first
+// switch. A position taken automatically (the review notice, the review screen opening) still needs both.
 const LOCATION_SWITCH: Partial<Record<TxSource, 'manual' | 'auto'>> = { manual: 'manual', ai: 'auto', import: 'auto' };
 
-export async function locationAllowed(db: Db, source: TxSource): Promise<boolean> {
-  const kind = LOCATION_SWITCH[source];
+export async function locationAllowed(db: Db, source: TxSource, deliberate = false): Promise<boolean> {
+  const kind = deliberate && source === 'import' ? 'manual' : LOCATION_SWITCH[source];
   if (!kind) return false;
   const rows = await db.getAllAsync<{ key: string; value: string }>("select key, value from settings where key in ('location_enabled', 'location_auto')");
   const on = (key: string) => rows.some(r => r.key === key && r.value === '1');
@@ -128,7 +132,7 @@ export async function locationAllowed(db: Db, source: TxSource): Promise<boolean
 // the source or the accuracy say no.
 export async function writeLocationIfAllowed(txn: Db, transactionId: number, source: TxSource, location: TransactionLocationInput | null | undefined): Promise<void> {
   if (!location || (location.accuracyM != null && location.accuracyM > 500)) return;
-  if (!(await locationAllowed(txn, source))) return;
+  if (!(await locationAllowed(txn, source, location.source === 'picked'))) return;
   await insertTransactionLocation(txn, { transactionId, ...location });
 }
 

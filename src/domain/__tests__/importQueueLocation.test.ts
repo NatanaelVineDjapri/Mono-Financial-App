@@ -11,7 +11,8 @@ import type { Db } from '../../data/db/types';
 import { getQueueLocation, listPending, type QueueLocation } from '../../data/repo/importQueue';
 import { setSetting } from '../../data/repo/settings';
 import { activateImportApp, recordSeenApps } from '../importApps';
-import { enqueueNotification, fixFitsNotification, removeQueueItemLocation, saveQueueItem, wantsLocationNow } from '../importQueue';
+import { locationAllowed } from '../../core/tx/save';
+import { enqueueNotification, fixFitsNotification, removeQueueItemLocation, saveQueueItem, setQueueItemLocation, wantsLocationNow } from '../importQueue';
 
 const NOW = '2026-11-03T10:00:00+07:00';
 const POSTED = new Date('2026-11-03T09:30:00+07:00').getTime();
@@ -90,6 +91,32 @@ describe('a queue item and its fix', () => {
     await enqueueNotification(db, payment(), { location: FIX });
     expect((await saveQueueItem(db, await queuedId(db))).ok).toBe(true);
     expect(await locations(db)).toEqual([]);
+  });
+
+  test('a position the person added herself ("Tambah lokasi", source picked) needs only "Save transaction location"', async () => {
+    const db = await fixture({ auto: false });
+    await enqueueNotification(db, payment());
+    const id = await queuedId(db);
+    await setQueueItemLocation(db, id, { ...FIX, source: 'picked' });
+    expect((await saveQueueItem(db, id)).ok).toBe(true);
+    expect(await locations(db)).toEqual([{ lat_e6: FIX.latE6, lng_e6: FIX.lngE6, source: 'picked', place_name: 'Kopi Kenangan' }]);
+  });
+
+  test('with "Save transaction location" off even a position she added is dropped', async () => {
+    const db = await fixture({ enabled: false, auto: true });
+    await enqueueNotification(db, payment());
+    const id = await queuedId(db);
+    await setQueueItemLocation(db, id, { ...FIX, source: 'picked' });
+    expect((await saveQueueItem(db, id)).ok).toBe(true);
+    expect(await locations(db)).toEqual([]);
+  });
+
+  test('the check screen offers "Tambah lokasi" for her own addition (first switch) but automatic ones still need both', async () => {
+    const off = await fixture({ auto: false });
+    expect(await locationAllowed(off, 'import', true)).toBe(true);
+    expect(await locationAllowed(off, 'import')).toBe(false);
+    const none = await fixture({ enabled: false });
+    expect(await locationAllowed(none, 'import', true)).toBe(false);
   });
 
   test('the review screen gives the position of now only to pending items of the last 10 minutes without one', () => {
