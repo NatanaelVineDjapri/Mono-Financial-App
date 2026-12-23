@@ -4,17 +4,17 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { PlaceSheetView } from '@/features/map/PlaceSheetView';
-import { useMapMonths } from '@/features/map/parts';
+import { parseCategory, useMapMonths } from '@/features/map/parts';
 import { useMapPlaceDetail, useMapRange } from '@/features/map/useMapData';
 
 export default function MapPlaceRoute() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ key: string; period?: string }>();
+  const params = useLocalSearchParams<{ key: string; period?: string; category?: string }>();
   const { current } = useMapMonths();
   const period = params.period && /^\d{4}-\d{2}$/.test(params.period) ? params.period : current;
   const key = decodeURIComponent(params.key ?? '');
   const range = useMapRange(period);
-  const detail = useMapPlaceDetail(key, range);
+  const detail = useMapPlaceDetail(key, range, parseCategory(params.category));
 
   return (
     <>

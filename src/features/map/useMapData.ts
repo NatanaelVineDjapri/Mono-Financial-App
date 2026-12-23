@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { periodEnd, periodStart } from '@/core/date';
 import { useDb } from '@/data/db/DbProvider';
 import { queryKeys } from '@/data/queryKeys';
-import { hasAnyLocatedRecord, mapPlaceDetail, mapPlaces, mapSummary, type MapKind, type MapRange } from '@/data/repo/map';
+import { hasAnyLocatedRecord, mapCategories, mapPlaceDetail, mapPlaces, mapSummary, type MapKind, type MapRange } from '@/data/repo/map';
 import { useMonthStartDay } from '@/features/reports/useReport';
 
 export function useMapRange(period: string): MapRange {
@@ -14,14 +14,19 @@ export function useMapRange(period: string): MapRange {
   return useMemo(() => ({ from: periodStart(period, startDay), to: periodEnd(period, startDay) }), [period, startDay]);
 }
 
-export function useMapPlaces(range: MapRange, kind: MapKind) {
+export function useMapPlaces(range: MapRange, kind: MapKind, categoryId: number | null = null) {
   const db = useDb();
-  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'places', range.from, range.to, kind], queryFn: () => mapPlaces(db, range, kind) });
+  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'places', range.from, range.to, kind, categoryId], queryFn: () => mapPlaces(db, range, kind, categoryId) });
 }
 
-export function useMapSummary(range: MapRange, kind: MapKind) {
+export function useMapSummary(range: MapRange, kind: MapKind, categoryId: number | null = null) {
   const db = useDb();
-  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'summary', range.from, range.to, kind], queryFn: () => mapSummary(db, range, kind) });
+  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'summary', range.from, range.to, kind, categoryId], queryFn: () => mapSummary(db, range, kind, categoryId) });
+}
+
+export function useMapCategories(range: MapRange, kind: MapKind) {
+  const db = useDb();
+  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'categories', range.from, range.to, kind], queryFn: () => mapCategories(db, range, kind) });
 }
 
 export function useMapHasAny() {
@@ -29,7 +34,7 @@ export function useMapHasAny() {
   return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'any'], queryFn: () => hasAnyLocatedRecord(db) });
 }
 
-export function useMapPlaceDetail(key: string, range: MapRange) {
+export function useMapPlaceDetail(key: string, range: MapRange, categoryId: number | null = null) {
   const db = useDb();
-  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'place', key, range.from, range.to], queryFn: () => mapPlaceDetail(db, key, range) });
+  return useQuery({ queryKey: [...queryKeys.transactions, 'map', 'place', key, range.from, range.to, categoryId], queryFn: () => mapPlaceDetail(db, key, range, categoryId) });
 }

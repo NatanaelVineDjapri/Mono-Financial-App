@@ -3,7 +3,7 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { MapKind, MapPlace, MapSummary } from '@/data/repo/map';
+import type { MapCategory, MapKind, MapPlace, MapSummary } from '@/data/repo/map';
 import { mapBackToMapA11y, mapNoLocationRow, mapNoLocationSub, mapPlacesFoot, mapPlacesSummary, mapPlacesTitle } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -13,15 +13,18 @@ import { MapHeader, PlaceRow, placeName, placeSub } from './parts';
 export interface PlacesViewProps {
   period: string;
   kind: MapKind;
+  categories?: readonly MapCategory[];
+  categoryId?: number | null;
   places: readonly MapPlace[];
   summary: MapSummary;
   onBack: () => void;
   onMonth: () => void;
   onKind: (kind: MapKind) => void;
+  onCategory?: (id: number | null) => void;
   onPressPlace: (key: string) => void;
 }
 
-export function PlacesView({ period, kind, places, summary, onBack, onMonth, onKind, onPressPlace }: PlacesViewProps) {
+export function PlacesView({ period, kind, categories, categoryId, places, summary, onBack, onMonth, onKind, onCategory, onPressPlace }: PlacesViewProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen} testID="map-places">
@@ -31,7 +34,7 @@ export function PlacesView({ period, kind, places, summary, onBack, onMonth, onK
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
         ListHeaderComponent={
           <>
-            <MapHeader title={mapPlacesTitle()} backLabel={mapBackToMapA11y()} period={period} kind={kind} onBack={onBack} onMonth={onMonth} onKind={onKind} testID="map-places-header" />
+            <MapHeader title={mapPlacesTitle()} backLabel={mapBackToMapA11y()} period={period} kind={kind} onBack={onBack} onMonth={onMonth} onKind={onKind} categories={categories} categoryId={categoryId} onCategory={onCategory} testID="map-places-header" />
             <Text style={styles.summary} testID="map-places-summary">
               {mapPlacesSummary(places.length, summary.located)}
             </Text>

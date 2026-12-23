@@ -5459,3 +5459,8 @@ export const accountsPagerDots = (index: number, count: number) => `Akun ${index
 export const netWorthSubtitle = () => `Semua akun digabung`;
 export const portfolioVsInvested = (amount: string) => `dari modal ${amount}`;
 export const portfolioChartA11y = (from: string, to: string, start: string, end: string) => `Nilai pasar saham dari ${from} sampai ${to}: ${start} menjadi ${end}.`;
+export function mapAllCategories(): string { return 'Semua kategori'; }
+export function mapCategoriesA11y(): string { return 'Filter menurut kategori'; }
+export function mapSheetCaptionCategory(month: string, category: string): string { return `${month} · ${category}`; }
+export function mapSheetCollapseA11y(): string { return 'Tampilkan lebih sedikit'; }
+export function mapSheetExpandA11y(): string { return 'Tampilkan lebih banyak'; }

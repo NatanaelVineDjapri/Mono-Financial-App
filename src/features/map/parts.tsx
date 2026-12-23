@@ -1,7 +1,7 @@
 // Pieces the map screens share (boards Map, Map-List, Map-States): the header with the back button, title and month
 // chip, the Semua / Pengeluaran / Pemasukan chips, one place row, and the months the picker offers.
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Amount } from '@/components/Amount';
 import { Chip } from '@/components/Chip';
@@ -10,10 +10,10 @@ import { Icon, type IconName } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { today } from '@/core/clock';
 import { monthLabel, monthShortLabel, periodOfDate, previousPeriod } from '@/core/date';
-import type { MapKind, MapPlace } from '@/data/repo/map';
+import type { MapCategory, MapKind, MapPlace } from '@/data/repo/map';
 import { CategoryIcon } from '@/features/categories/CategoryIcon';
 import { useMonthStartDay } from '@/features/reports/useReport';
-import { mapKindAll, mapKindExpense, mapKindIncome, mapPlaceCountOnly, mapPlaceSub, mapUnnamedPlace, monthChipAccessibilityLabel } from '@/i18n';
+import { mapAllCategories, mapCategoriesA11y, mapKindAll, mapKindExpense, mapKindIncome, mapPlaceCountOnly, mapPlaceSub, mapUnnamedPlace, monthChipAccessibilityLabel } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
@@ -21,6 +21,21 @@ export const MAP_KINDS: MapKind[] = ['all', 'expense', 'income'];
 
 export function parseKind(value: unknown): MapKind {
   return value === 'expense' || value === 'income' ? value : 'all';
+}
+
+// The category in the route's `category` param: a whole number, or none.
+export function parseCategory(value: unknown): number | null {
+  const n = typeof value === 'string' ? Number(value) : NaN;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+// Which totals the sheet shows. A kind chosen, or a category (it has one kind), leaves out the side that could only
+// say 0.
+export function visibleSides(kind: MapKind, hasCategory: boolean, summary: { expense: number; income: number }): { expense: boolean; income: boolean } {
+  return {
+    expense: kind !== 'income' && !(hasCategory && summary.expense === 0),
+    income: kind !== 'expense' && !(hasCategory && summary.income === 0),
+  };
 }
 
 export function kindLabel(kind: MapKind): string {
@@ -58,10 +73,14 @@ export interface MapHeaderProps {
   onBack: () => void;
   onMonth: () => void;
   onKind: (kind: MapKind) => void;
+  // The categories that have a located record in the month and kind; the chips row shows when there is at least one.
+  categories?: readonly MapCategory[];
+  categoryId?: number | null;
+  onCategory?: (id: number | null) => void;
   testID: string;
 }
 
-export function MapHeader({ title, backLabel, period, kind, onBack, onMonth, onKind, testID }: MapHeaderProps) {
+export function MapHeader({ title, backLabel, period, kind, onBack, onMonth, onKind, categories, categoryId = null, onCategory, testID }: MapHeaderProps) {
   return (
     <View testID={testID}>
       <View style={styles.topRow}>
@@ -78,7 +97,32 @@ export function MapHeader({ title, backLabel, period, kind, onBack, onMonth, onK
           <Chip key={k} label={kindLabel(k)} selected={kind === k} onPress={() => onKind(k)} testID={`${testID}-kind-${k}`} />
         ))}
       </View>
+      {categories && categories.length > 0 && onCategory && <CategoryChips categories={categories} selected={categoryId} onSelect={onCategory} testID={`${testID}-categories`} />}
     </View>
+  );
+}
+
+// One scrolling row: "All categories", then each category with its icon. Selected = the solid light chip with a check,
+// as every other chip (never colour alone). Tapping the selected one again clears it.
+function CategoryChips({ categories, selected, onSelect, testID }: { categories: readonly MapCategory[]; selected: number | null; onSelect: (id: number | null) => void; testID: string }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll} contentContainerStyle={styles.catRow} accessibilityLabel={mapCategoriesA11y()} testID={testID}>
+      <CategoryChip label={mapAllCategories()} selected={selected == null} onPress={() => onSelect(null)} testID={`${testID}-all`} />
+      {categories.map(c => (
+        <CategoryChip key={c.id} label={c.name} iconKey={c.icon} selected={selected === c.id} onPress={() => onSelect(selected === c.id ? null : c.id)} testID={`${testID}-${c.id}`} />
+      ))}
+    </ScrollView>
+  );
+}
+
+function CategoryChip({ label, iconKey, selected, onPress, testID }: { label: string; iconKey?: string | null; selected: boolean; onPress: () => void; testID: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} style={[styles.catChip, selected ? styles.catSelected : styles.catIdle]} testID={testID}>
+      {selected ? <Icon name="check" size={16} color={MonoColors.bg} /> : iconKey !== undefined ? <CategoryIcon iconKey={iconKey} size={16} color={MonoColors.textSecond} /> : null}
+      <Text style={[MonoText.bodyS, selected ? styles.catSelectedText : styles.catIdleText]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -124,6 +168,13 @@ const styles = StyleSheet.create({
   square: { width: 48, height: 48, borderRadius: 16, backgroundColor: MonoColors.card, borderWidth: 1, borderColor: MonoColors.border, alignItems: 'center', justifyContent: 'center' },
   title: { ...MonoText.titleM, fontSize: 22, lineHeight: 28, color: MonoColors.text, flex: 1 },
   chips: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' },
+  catScroll: { marginTop: 8, marginHorizontal: -16, flexGrow: 0 },
+  catRow: { paddingHorizontal: 16, gap: 8 },
+  catChip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  catIdle: { backgroundColor: MonoColors.card, borderWidth: 1, borderColor: MonoColors.border },
+  catSelected: { backgroundColor: MonoColors.text },
+  catIdleText: { color: MonoColors.text },
+  catSelectedText: { color: MonoColors.bg },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16 },
   rowBorder: { borderTopWidth: 1, borderTopColor: MonoColors.border },
   pressed: { backgroundColor: MonoColors.raised },

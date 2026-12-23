@@ -13,7 +13,7 @@ import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { monthShortLabel } from '@/core/date';
 import { rp, shown } from '@/core/money';
-import type { MapKind, MapPlace, MapSummary } from '@/data/repo/map';
+import type { MapCategory, MapKind, MapPlace, MapSummary } from '@/data/repo/map';
 import {
   mapA11y,
   mapBackA11y,
@@ -35,6 +35,9 @@ import {
   mapSeeAllPlaces,
   mapSeePlaces,
   mapSheetCaption,
+  mapSheetCaptionCategory,
+  mapSheetCollapseA11y,
+  mapSheetExpandA11y,
   mapTitle,
   mapTopPlaces,
   mapUnlocatedNote,
@@ -43,11 +46,13 @@ import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 import { MapCanvas, type MapCanvasHandle, type MapLoadState } from './MapCanvas';
-import { MapHeader, PlaceRow, placeName, placeSub } from './parts';
+import { MapHeader, PlaceRow, placeName, placeSub, visibleSides } from './parts';
 
 export interface MapViewProps {
   period: string;
   kind: MapKind;
+  categories: readonly MapCategory[];
+  categoryId: number | null;
   places: readonly MapPlace[];
   summary: MapSummary;
   hasAny: boolean;
@@ -56,6 +61,7 @@ export interface MapViewProps {
   onBack: () => void;
   onMonth: () => void;
   onKind: (kind: MapKind) => void;
+  onCategory: (id: number | null) => void;
   onPressPlace: (key: string) => void;
   onSeePlaces: () => void;
   onLocate: () => void;
@@ -67,14 +73,17 @@ export interface MapViewProps {
 const TOP_PLACES = 3;
 
 export const MapView = forwardRef<MapCanvasHandle, MapViewProps>(function MapView(props, ref) {
-  const { period, kind, places, summary, hasAny, permissionOff, userPoint } = props;
+  const { period, kind, categories, categoryId, places, summary, hasAny, permissionOff, userPoint } = props;
   const insets = useSafeAreaInsets();
   const hidden = useHideAmounts(s => s.hidden);
   const [loadState, setLoadState] = useState<MapLoadState>('loading');
   const [headerHeight, setHeaderHeight] = useState(176);
   const [sheetHeight, setSheetHeight] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
   const offline = loadState === 'offline';
   const empty = !hasAny;
+  const category = categoryId != null ? categories.find(c => c.id === categoryId) : undefined;
+  const { expense: showExpense, income: showIncome } = visibleSides(kind, !!category, summary);
 
   return (
     <View style={styles.screen} accessible={false} testID="map-screen">
@@ -83,7 +92,7 @@ export const MapView = forwardRef<MapCanvasHandle, MapViewProps>(function MapVie
       </View>
 
       <View style={[styles.header, { paddingTop: insets.top + 16 }]} onLayout={e => setHeaderHeight(e.nativeEvent.layout.height)}>
-        <MapHeader title={mapTitle()} backLabel={mapBackA11y()} period={period} kind={kind} onBack={props.onBack} onMonth={props.onMonth} onKind={props.onKind} testID="map-header" />
+        <MapHeader title={mapTitle()} backLabel={mapBackA11y()} period={period} kind={kind} onBack={props.onBack} onMonth={props.onMonth} onKind={props.onKind} categories={categories} categoryId={categoryId} onCategory={props.onCategory} testID="map-header" />
         {permissionOff && (
           <View style={styles.banner} testID="map-permission">
             <View style={styles.bannerHead}>
@@ -130,7 +139,9 @@ export const MapView = forwardRef<MapCanvasHandle, MapViewProps>(function MapVie
             </IconButton>
           )}
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 22 }]} onLayout={e => setSheetHeight(e.nativeEvent.layout.height)} testID="map-sheet">
-            <View style={styles.handle} />
+            <Pressable onPress={() => setCollapsed(c => !c)} accessibilityRole="button" accessibilityLabel={collapsed ? mapSheetExpandA11y() : mapSheetCollapseA11y()} hitSlop={{ top: 8, bottom: 8, left: 60, right: 60 }} style={styles.handleHit} testID="map-sheet-handle">
+              <View style={styles.handle} />
+            </Pressable>
             {offline ? (
               <>
                 <Text style={styles.cap}>{mapTopPlaces()}</Text>
@@ -154,25 +165,33 @@ export const MapView = forwardRef<MapCanvasHandle, MapViewProps>(function MapVie
             ) : (
               <>
                 <View style={styles.capRow}>
-                  <Text style={styles.cap}>{mapSheetCaption(monthShortLabel(period))}</Text>
+                  <Text style={styles.cap}>{category ? mapSheetCaptionCategory(monthShortLabel(period), category.name) : mapSheetCaption(monthShortLabel(period))}</Text>
                   <Text style={styles.sub} testID="map-located-of">
                     {mapLocatedOf(summary.located, summary.total)}
                   </Text>
                 </View>
                 <View style={styles.totals}>
-                  <View style={styles.total}>
-                    <Text style={styles.sub}>{mapExpenseLabel()}</Text>
-                    <Amount value={-summary.expense} kind="expense" variant="figureCard" testID="map-expense" />
-                  </View>
-                  <View style={styles.total}>
-                    <Text style={styles.sub}>{mapIncomeLabel()}</Text>
-                    <Amount value={summary.income} sign kind="income" variant="figureCard" testID="map-income" />
-                  </View>
+                  {showExpense && (
+                    <View style={styles.total}>
+                      <Text style={styles.sub}>{mapExpenseLabel()}</Text>
+                      <Amount value={-summary.expense} kind="expense" variant="figureCard" testID="map-expense" />
+                    </View>
+                  )}
+                  {showIncome && (
+                    <View style={styles.total}>
+                      <Text style={styles.sub}>{mapIncomeLabel()}</Text>
+                      <Amount value={summary.income} sign kind="income" variant="figureCard" testID="map-income" />
+                    </View>
+                  )}
                 </View>
-                <SeePlacesLink label={mapSeePlaces()} onPress={props.onSeePlaces} />
-                <Text style={[styles.sub, styles.note]} testID="map-note">
-                  {summary.unlocated > 0 ? mapUnlocatedNote(summary.unlocated, shown(rp(Math.abs(summary.unlocatedTotal)), hidden)) : mapCircleNote()}
-                </Text>
+                {!collapsed && (
+                  <>
+                    <SeePlacesLink label={mapSeePlaces()} onPress={props.onSeePlaces} />
+                    <Text style={[styles.sub, styles.note]} testID="map-note">
+                      {summary.unlocated > 0 ? mapUnlocatedNote(summary.unlocated, shown(rp(Math.abs(summary.unlocatedTotal)), hidden)) : mapCircleNote()}
+                    </Text>
+                  </>
+                )}
               </>
             )}
           </View>
@@ -211,14 +230,15 @@ const styles = StyleSheet.create({
   emptyFoot: { ...MonoText.caption, color: MonoColors.textMeta, textAlign: 'center' },
   locate: { position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 16, backgroundColor: MonoColors.card, borderWidth: 1, borderColor: MonoColors.border, alignItems: 'center', justifyContent: 'center' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: MonoColors.card, borderTopWidth: 1, borderColor: MonoColors.border, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingHorizontal: 16 },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: MonoColors.border, alignSelf: 'center', marginBottom: 14 },
+  handleHit: { alignSelf: 'stretch', alignItems: 'center', paddingBottom: 14 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: MonoColors.border },
   capRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
   cap: { ...MonoText.label, color: MonoColors.textSecond, textTransform: 'uppercase' },
   sub: { ...MonoText.caption, color: MonoColors.textSecond },
   totals: { flexDirection: 'row', gap: 12, marginTop: 10 },
   total: { flex: 1 },
   topList: { marginTop: 6, marginHorizontal: -16 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 48, borderRadius: 16, backgroundColor: MonoColors.raised, borderWidth: 1, borderColor: MonoColors.border, paddingHorizontal: 14 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, minHeight: 48, borderRadius: 16, backgroundColor: MonoColors.raised, borderWidth: 1, borderColor: MonoColors.border, paddingHorizontal: 14 },
   linkPressed: { opacity: 0.8 },
   linkText: { ...MonoText.bodyStrong, fontSize: 14, color: MonoColors.text, flex: 1 },
   note: { marginTop: 10 },

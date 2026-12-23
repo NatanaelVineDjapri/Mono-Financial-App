@@ -4,10 +4,11 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useHideAmounts } from '@/components/hide-amounts-store';
-import type { MapPlace, MapPlaceDetail, MapSummary } from '@/data/repo/map';
+import type { MapCategory, MapPlace, MapPlaceDetail, MapSummary } from '@/data/repo/map';
 import { foldPlaceRows } from '@/domain/map/place';
 
 import { MapView, type MapViewProps } from '../MapView';
+import { visibleSides } from '../parts';
 import { PlaceSheetView } from '../PlaceSheetView';
 import { PlacesView } from '../PlacesView';
 
@@ -36,12 +37,18 @@ const PLACES: MapPlace[] = [
   place({}),
   place({ key: 'expense:c:1:2', name: null, total: -12000, count: 2, latE6: -6240000 }),
 ];
+const CATEGORIES: MapCategory[] = [
+  { id: 2, name: 'Food & drink', icon: 'food', kind: 'expense', total: -652000, count: 9 },
+  { id: 5, name: 'Shopping', icon: 'shopping', kind: 'expense', total: -150000, count: 2 },
+];
 const SUMMARY: MapSummary = { expense: 3612000, income: 7500000, located: 28, total: 34, unlocated: 6, unlocatedTotal: -645000 };
 
 function mapProps(over: Partial<MapViewProps> = {}): MapViewProps {
   return {
     period: '2026-10',
     kind: 'all',
+    categories: CATEGORIES,
+    categoryId: null,
     places: PLACES,
     summary: SUMMARY,
     hasAny: true,
@@ -50,6 +57,7 @@ function mapProps(over: Partial<MapViewProps> = {}): MapViewProps {
     onBack: jest.fn(),
     onMonth: jest.fn(),
     onKind: jest.fn(),
+    onCategory: jest.fn(),
     onPressPlace: jest.fn(),
     onSeePlaces: jest.fn(),
     onLocate: jest.fn(),
@@ -87,6 +95,35 @@ describe('Peta', () => {
     expect(props.onKind).toHaveBeenCalledWith('expense');
     await fireEvent.press(view.getByTestId('map-header-month'));
     expect(props.onMonth).toHaveBeenCalled();
+  });
+
+  test('category chips filter the map; the chosen one is checked, and tapping it again clears it', async () => {
+    const props = mapProps();
+    const view = await render(wrap(<MapView {...props} />));
+    expect(view.getByText('Semua kategori')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('map-header-categories-2'));
+    expect(props.onCategory).toHaveBeenCalledWith(2);
+    await fireEvent.press(view.getByTestId('map-header-categories-all'));
+    expect(props.onCategory).toHaveBeenLastCalledWith(null);
+
+    const picked = mapProps({ categoryId: 5 });
+    const chosen = await render(wrap(<MapView {...picked} />));
+    expect(chosen.getByTestId('map-header-categories-5').props.accessibilityState).toMatchObject({ selected: true });
+    expect(chosen.getByTestId('map-header-categories-all').props.accessibilityState).toMatchObject({ selected: false });
+    await fireEvent.press(chosen.getByTestId('map-header-categories-5'));
+    expect(picked.onCategory).toHaveBeenCalledWith(null);
+  });
+
+  test('the sheet leaves out the side that could only say 0', () => {
+    const both = { expense: 100, income: 50 };
+    expect(visibleSides('all', false, both)).toEqual({ expense: true, income: true });
+    expect(visibleSides('expense', false, both)).toEqual({ expense: true, income: false });
+    expect(visibleSides('income', false, both)).toEqual({ expense: false, income: true });
+    // a category has one kind: the empty side goes, whatever the kind chip says
+    expect(visibleSides('all', true, { expense: 100, income: 0 })).toEqual({ expense: true, income: false });
+    expect(visibleSides('all', true, { expense: 0, income: 50 })).toEqual({ expense: false, income: true });
+    // without a category an empty side stays: "Pemasukan Rp0" is real information
+    expect(visibleSides('all', false, { expense: 100, income: 0 })).toEqual({ expense: true, income: true });
   });
 
   test('location permission off: the banner offers to allow it or later; the points stay', async () => {

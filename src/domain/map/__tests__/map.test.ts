@@ -3,7 +3,7 @@
 // filter, transfers never on the map, and circles that merge only when they would overlap.
 import { openMigratedTestDb } from '../../../data/db/openTestDb';
 import type { Db } from '../../../data/db/types';
-import { hasAnyLocatedRecord, mapPlaceDetail, mapPlaces, mapSummary, type MapRange } from '../../../data/repo/map';
+import { hasAnyLocatedRecord, mapCategories, mapPlaceDetail, mapPlaces, mapSummary, type MapRange } from '../../../data/repo/map';
 import { insertTransactionLocation } from '../../../data/repo/transactionLocations';
 import { createAccount } from '../../accounts';
 import { addExpense, addIncome, addTransfer } from '../../transactions';
@@ -102,6 +102,33 @@ describe('places (v_map_tx)', () => {
       ['Belanja', '2026-10-19', -40_000, 'BCA Tabungan'],
     ]);
     expect(await mapPlaceDetail(db, 'expense:n:nowhere', OCT)).toBeNull();
+  });
+
+  test('categories: the ones with a located record, largest total first, one kind when asked', async () => {
+    const { db } = await fixture();
+    expect((await mapCategories(db, OCT, 'all')).map(c => [c.name, c.kind, c.total, c.count])).toEqual([
+      ['Salary', 'income', 7_500_000, 1],
+      ['Food & drink', 'expense', -189_000, 4],
+      ['Shopping', 'expense', -40_000, 1],
+    ]);
+    expect((await mapCategories(db, OCT, 'expense')).map(c => c.name)).toEqual(['Food & drink', 'Shopping']);
+    expect(await mapCategories(db, { from: '2027-01-01', to: '2027-01-31' }, 'all')).toEqual([]);
+  });
+
+  test('a category filter narrows places, the summary and a place to that category', async () => {
+    const { db } = await fixture();
+    const shopping = (await mapCategories(db, OCT, 'all')).find(c => c.name === 'Shopping')!;
+    const places = await mapPlaces(db, OCT, 'all', shopping.id);
+    expect(places.map(p => [p.name, p.total, p.count, p.topCategory])).toEqual([['Warung Bu Tini', -40_000, 1, 'Shopping']]);
+    expect(await mapSummary(db, OCT, 'all', shopping.id)).toEqual({ expense: 40_000, income: 0, located: 1, total: 1, unlocated: 0, unlocatedTotal: 0 });
+    // the unfiltered place also holds two meals; filtered, only the shopping record is left
+    const [, meals] = await mapPlaces(db, OCT, 'all');
+    const detail = await mapPlaceDetail(db, meals.key, OCT, shopping.id);
+    expect(detail!.transactions.map(t => t.description)).toEqual(['Belanja']);
+    expect(detail).toMatchObject({ total: -40_000, count: 1 });
+    // a category with nothing at that place leaves nothing
+    const salary = (await mapCategories(db, OCT, 'all')).find(c => c.name === 'Salary')!;
+    expect(await mapPlaceDetail(db, meals.key, OCT, salary.id)).toBeNull();
   });
 
   test('whether anything has a location at all', async () => {

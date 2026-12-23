@@ -124,6 +124,26 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(
     }, []);
 
     const initialBounds = useMemo(() => boundsOf(places), [places]);
+
+    // The camera only reads its initial view once, so a new set of places (another month, kind or category) has to be
+    // fitted by hand, or the points would sit outside the screen. The first set is the initial view itself.
+    const placeSet = useMemo(() => places.map((p) => p.key).join("|"), [places]);
+    const fittedSet = useRef(placeSet);
+    useEffect(() => {
+      if (fittedSet.current === placeSet) return;
+      fittedSet.current = placeSet;
+      if (!initialBounds) return;
+      camera.current?.fitBounds(initialBounds, {
+        padding: {
+          top: padding.top + 24,
+          bottom: padding.bottom + 24,
+          left: 48,
+          right: 48,
+        },
+        duration: 600,
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- only a different set of places moves the camera
+    }, [placeSet]);
     const offline = loadState === "offline";
 
     // The plain grid's own view: every point fitted into the free space between the header and the sheet.
@@ -218,6 +238,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(
           radius={mark.radius}
           total={mark.total}
           count={mark.count}
+          iconKey={mark.type === "place" ? mark.place.topCategoryIcon : undefined}
           accessibilityLabel={label}
           onPress={() => pressMark(mark)}
           testID={

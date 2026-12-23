@@ -10,16 +10,17 @@ import { MonthSheet } from '@/features/budgets/MonthSheet';
 import { captureForegroundLocation } from '@/features/location/capture';
 import type { MapCanvasHandle } from '@/features/map/MapCanvas';
 import { MapView } from '@/features/map/MapView';
-import { parseKind, useMapMonths } from '@/features/map/parts';
-import { useMapHasAny, useMapPlaces, useMapRange, useMapSummary } from '@/features/map/useMapData';
+import { parseCategory, parseKind, useMapMonths } from '@/features/map/parts';
+import { useMapCategories, useMapHasAny, useMapPlaces, useMapRange, useMapSummary } from '@/features/map/useMapData';
 import { MonoColors } from '@/theme/tokens';
 
 export default function MapRoute() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ period?: string; kind?: string }>();
+  const params = useLocalSearchParams<{ period?: string; kind?: string; category?: string }>();
   const { current, months } = useMapMonths();
   const [period, setPeriod] = useState(params.period && /^\d{4}-\d{2}$/.test(params.period) ? params.period : current);
   const [kind, setKind] = useState<MapKind>(parseKind(params.kind));
+  const [categoryId, setCategoryId] = useState<number | null>(parseCategory(params.category));
   const [monthSheetOpen, setMonthSheetOpen] = useState(false);
   const [permissionOff, setPermissionOff] = useState(false);
   const [permissionLater, setPermissionLater] = useState(false);
@@ -27,8 +28,9 @@ export default function MapRoute() {
   const canvas = useRef<MapCanvasHandle>(null);
 
   const range = useMapRange(period);
-  const places = useMapPlaces(range, kind);
-  const summary = useMapSummary(range, kind);
+  const places = useMapPlaces(range, kind, categoryId);
+  const summary = useMapSummary(range, kind, categoryId);
+  const categories = useMapCategories(range, kind);
   const hasAny = useMapHasAny();
 
   // Checked (never asked) every time the screen comes to the front: the person may have changed it in Android's settings.
@@ -46,13 +48,15 @@ export default function MapRoute() {
 
   if (!places.data || !summary.data || hasAny.data == null) return <View style={{ flex: 1, backgroundColor: MonoColors.bg }} />;
 
-  const query = `period=${period}&kind=${kind}`;
+  const query = `period=${period}&kind=${kind}${categoryId != null ? `&category=${categoryId}` : ''}`;
   return (
     <>
       <MapView
         ref={canvas}
         period={period}
         kind={kind}
+        categories={categories.data ?? []}
+        categoryId={categoryId}
         places={places.data}
         summary={summary.data}
         hasAny={hasAny.data}
@@ -60,7 +64,11 @@ export default function MapRoute() {
         userPoint={userPoint}
         onBack={() => router.back()}
         onMonth={() => setMonthSheetOpen(true)}
-        onKind={setKind}
+        onKind={next => {
+          setKind(next);
+          setCategoryId(null);
+        }}
+        onCategory={setCategoryId}
         onPressPlace={key => router.push(`/map/place/${encodeURIComponent(key)}?${query}` as never)}
         onSeePlaces={() => router.push(`/map/places?${query}` as never)}
         onLocate={() => {
@@ -85,6 +93,7 @@ export default function MapRoute() {
         selected={period}
         onSelect={next => {
           setPeriod(next);
+          setCategoryId(null);
           setMonthSheetOpen(false);
         }}
         onClose={() => setMonthSheetOpen(false)}
