@@ -5468,6 +5468,11 @@ export function mapNoLocationRow(): string { return 'No location'; }
 export function mapNoLocationSub(count: number): string { return `${count} transactions · not on the map`; }
 export function mapPlacesFoot(): string { return 'Locations are only kept on your phone and are included in backups.'; }
 export function mapPlaceGone(): string { return 'Nothing here in this period.'; }
+export function mapAllCategories(): string { return 'All categories'; }
+export function mapCategoriesA11y(): string { return 'Filter by category'; }
+export function mapSheetCaptionCategory(month: string, category: string): string { return `${month} · ${category}`; }
+export function mapSheetCollapseA11y(): string { return 'Show less'; }
+export function mapSheetExpandA11y(): string { return 'Show more'; }
 export function moreMapTitle(): string { return 'Map'; }
 export function moreMapSub(): string { return 'Spending and income by place'; }
 export function settingsAboutMapTilesTitle(): string { return 'Map tiles'; }
@@ -5487,8 +5492,3 @@ export const accountsPagerDots = (index: number, count: number) => `Account ${in
 export const netWorthSubtitle = () => `All accounts together`;
 export const portfolioVsInvested = (amount: string) => `vs ${amount} invested`;
 export const portfolioChartA11y = (from: string, to: string, start: string, end: string) => `Market value of the stocks from ${from} to ${to}: ${start} to ${end}.`;
-export function mapAllCategories(): string { return 'All categories'; }
-export function mapCategoriesA11y(): string { return 'Filter by category'; }
-export function mapSheetCaptionCategory(month: string, category: string): string { return `${month} · ${category}`; }
-export function mapSheetCollapseA11y(): string { return 'Show less'; }
-export function mapSheetExpandA11y(): string { return 'Show more'; }

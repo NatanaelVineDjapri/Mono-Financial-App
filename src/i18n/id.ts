@@ -5465,6 +5465,11 @@ export function mapNoLocationRow(): string { return 'Tanpa lokasi'; }
 export function mapNoLocationSub(count: number): string { return `${count} transaksi · tidak di peta`; }
 export function mapPlacesFoot(): string { return 'Lokasi hanya tersimpan di ponselmu dan ikut cadangan.'; }
 export function mapPlaceGone(): string { return 'Tidak ada catatan di sini pada periode ini.'; }
+export function mapAllCategories(): string { return 'Semua kategori'; }
+export function mapCategoriesA11y(): string { return 'Filter menurut kategori'; }
+export function mapSheetCaptionCategory(month: string, category: string): string { return `${month} · ${category}`; }
+export function mapSheetCollapseA11y(): string { return 'Tampilkan lebih sedikit'; }
+export function mapSheetExpandA11y(): string { return 'Tampilkan lebih banyak'; }
 export function moreMapTitle(): string { return 'Peta'; }
 export function moreMapSub(): string { return 'Pengeluaran dan pemasukan per tempat'; }
 export function settingsAboutMapTilesTitle(): string { return 'Tile peta'; }
@@ -5484,8 +5489,3 @@ export const accountsPagerDots = (index: number, count: number) => `Akun ${index
 export const netWorthSubtitle = () => `Semua akun digabung`;
 export const portfolioVsInvested = (amount: string) => `dari modal ${amount}`;
 export const portfolioChartA11y = (from: string, to: string, start: string, end: string) => `Nilai pasar saham dari ${from} sampai ${to}: ${start} menjadi ${end}.`;
-export function mapAllCategories(): string { return 'Semua kategori'; }
-export function mapCategoriesA11y(): string { return 'Filter menurut kategori'; }
-export function mapSheetCaptionCategory(month: string, category: string): string { return `${month} · ${category}`; }
-export function mapSheetCollapseA11y(): string { return 'Tampilkan lebih sedikit'; }
-export function mapSheetExpandA11y(): string { return 'Tampilkan lebih banyak'; }
