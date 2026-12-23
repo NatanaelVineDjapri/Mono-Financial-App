@@ -1,5 +1,5 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
-import { Dimensions, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { buildFlowRanges } from '@/domain/cashFlowRanges';
@@ -16,7 +16,6 @@ import { useGreeting } from '@/features/overview/useGreeting';
 import { useDisplayName } from '@/features/settings/useDisplayName';
 import { useTransactionsList } from '@/features/transactions/useTransactionsList';
 import { useLanguage } from '@/i18n/lang';
-import { MonoColors } from '@/theme/tokens';
 import OverviewScreen from '../index';
 
 jest.mock('@/features/accounts/useAccountsOverview');
@@ -77,10 +76,6 @@ function renderScreen() {
 }
 
 // The net worth line is drawn once the plot knows its width.
-function layoutNetWorthChart(result: Awaited<ReturnType<typeof renderScreen>>) {
-  return fireEvent(result.getByTestId('overview-nw-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 166 } } });
-}
-
 function mockQuery<T>(hook: unknown, data: T | undefined, extra: object = {}) {
   (hook as jest.Mock).mockReturnValue({ data, isLoading: false, ...extra });
 }
@@ -228,7 +223,7 @@ describe('Overview', () => {
     await act(async () => useHideAmounts.getState().setHidden(false));
   });
 
-  test('filled: header, hero, Expenses/Income, carousel, charts and the rest all render', async () => {
+  test('filled: header, hero, carousel, charts and the rest all render', async () => {
     mockFilled();
     const result = await renderScreen();
     expect(result.getByLabelText('MONO')).toBeTruthy();
@@ -237,12 +232,6 @@ describe('Overview', () => {
     expect(result.getByTestId('hero-balance').props.children).toBe('Rp8.880.000');
     expect(result.getByText('+Rp3.243.000 (+57,53%)')).toBeTruthy();
     expect(result.getByText('vs 30 Sep 2026')).toBeTruthy();
-    // The net cash flow block: October so far, against the same days of September.
-    expect(result.getByText('Arus kas bersih · October')).toBeTruthy();
-    expect(result.getByTestId('flow-net').props.children).toBe('+Rp3.243.000');
-    expect(within(result.getByTestId('overview-income-card')).getByText('Rp7.500.000')).toBeTruthy();
-    expect(within(result.getByTestId('overview-expenses-card')).getByText('Rp4.257.000')).toBeTruthy();
-    expect(result.getByText('Pemasukan dikurangi pengeluaran. Transfer, saldo awal, dan perubahan kurs tidak dihitung.')).toBeTruthy();
     expect(result.getByTestId('overview-account-1')).toBeTruthy();
     expect(result.getByText('Cash flow')).toBeTruthy();
     expect(result.getByText('Top categories')).toBeTruthy();
@@ -253,63 +242,7 @@ describe('Overview', () => {
     expect(result.getByText('Budget · Oct 2026')).toBeTruthy();
     expect(result.getByText('Shopping is over its limit by Rp112.000')).toBeTruthy();
     expect(result.getByText('Total assets')).toBeTruthy();
-    expect(result.getByText('Net worth history')).toBeTruthy();
     expect(result.getByText('Where your money is')).toBeTruthy();
-  });
-
-  test('a plus is green: the net worth chip, the cash flow change chip and the net figure stay white, In is gold, Out is grey', async () => {
-    mockFilled();
-    const result = await renderScreen();
-    const style = (node: { props: { style?: unknown } }) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
-    expect(MonoColors.positive).toBe('#4ADE80');
-    expect(style(result.getByText('+Rp3.243.000 (+57,53%)')).color).toBe(MonoColors.positive);
-    const change = within(result.getByTestId('flow-change')).getByText(/vs September/);
-    expect(style(change).color).toBe(MonoColors.positive);
-    expect(style(result.getByTestId('flow-net')).color).toBe(MonoColors.text);
-    // the tiles' bars: In green, Out gold, each against the larger of the two
-    const bar = (id: string) => style(result.getByTestId(`${id}-bar`));
-    expect(bar('overview-income-card')).toMatchObject({ backgroundColor: MonoColors.positive, width: '100%' });
-    expect(bar('overview-expenses-card')).toMatchObject({ backgroundColor: MonoColors.accent, width: '57%' }); // 4.257.000 of 7.500.000
-  });
-
-  test('a falling net worth is red with its minus sign, and so is a cash flow that dropped', async () => {
-    mockFilled();
-    mockQuery(useOverviewData, {
-      ...OVERVIEW,
-      netWorthChange: -500000,
-      netWorthChangeBp: -533,
-      flowRanges: { ...FLOW_RANGES, month: { ...FLOW_RANGES.month, net: -3257000, previousNet: 2000000, netChangeBp: -26285 } },
-    });
-    const result = await renderScreen();
-    const style = (node: { props: { style?: unknown } }) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
-    expect(style(result.getByText('−Rp500.000 (−5,33%)')).color).toBe(MonoColors.negative);
-    expect(result.getByTestId('flow-net').props.children).toBe('−Rp3.257.000');
-    expect(style(within(result.getByTestId('flow-change')).getByText(/vs September/)).color).toBe(MonoColors.negative);
-  });
-
-  test('the Week / Month / Year switch changes the range: label, net figure and tiles', async () => {
-    mockFilled();
-    const result = await renderScreen();
-    expect(result.getByText('Arus kas bersih · October')).toBeTruthy();
-    await fireEvent.press(result.getByRole('radio', { name: 'Tahun' }));
-    expect(result.getByText('Arus kas bersih · 12 bulan')).toBeTruthy();
-    await fireEvent.press(result.getByRole('radio', { name: 'Minggu' }));
-    expect(result.getByText('Arus kas bersih · 7 hari')).toBeTruthy();
-    expect(result.getByTestId('flow-net').props.children).toBe(`+Rp${String(FLOW_RANGES.week.net).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`);
-  });
-
-  test('with nothing earlier to compare with, the block says so instead of showing a made-up change', async () => {
-    mockFilled();
-    mockQuery(useOverviewData, { ...OVERVIEW, flowRanges: { ...FLOW_RANGES, month: { ...FLOW_RANGES.month, netChangeBp: null } } });
-    const result = await renderScreen();
-    expect(result.getByTestId('flow-change').props.children).toBe('Belum ada pembanding');
-  });
-
-  test('the chart has an accessibility label and no analysis link', async () => {
-    mockFilled();
-    const result = await renderScreen();
-    expect(result.getByTestId('flow-chart').props.accessibilityLabel).toContain('+Rp3.243.000');
-    expect(result.queryByTestId('overview-analysis-link')).toBeNull();
   });
 
   test('on the first launch the Overview sends the person to Welcome, once', async () => {
@@ -329,18 +262,6 @@ describe('Overview', () => {
     expect(mockPush).toHaveBeenCalledWith('/notifications');
   });
 
-  test('quick record shows repeated places or categories and opens the form prefilled', async () => {
-    mockFilled();
-    const result = await renderScreen();
-    expect(result.getByText('Catat cepat')).toBeTruthy();
-    expect(result.getByTestId('quick-record-category-Food & drink')).toBeTruthy();
-    await fireEvent.press(result.getByTestId('quick-record-category-Food & drink'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/tx/add',
-      params: { type: 'expense', account: '1', category: '2', amount: '18000' },
-    });
-  });
-
   test('the hero action buttons and analysis banner navigate correctly', async () => {
     mockFilled();
     const result = await renderScreen();
@@ -348,23 +269,20 @@ describe('Overview', () => {
     await fireEvent.press(result.getByTestId('overview-analysis-banner'));
     expect(mockPush).toHaveBeenCalledWith('/analysis');
 
-    await fireEvent.press(result.getByTestId('hero-action-record'));
-    expect(mockPush).toHaveBeenCalledWith('/tx/add');
+    await fireEvent.press(result.getByTestId('hero-action-income'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/tx/add', params: { type: 'income' } });
+
+    await fireEvent.press(result.getByTestId('hero-action-expense'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/tx/add', params: { type: 'expense' } });
+
+    await fireEvent.press(result.getByTestId('quick-action-more'));
+    expect(mockPush).toHaveBeenCalledWith('/more');
 
     await fireEvent.press(result.getByTestId('hero-action-transfer'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/tx/add', params: { type: 'transfer' } });
 
     await fireEvent.press(result.getByTestId('hero-action-scan'));
     expect(mockPush).toHaveBeenCalledWith('/tx/scan');
-  });
-
-  test('In and Out open the Transactions list for that type', async () => {
-    mockFilled();
-    const result = await renderScreen();
-    await fireEvent.press(result.getByTestId('overview-expenses-card'));
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/transactions');
-    await fireEvent.press(result.getByTestId('overview-income-card'));
-    expect(mockPush).toHaveBeenLastCalledWith('/(tabs)/transactions');
   });
 
   test('where your money is lists every account on its own row, nothing folded into Others', async () => {
@@ -422,62 +340,12 @@ describe('Overview', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/account/[id]', params: { id: '2' } });
   });
 
-  test('both charts have a y axis in Rp million with gridlines, and the net worth chart labels its goal and last point', async () => {
+  test('the cash flow chart has a y axis in Rp million', async () => {
     mockFilled();
     const result = await renderScreen();
     const cash = within(result.getByTestId('overview-cash-flow'));
     for (const tick of ['0', '4', '8']) expect(cash.getByText(tick, { includeHiddenElements: true })).toBeTruthy(); // the axis is decorative: the table has the exact values
     expect(cash.getByText('Last 12 months · axis in Rp million')).toBeTruthy();
-    await layoutNetWorthChart(result);
-    const worth = within(result.getByTestId('overview-net-worth-history'));
-    for (const tick of ['0', '10 jt', '20 jt', '30 jt']) expect(worth.getByText(tick, { includeHiddenElements: true })).toBeTruthy();
-    expect(worth.getByText('Goal · Rp30 jt')).toBeTruthy();
-    expect(worth.getByText('8,9 jt', { includeHiddenElements: true })).toBeTruthy();
-  });
-
-  test('touching the net worth chart reads out that month, masked when amounts are hidden', async () => {
-    mockFilled();
-    const result = await renderScreen();
-    await layoutNetWorthChart(result);
-    const touch = () => act(async () => result.getByTestId('overview-nw-chart-plot').props.onResponderGrant({ nativeEvent: { locationX: 9999 } }));
-    await touch();
-    expect(within(result.getByTestId('overview-nw-chart-tooltip')).getByText('Rp8.880.000')).toBeTruthy();
-    await act(async () => useHideAmounts.getState().setHidden(true));
-    await touch();
-    expect(within(result.getByTestId('overview-nw-chart-tooltip')).queryByText('Rp8.880.000')).toBeNull();
-  });
-
-  test('hidden mode masks the axis labels and the chart callouts too', async () => {
-    mockFilled();
-    await act(async () => useHideAmounts.getState().setHidden(true));
-    const result = await renderScreen();
-    await layoutNetWorthChart(result);
-    const worth = within(result.getByTestId('overview-net-worth-history'));
-    expect(worth.queryByText('30 jt', { includeHiddenElements: true })).toBeNull();
-    expect(worth.queryByText('8,9 jt', { includeHiddenElements: true })).toBeNull();
-    expect(worth.getByText('Goal · Rp•••')).toBeTruthy();
-    expect(within(result.getByTestId('overview-cash-flow')).queryByText('8', { includeHiddenElements: true })).toBeNull();
-  });
-
-  test('net worth history switches between 6M, 1Y and All', async () => {
-    mockFilled();
-    const months = Array.from({ length: 14 }, (_, i) => {
-      const y = 2025 + Math.floor((8 + i) / 12);
-      const m = ((8 + i) % 12) + 1;
-      return { month: `${y}-${String(m).padStart(2, '0')}`, netWorth: (i + 1) * 600000 };
-    });
-    mockQuery(useOverviewData, { ...OVERVIEW, netWorthHistory: months });
-    const result = await renderScreen();
-    const label = () => String(result.getByLabelText(/Net worth at each month end/).props.accessibilityLabel);
-    const count = () => (label().match(/Rp/g) ?? []).length;
-
-    expect(result.getByTestId('overview-nw-range-1Y').props.accessibilityState).toMatchObject({ selected: true });
-    expect(count()).toBe(12);
-    await fireEvent.press(result.getByTestId('overview-nw-range-6M'));
-    expect(count()).toBe(6);
-    expect(result.getByTestId('overview-nw-range-6M').props.accessibilityState).toMatchObject({ selected: true });
-    await fireEvent.press(result.getByTestId('overview-nw-range-All'));
-    expect(count()).toBe(14);
   });
 
   test('the scroll content clears the floating tab bar (112 plus the bottom inset, 0 here)', async () => {
@@ -565,51 +433,44 @@ describe('Overview', () => {
     expect(result.getAllByText('••,••%').length).toBeGreaterThan(0);
   });
 
-  test('one artwork sits behind the header and the hero together, clipped, with no fill on the hero', async () => {
+  test('the header and the hero share one plain container, with no artwork or fill behind them', async () => {
     mockFilled();
     const result = await renderScreen();
     const flat = (n: { props: { style?: unknown } }) => Object.assign({}, ...[n.props.style].flat(Infinity).filter(Boolean));
     const top = result.getByTestId('overview-top');
-    expect(flat(top)).toMatchObject({ position: 'relative', overflow: 'hidden' });
     expect(flat(top).backgroundColor).toBeUndefined();
-    // The header and the hero are both children of that one container.
     expect(within(top).getByTestId('overview-header')).toBeTruthy();
     expect(within(top).getByTestId('overview-hero')).toBeTruthy();
     expect(flat(result.getByTestId('overview-hero')).backgroundColor).toBeUndefined();
-
-    const image = result.getByTestId('overview-backdrop', { includeHiddenElements: true });
-    const style = flat(image);
-    // Drawn (no image file): pinned to the top-left, as wide as the container, 400:280 of the screen width.
-    expect(style).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0 });
-    expect(style.height).toBeCloseTo((750 * 280) / 400, 5);
-    expect(image.props.pointerEvents).toBe('none');
-    expect(image.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(result.queryByTestId('overview-backdrop', { includeHiddenElements: true })).toBeNull();
   });
 
-  test('the Hide amounts button: an eye and its text on the right of the Net worth label, 44 high, full label for screen readers', async () => {
+  test('the Hide amounts eye sits beside the Net worth label, 44 square, with the full label for screen readers', async () => {
     mockFilled();
     const result = await renderScreen();
     const flat = (n: { props: { style?: unknown } }) => Object.assign({}, ...[n.props.style].flat(Infinity).filter(Boolean));
     const button = result.getByTestId('overview-hide-toggle');
-    expect(flat(button)).toMatchObject({ minHeight: 44, justifyContent: 'flex-end' });
+    expect(flat(button)).toMatchObject({ width: 44, height: 44 });
     expect(button.props.accessibilityLabel).toBe('Hide amounts');
-    expect(within(button).getByText('Hide amounts')).toBeTruthy();
     expect(within(result.getByTestId('overview-hero')).getByText('Net worth')).toBeTruthy();
     await fireEvent.press(button);
     expect(useHideAmounts.getState().hidden).toBe(true);
+    expect(result.getByTestId('overview-hide-toggle').props.accessibilityLabel).toBe('Show amounts');
     await act(async () => useHideAmounts.getState().setHidden(false));
   });
 
-  test('under 360dp the button reads "Hide" but keeps its full accessibility label', async () => {
+  test('the Overview now reads: hero, quick actions, insights, the month\'s expense cards, recent transactions, then the accounts', async () => {
     mockFilled();
-    setWindow({ width: 340 });
+    mockQuery(useOverviewData, { ...OVERVIEW, topCategories: { total: 1000, categories: [{ id: 1, label: 'Food & drink', icon: 'food', amountIdr: 1000, shareBp: 10000, color: '#C7CDD6' }] } });
     const result = await renderScreen();
-    expect(result.getByText('Hide')).toBeTruthy();
-    expect(result.queryByText('Hide amounts')).toBeNull();
-    expect(result.getByRole('button', { name: 'Hide amounts' })).toBeTruthy();
+    const order = ['overview-hero', 'overview-quick-actions', 'overview-analysis-banner', 'overview-category-cards', 'overview-recent', 'overview-account-carousel'];
+    const tree = JSON.stringify(result.toJSON());
+    const positions = order.map(id => tree.indexOf(`"testID":"${id}"`));
+    expect(order.filter((_, i) => positions[i] < 0)).toEqual([]);
+    expect([...positions].sort((x, y) => x - y)).toEqual(positions);
   });
 
-  test('empty: header and hero with the artwork behind them and Rp0, the four steps and the privacy note; no charts', async () => {
+  test('empty: header and hero with Rp0, the four steps and the privacy note; no charts', async () => {
     mockQuery(useAccountsOverview, { ...ACCOUNTS, accountCount: 0, groups: [], netWorth: 0 });
     mockQuery(useOverviewData, undefined);
     mockQuery(useRecurringDue, []);
@@ -618,7 +479,7 @@ describe('Overview', () => {
     mockQuery(useTransactionsList, undefined);
     const result = await renderScreen();
     expect(result.getByLabelText('MONO')).toBeTruthy();
-    expect(result.getByTestId('overview-backdrop', { includeHiddenElements: true })).toBeTruthy();
+    expect(result.queryByTestId('overview-backdrop', { includeHiddenElements: true })).toBeNull();
     expect(result.getByText('Rp0')).toBeTruthy();
     expect(result.getByText('Set up in four steps')).toBeTruthy();
     expect(result.getByText('0 of 4 done')).toBeTruthy();

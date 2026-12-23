@@ -4,7 +4,7 @@ import { render } from '@testing-library/react-native';
 import { BelowHeroSkeleton, HeroSkeleton } from '../OverviewSkeleton';
 
 describe('OverviewSkeleton', () => {
-  test('draws a balance-card shape and the account and quick record shapes, with no text', async () => {
+  test('draws the shapes of the net worth page and of every block under it, with no text', async () => {
     const view = await render(
       <>
         <HeroSkeleton />

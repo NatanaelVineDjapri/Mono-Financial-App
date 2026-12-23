@@ -1207,6 +1207,10 @@ export function goalLineLabel(valueText: string): string {
   return `Goal · Rp${valueText}`;
 }
 
+export function rangeOneWeekLabel(): string {
+  return '1W';
+}
+
 export function rangeOneMonthLabel(): string {
   return '1M';
 }
@@ -1249,6 +1253,8 @@ export function rangeAllLabel(): string {
 
 export function accountChangeVsLabel(range: string): string {
   switch (range) {
+    case '1W':
+      return 'vs 1 minggu lalu';
     case '1M':
       return 'vs 1 bulan lalu';
     case '6M':
@@ -5438,3 +5444,18 @@ export function moreMapTitle(): string { return 'Peta'; }
 export function moreMapSub(): string { return 'Pengeluaran dan pemasukan per tempat'; }
 export function settingsAboutMapTilesTitle(): string { return 'Tile peta'; }
 export function settingsAboutMapTilesSub(): string { return 'Peta memuat tile dari OpenFreeMap; area yang kamu lihat bisa terlihat penyedia.'; }
+
+// Redesain Ringkasan: kapsul Pemasukan | scan | Pengeluaran, aksi cepat bulat, dan kartu pengeluaran bulan ini.
+export const heroActionIncome = () => `Pemasukan`;
+export const heroActionExpense = () => `Pengeluaran`;
+export const quickActionFixed = () => `Tetap`;
+export const quickActionSummary = () => `Ringkasan`;
+export const quickActionMore = () => `Lainnya`;
+export const monthExpensesTitle = (month: string) => `Pengeluaran ${month}`;
+
+// Ringkasan: saldo akun-akun terbesar, satu garis tiap akun.
+export const accountsLinesTitle = () => `Saldo per akun`;
+export const accountsPagerDots = (index: number, count: number) => `Akun ${index} dari ${count}`;
+export const netWorthSubtitle = () => `Semua akun digabung`;
+export const portfolioVsInvested = (amount: string) => `dari modal ${amount}`;
+export const portfolioChartA11y = (from: string, to: string, start: string, end: string) => `Nilai pasar saham dari ${from} sampai ${to}: ${start} menjadi ${end}.`;

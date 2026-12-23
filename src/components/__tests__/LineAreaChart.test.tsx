@@ -47,7 +47,7 @@ describe('LineAreaChart', () => {
     testID: 'chart',
   };
 
-  async function renderChart(over: Partial<typeof props> & { hideYLabels?: boolean; referenceValue?: number; endLabel?: string } = {}) {
+  async function renderChart(over: Partial<typeof props> & { hideYLabels?: boolean; showYAxis?: boolean; smooth?: boolean; referenceValue?: number; endLabel?: string } = {}) {
     const view = await render(<LineAreaChart {...props} {...over} />);
     await fireEvent(view.getByTestId('chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 166 } } });
     return view;
@@ -74,16 +74,26 @@ describe('LineAreaChart', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test('draws the axis labels and the labels under the axis', async () => {
-    const view = await renderChart();
+  test('draws no y labels by default, only the labels under the axis; the y axis is there when asked for', async () => {
+    const plain = await renderChart();
+    expect(plain.queryByText('y500000', { includeHiddenElements: true })).toBeNull();
     // Hidden from a screen reader on purpose (the chart's own label says it all), so they are looked for as hidden.
-    for (const tick of ['y0', 'y500000', 'y1000000', 'y1500000', 'x0', 'x3']) expect(view.getByText(tick, { includeHiddenElements: true })).toBeTruthy();
+    for (const tick of ['x0', 'x3']) expect(plain.getByText(tick, { includeHiddenElements: true })).toBeTruthy();
+    const withAxis = await renderChart({ showYAxis: true });
+    for (const tick of ['y0', 'y500000', 'y1000000', 'y1500000']) expect(withAxis.getByText(tick, { includeHiddenElements: true })).toBeTruthy();
   });
 
-  test('Hide amounts takes the amounts off the axis; the line and the dates stay', async () => {
-    const view = await renderChart({ hideYLabels: true });
+  test('Hide amounts takes the amounts off the y axis; the line and the dates stay', async () => {
+    const view = await renderChart({ showYAxis: true, hideYLabels: true });
     expect(view.queryByText('y500000', { includeHiddenElements: true })).toBeNull();
     expect(view.getByText('x0', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  test('the line is straight between the points unless smooth is asked for', async () => {
+    const straight = JSON.stringify((await renderChart()).toJSON());
+    expect(straight).not.toMatch(/"d":"M [\d. ]+ C /);
+    const curved = JSON.stringify((await renderChart({ smooth: true })).toJSON());
+    expect(curved).toMatch(/"d":"M [\d. ]+ C /);
   });
 
   test('a reference line and an end label are drawn only when asked for', async () => {

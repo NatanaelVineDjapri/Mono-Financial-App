@@ -122,7 +122,7 @@ export async function getAccountEditData(db: Db, accountId: number): Promise<Acc
   };
 }
 
-export type AccountChartRange = '1M' | '6M' | '1Y' | 'All';
+export type AccountChartRange = '1W' | '1M' | '6M' | '1Y' | 'All';
 
 export interface AccountChartPoint {
   date: string;
@@ -161,7 +161,8 @@ export async function getAccountBalanceHistory(
   const currentBalance = currentBal ?? openingBalance;
 
   let targetStart = today;
-  if (range === '1M') targetStart = addDays(today, -30);
+  if (range === '1W') targetStart = addDays(today, -7);
+  else if (range === '1M') targetStart = addDays(today, -30);
   else if (range === '6M') targetStart = addMonths(today, -6);
   else if (range === '1Y') targetStart = addMonths(today, -12);
   else {

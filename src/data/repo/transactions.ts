@@ -282,6 +282,7 @@ export interface TxListRow {
   to_currency: string | null;
   category_id: number | null;
   category_name: string | null;
+  category_icon?: string | null; // the category's icon key (icons.ts)
   subcategory_name?: string | null; // the optional label inside the category
   account_id: number;
   account_name: string;
@@ -294,7 +295,7 @@ async function listTransactionsWithFilter(db: Db, filter: TxListFilter): Promise
   const where = buildTxFilterSql(filter, params);
   return db.getAllAsync<TxListRow>(
     `select t.id, t.kind, t.occurred_on, t.description, t.note, t.amount, t.amount_idr, t.currency,
-            cur.minor_factor, t.amount_to, t.to_currency, t.category_id, c.name as category_name, sc.name as subcategory_name,
+            cur.minor_factor, t.amount_to, t.to_currency, t.category_id, c.name as category_name, c.icon as category_icon, sc.name as subcategory_name,
             t.account_id, a.name as account_name, t.to_account_id, ta.name as to_account_name
      ${TX_JOIN}
      where ${where}

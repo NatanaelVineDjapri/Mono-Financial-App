@@ -1209,6 +1209,10 @@ export function goalLineLabel(valueText: string): string {
   return `Goal · Rp${valueText}`;
 }
 
+export function rangeOneWeekLabel(): string {
+  return '1W';
+}
+
 export function rangeOneMonthLabel(): string {
   return '1M';
 }
@@ -1251,6 +1255,8 @@ export function rangeAllLabel(): string {
 
 export function accountChangeVsLabel(range: string): string {
   switch (range) {
+    case '1W':
+      return 'vs last week';
     case '1M':
       return 'vs last month';
     case '6M':
@@ -5441,3 +5447,18 @@ export function moreMapTitle(): string { return 'Map'; }
 export function moreMapSub(): string { return 'Spending and income by place'; }
 export function settingsAboutMapTilesTitle(): string { return 'Map tiles'; }
 export function settingsAboutMapTilesSub(): string { return 'The map loads tiles from OpenFreeMap; the area you view may be visible to the provider.'; }
+
+// Overview redesign: the Income | scan | Expense capsule, the round quick actions and the month's expense cards.
+export const heroActionIncome = () => `Income`;
+export const heroActionExpense = () => `Expense`;
+export const quickActionFixed = () => `Fixed`;
+export const quickActionSummary = () => `Summary`;
+export const quickActionMore = () => `More`;
+export const monthExpensesTitle = (month: string) => `${month} expenses`;
+
+// Overview: the balance of the largest accounts, one line each.
+export const accountsLinesTitle = () => `Balance by account`;
+export const accountsPagerDots = (index: number, count: number) => `Account ${index} of ${count}`;
+export const netWorthSubtitle = () => `All accounts together`;
+export const portfolioVsInvested = (amount: string) => `vs ${amount} invested`;
+export const portfolioChartA11y = (from: string, to: string, start: string, end: string) => `Market value of the stocks from ${from} to ${to}: ${start} to ${end}.`;

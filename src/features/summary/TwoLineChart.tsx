@@ -1,12 +1,13 @@
-// Income against expenses, month by month: income a solid silver line with a fade, expenses a dashed grey one (they
-// differ by dash and lightness, not by hue alone). Touching the plot shows that month's two amounts.
+// Income against expenses, month by month, in the same style as the other line charts (sharp lines, a soft glow, no grid
+// and no y labels, an x axis with small ticks): income a solid silver line with a fade, expenses a dashed grey one (they
+// differ by dash and lightness, not by hue alone). Touching the plot rings the month's two points and shows both amounts.
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path } from 'react-native-svg';
 
-import { AreaGradient, CHART_LINE_WIDTH, DottedGrid } from '@/components/chartParts';
-import { linePath } from '@/components/LineAreaChart';
-import { axisLabel, niceScale } from '@/core/chartScale';
+import { AreaGradient } from '@/components/chartParts';
+import { polyPath } from '@/components/LineAreaChart';
+import { niceScale } from '@/core/chartScale';
 import { rp, shown } from '@/core/money';
 import { summaryExpense, summaryIncome } from '@/i18n';
 import { MonoColors, radius } from '@/theme/tokens';
@@ -15,7 +16,6 @@ import { MonoText } from '@/theme/typography';
 const CHART_H = 150;
 const TOP_PAD = 10;
 const X_LABEL_H = 24;
-const Y_LABEL_W = 44;
 const RIGHT_PAD = 14;
 const TOOLTIP_W = 176;
 const EXPENSE_STROKE = '#8A8A8A';
@@ -34,7 +34,7 @@ export function TwoLineChart({ labels, income, expense, hidden, accessibilityLab
   const [active, setActive] = useState<number | null>(null);
   const count = labels.length;
   const scale = niceScale(Math.max(1, ...income, ...expense));
-  const left = hidden ? 8 : Y_LABEL_W;
+  const left = 12;
   const right = Math.max(left + 40, width - RIGHT_PAD);
   const step = count > 1 ? (right - left) / (count - 1) : 0;
   const xAt = (i: number) => (count > 1 ? left + i * step : (left + right) / 2);
@@ -42,7 +42,7 @@ export function TwoLineChart({ labels, income, expense, hidden, accessibilityLab
   const incomePoints = income.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
   const expensePoints = expense.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
   const floor = TOP_PAD + CHART_H;
-  const incomeLine = linePath(incomePoints);
+  const incomeLine = polyPath(incomePoints);
   const area = count > 0 ? `${incomeLine} L ${xAt(count - 1)} ${floor} L ${xAt(0)} ${floor} Z` : '';
   // at most six month labels, always the last
   const every = Math.ceil(count / 6) || 1;
@@ -81,20 +81,22 @@ export function TwoLineChart({ labels, income, expense, hidden, accessibilityLab
               <Defs>
                 <AreaGradient id="twoLineFill" />
               </Defs>
-              <DottedGrid xs={labels.map((_, i) => xAt(i))} ys={scale.ticks.map(yAt)} left={left} right={right} top={TOP_PAD} bottom={floor} />
+              <Line x1={left} x2={right} y1={floor} y2={floor} stroke={MonoColors.accent} strokeOpacity={0.22} strokeWidth={1} />
+              {labels.map((_, i) => ((count - 1 - i) % every === 0 ? <Line key={`tick-${i}`} x1={xAt(i)} x2={xAt(i)} y1={floor} y2={floor + 5} stroke={MonoColors.textMeta} strokeOpacity={0.6} strokeWidth={1} /> : null))}
               <Path d={area} fill="url(#twoLineFill)" />
-              <Path d={linePath(expensePoints)} fill="none" stroke={EXPENSE_STROKE} strokeWidth={2.5} strokeDasharray={EXPENSE_DASH} strokeLinecap="round" />
-              <Path d={incomeLine} fill="none" stroke={MonoColors.accent} strokeWidth={CHART_LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />
-              {incomePoints.map((p, i) => <Circle key={`i-${i}`} cx={p.x} cy={p.y} r={i === active ? 5 : 3} fill={MonoColors.accent} />)}
-              {expensePoints.map((p, i) => <Circle key={`e-${i}`} cx={p.x} cy={p.y} r={i === active ? 5 : 3} fill={MonoColors.surface} stroke={EXPENSE_STROKE} strokeWidth={2} />)}
-              {active !== null && <Line x1={xAt(active)} x2={xAt(active)} y1={TOP_PAD} y2={floor} stroke={MonoColors.textMeta} strokeWidth={1} strokeDasharray={[4, 4]} />}
+              <Path d={polyPath(expensePoints)} fill="none" stroke={EXPENSE_STROKE} strokeWidth={2} strokeDasharray={EXPENSE_DASH} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={incomeLine} fill="none" stroke={MonoColors.accent} strokeOpacity={0.1} strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={incomeLine} fill="none" stroke={MonoColors.accent} strokeOpacity={0.2} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={incomeLine} fill="none" stroke={MonoColors.accent} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+              {active !== null && <Line x1={xAt(active)} x2={xAt(active)} y1={TOP_PAD} y2={floor} stroke={MonoColors.textMeta} strokeOpacity={0.5} strokeWidth={1} strokeDasharray={[4, 4]} />}
+              {active !== null && incomePoints[active] && (
+                <>
+                  <Circle cx={incomePoints[active].x} cy={incomePoints[active].y} r={10} fill={MonoColors.accent} fillOpacity={0.22} />
+                  <Circle cx={incomePoints[active].x} cy={incomePoints[active].y} r={5} fill="#F5F5F5" stroke={MonoColors.surface} strokeWidth={2} />
+                  <Circle cx={expensePoints[active].x} cy={expensePoints[active].y} r={5} fill={MonoColors.surface} stroke={EXPENSE_STROKE} strokeWidth={2} />
+                </>
+              )}
             </Svg>
-            {!hidden &&
-              scale.ticks.map(t => (
-                <Text key={`y-${t}`} style={[styles.yLabel, { top: yAt(t) - 8 }]} accessibilityElementsHidden importantForAccessibility="no">
-                  {t === 0 ? '0' : axisLabel(t, scale.top)}
-                </Text>
-              ))}
             {labels.map((label, i) =>
               (count - 1 - i) % every === 0 ? (
                 <Text key={`x-${i}`} style={[styles.xLabel, { left: Math.min(Math.max(0, xAt(i) - 24), Math.max(0, width - 48)), top: floor + 8 }]} accessibilityElementsHidden importantForAccessibility="no">
@@ -123,7 +125,6 @@ const styles = StyleSheet.create({
   dashKey: { flexDirection: 'row', gap: 3, marginLeft: 10 },
   dash: { width: 6, height: 3, backgroundColor: EXPENSE_STROKE },
   legendText: { ...MonoText.caption, color: MonoColors.textSecond },
-  yLabel: { ...MonoText.caption, position: 'absolute', left: 0, width: Y_LABEL_W - 8, color: MonoColors.textMeta },
   xLabel: { ...MonoText.caption, position: 'absolute', width: 48, textAlign: 'center', color: MonoColors.textMeta },
   tooltip: { position: 'absolute', top: 0, width: TOOLTIP_W, backgroundColor: MonoColors.card, borderRadius: 8, borderWidth: 1, borderColor: MonoColors.border, paddingHorizontal: 10, paddingVertical: 6, gap: 2 },
   tooltipDate: { ...MonoText.caption, color: MonoColors.textSecond },

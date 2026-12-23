@@ -1,12 +1,16 @@
-// "Recent transactions": the five newest of the month, in one card, with "See all".
+// "Recent transactions": the five newest of the month, in one card, with "See all". Each row: a disc with the category's icon,
+// the name, the date and where it went, and the amount.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Amount } from '@/components/Amount';
 import { Card } from '@/components/Card';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { categoryWithSub } from '@/core/categoryLabel';
+import { formatShortDate } from '@/core/date';
 import { money, rp, shown } from '@/core/money';
 import type { TxListRow } from '@/data/repo/transactions';
+import { CategoryIcon } from '@/features/categories/CategoryIcon';
+import { Icon } from '@/components/Icon';
 import { recentTransactionsLabel, seeAllLabel, txKindLabel, txRowAccessibilityLabel } from '@/i18n';
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -20,9 +24,11 @@ function txTitle(row: TxListRow): string {
   return row.category_name ?? txKindLabel(row.kind);
 }
 
+// The line under the name: the date first (as in the reference), then where it went.
 function txSubtitle(row: TxListRow): string {
-  if (row.kind === 'transfer') return `${row.account_name} → ${row.to_account_name ?? ''}`;
-  return `${categoryWithSub(row.category_name ?? '', row.subcategory_name)} · ${row.account_name}`;
+  const date = formatShortDate(row.occurred_on);
+  if (row.kind === 'transfer') return `${date} · ${row.account_name} → ${row.to_account_name ?? ''}`;
+  return `${date} · ${categoryWithSub(row.category_name ?? '', row.subcategory_name)}`;
 }
 
 function TxRow({ row, hidden, onPress }: { row: TxListRow; hidden: boolean; onPress: () => void }) {
@@ -39,6 +45,9 @@ function TxRow({ row, hidden, onPress }: { row: TxListRow; hidden: boolean; onPr
       style={styles.row}
       testID={`overview-tx-${row.id}`}
     >
+      <View style={styles.disc}>
+        {row.kind === 'transfer' ? <Icon name="transfer" size={20} color={MonoColors.textSecond} /> : <CategoryIcon iconKey={row.category_icon} size={20} color={MonoColors.textSecond} />}
+      </View>
       <View style={styles.left}>
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -79,6 +88,7 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   card: { marginHorizontal: 16, paddingVertical: 4 },
   row: { minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, gap: 12 },
+  disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: MonoColors.raised, alignItems: 'center', justifyContent: 'center' },
   left: { flex: 1, gap: 4 },
   title: { ...MonoText.bodyStrong, color: MonoColors.text },
   subtitle: { ...MonoText.bodyS, color: MonoColors.textSecond },

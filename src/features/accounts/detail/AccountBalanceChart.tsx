@@ -22,10 +22,11 @@ import {
   accountTypeName,
   rangeAllLabel,
   rangeOneMonthLabel,
+  rangeOneWeekLabel,
   rangeOneYearLabel,
   rangeSixMonthsLabel,
 } from '@/i18n';
-import { MonoColors, radius } from '@/theme/tokens';
+import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
 import { useAccountBalanceHistory } from './useAccountDetail';
@@ -33,6 +34,7 @@ import { useAccountBalanceHistory } from './useAccountDetail';
 const X_LABELS_MAX = 4;
 
 const RANGES: { key: AccountChartRange; label: () => string }[] = [
+  { key: '1W', label: rangeOneWeekLabel },
   { key: '1M', label: rangeOneMonthLabel },
   { key: '6M', label: rangeSixMonthsLabel },
   { key: '1Y', label: rangeOneYearLabel },
@@ -46,7 +48,7 @@ export interface AccountBalanceChartProps {
 // What the x axis says under a point: the day for a month, the month for six months and a year, and the
 // month with its year when the range is everything.
 function xLabel(range: AccountChartRange, date: string): string {
-  if (range === '1M') return formatDayMonth(date);
+  if (range === '1W' || range === '1M') return formatDayMonth(date);
   const month = monthAbbrev(date.slice(0, 7));
   return range === 'All' ? `${month} ${date.slice(2, 4)}` : month;
 }
@@ -99,7 +101,7 @@ export function AccountBalanceChart({ detail }: AccountBalanceChartProps) {
       : '';
 
   const hasChart = history != null && points.length >= 2;
-  // The range pill is part of the chart's card (under the plot), so the chart and its controls read as one block.
+  // The range pill sits right under the plot, on the page itself: there is no card around the chart.
   const rangePill = <RangePill options={RANGES.map(r => ({ key: r.key, label: r.label() }))} value={range} onChange={setRange} testID="account-range" />;
 
   return (
@@ -119,6 +121,8 @@ export function AccountBalanceChart({ detail }: AccountBalanceChartProps) {
 
       {hasChart && (
         <LineAreaChart
+          bare
+          smooth
           footer={rangePill}
           dimmed={stale}
           values={values}
@@ -149,7 +153,7 @@ export function AccountBalanceChart({ detail }: AccountBalanceChartProps) {
         />
       )}
 
-      {/* No chart yet (fewer than two points): the range pill still shows, in a card of its own. */}
+      {/* No chart yet (fewer than two points): the range pill still shows. */}
       {!hasChart && <View style={styles.pillCard}>{rangePill}</View>}
     </View>
   );
@@ -162,7 +166,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 28, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipText: { ...MonoText.chip },
   vsText: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  pillCard: { backgroundColor: MonoColors.surface, borderRadius: radius.lg, padding: 20 },
+  pillCard: { paddingTop: 4 },
   stale: { opacity: 0.5 },
   tooltipDate: { ...MonoText.caption, color: MonoColors.textSecond },
   tooltipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

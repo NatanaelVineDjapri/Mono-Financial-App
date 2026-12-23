@@ -1,15 +1,16 @@
-// A balance-over-time line in the style of the Overview's net cash flow chart: a dark panel, a dotted grid, a thick silver
-// line with a deep fade beneath it, a haloed point at the end, and a touch scrub with a tooltip. Drawn by hand with
-// react-native-svg (no chart library), so the curve, the gradient and the halo look the same on every screen that uses it.
+// A balance-over-time line in the owner's chart style (the reference with the line, the glow and the touch tooltip): a dark
+// panel, no grid and no y labels, a sharp line with a soft glow and a deep fade beneath it, a haloed point at the end, an x
+// axis with small ticks, and a touch scrub that puts a ringed dot on the point with a tooltip (date and figure). Drawn by hand with
+// react-native-svg (no chart library), so the line, the gradient and the halo look the same on every screen that uses it.
 //
-// The curve is a Catmull-Rom spline whose control points are clamped between the two points they join, so a steep
-// step can never swing past its neighbours (the line never dips below, or rises above, a balance it did not have).
+// The line is straight between the points (`smooth` turns on a Catmull-Rom curve whose control points are clamped between
+// the two points they join, so a steep step never swings past its neighbours).
 // Presentation only: the values come from the caller (views), the axis from src/core/chartScale.
 import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { AreaGradient, CHART_LINE_WIDTH, DottedGrid } from '@/components/chartParts';
+import { AreaGradient } from '@/components/chartParts';
 
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
@@ -17,8 +18,9 @@ import { MonoText } from '@/theme/typography';
 const CHART_H = 132; // the plot's own height (the axis' low to high)
 const TOP_PAD = 10; // room for the last point's halo above the highest gridline
 const X_LABEL_H = 24;
-const Y_LABEL_W = 44; // the gutter for the y axis labels
-const RIGHT_PAD = 12;
+const Y_LABEL_W = 44; // the gutter for the y axis labels (only when `showYAxis` is on)
+const RIGHT_PAD = 14;
+const LINE_W = 2.5;
 const END_LABEL_RISE = 26; // how far above the last point its label starts
 const TOOLTIP_W = 156;
 const TOOLTIP_H = 62;
@@ -56,12 +58,18 @@ export function linePath(points: PlotPoint[]): string {
   return d;
 }
 
+// Straight segments from point to point.
+export function polyPath(points: PlotPoint[]): string {
+  if (points.length === 0) return '';
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${round2(p.x)} ${round2(p.y)}`).join(' ');
+}
+
 // The line, then down to the axis' floor and back, so the gradient fills the area beneath it.
-function areaPath(points: PlotPoint[], baseline: number): string {
+function areaPath(line: string, points: PlotPoint[], baseline: number): string {
   if (points.length === 0) return '';
   const first = points[0];
   const last = points[points.length - 1];
-  return `${linePath(points)} L ${round2(last.x)} ${round2(baseline)} L ${round2(first.x)} ${round2(baseline)} Z`;
+  return `${line} L ${round2(last.x)} ${round2(baseline)} L ${round2(first.x)} ${round2(baseline)} Z`;
 }
 
 export interface LineAreaChartProps {
@@ -71,6 +79,10 @@ export interface LineAreaChartProps {
   xLabelIndexes: number[]; // which points carry a label under the axis
   xLabel: (index: number) => string;
   hideYLabels?: boolean; // Hide amounts: the amounts on the axis go, the line stays
+  showYAxis?: boolean; // the y labels (off: the line, the tooltip and the end figure carry the values)
+  smooth?: boolean; // a curve through the points instead of straight segments
+  // No card: no background, no padding, no corners. The chart sits straight on the screen, as part of the page.
+  bare?: boolean;
   renderTooltip: (index: number) => ReactNode; // what the box says for the point under the finger
   accessibilityLabel: string;
   testID?: string;
@@ -91,12 +103,13 @@ export interface LineAreaChartProps {
   candles?: readonly { open: number; high: number; low: number; close: number }[];
 }
 
-export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hideYLabels = false, renderTooltip, accessibilityLabel, testID, footer, dimmed = false, referenceValue, endLabel, compact = false, yGutter = Y_LABEL_W, candles }: LineAreaChartProps) {
+export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hideYLabels = false, renderTooltip, accessibilityLabel, testID, footer, dimmed = false, referenceValue, endLabel, compact = false, yGutter = Y_LABEL_W, candles, showYAxis = false, smooth = false, bare = false }: LineAreaChartProps) {
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
 
   const count = values.length;
-  const plotLeft = hideYLabels ? 6 : yGutter;
+  const yLabelsOn = showYAxis && !hideYLabels;
+  const plotLeft = yLabelsOn ? yGutter : 12;
   const plotRight = Math.max(plotLeft + 40, width - RIGHT_PAD);
   const plotW = plotRight - plotLeft;
   const stepX = count > 1 ? plotW / (count - 1) : 0;
@@ -108,8 +121,8 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
   const yAt = (value: number) => TOP_PAD + ((axis.high - value) / span) * CHART_H;
   const points = values.map((value, index) => ({ x: xAt(index), y: yAt(value) }));
   const last = points[points.length - 1];
-  const line = linePath(points);
-  const area = areaPath(points, TOP_PAD + CHART_H);
+  const line = smooth ? linePath(points) : polyPath(points);
+  const area = areaPath(line, points, TOP_PAD + CHART_H);
 
   const pick = (locationX: number) => {
     if (count === 0 || stepX === 0) return;
@@ -117,7 +130,7 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
   };
 
   return (
-    <View style={[styles.panel, compact && styles.panelCompact]} testID={testID}>
+    <View style={[styles.panel, compact && styles.panelCompact, bare && styles.panelBare]} testID={testID}>
       <View
         style={[styles.body, dimmed && styles.dimmed]}
         accessible
@@ -137,15 +150,27 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
             <Svg width={width} height={INNER_H} style={StyleSheet.absoluteFill}>
               <Defs>
                 <AreaGradient id="lineAreaFill" />
+                <LinearGradient id="lineStroke" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor={MonoColors.accent} stopOpacity={0.35} />
+                  <Stop offset="0.65" stopColor={MonoColors.accent} stopOpacity={0.95} />
+                  <Stop offset="1" stopColor="#F5F5F5" stopOpacity={1} />
+                </LinearGradient>
               </Defs>
-              <DottedGrid xs={xLabelIndexes.map(xAt)} ys={axis.ticks.map(yAt)} left={plotLeft} right={plotRight} top={TOP_PAD} bottom={TOP_PAD + CHART_H} />
+              {/* the floor, and a small tick under each labelled point (no grid) */}
+              <Line x1={plotLeft} x2={plotRight} y1={TOP_PAD + CHART_H} y2={TOP_PAD + CHART_H} stroke={MonoColors.accent} strokeOpacity={0.22} strokeWidth={1} />
+              {xLabelIndexes.map(index => (
+                <Line key={`tick-${index}`} x1={xAt(index)} x2={xAt(index)} y1={TOP_PAD + CHART_H} y2={TOP_PAD + CHART_H + 5} stroke={MonoColors.textMeta} strokeOpacity={0.6} strokeWidth={1} />
+              ))}
               {!candles && <Path d={area} fill="url(#lineAreaFill)" />}
               {referenceValue != null && (
                 <Line x1={plotLeft} x2={plotRight} y1={yAt(referenceValue)} y2={yAt(referenceValue)} stroke={MonoColors.textSecond} strokeWidth={1.5} strokeDasharray={[6, 5]} />
               )}
-              {!candles && <Path d={line} fill="none" stroke={MonoColors.accent} strokeWidth={CHART_LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />}
+              {/* the glow: the same line wider and fainter, twice, under the line itself */}
+              {!candles && <Path d={line} fill="none" stroke={MonoColors.accent} strokeOpacity={0.1} strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" />}
+              {!candles && <Path d={line} fill="none" stroke={MonoColors.accent} strokeOpacity={0.2} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />}
+              {!candles && <Path d={line} fill="none" stroke="url(#lineStroke)" strokeWidth={LINE_W} strokeLinecap="round" strokeLinejoin="round" />}
               {!candles && last && <Circle cx={last.x} cy={last.y} r={9} fill={MonoColors.accent} fillOpacity={0.16} />}
-              {!candles && last && <Circle cx={last.x} cy={last.y} r={4} fill={MonoColors.accent} />}
+              {!candles && last && <Circle cx={last.x} cy={last.y} r={4.5} fill="#F5F5F5" stroke={MonoColors.surface} strokeWidth={2} />}
               {candles?.map((candle, index) => {
                 const up = candle.close > candle.open;
                 const color = up ? MonoColors.positive : candle.close < candle.open ? MonoColors.negative : MonoColors.textSecond;
@@ -160,13 +185,14 @@ export function LineAreaChart({ values, axis, yLabel, xLabelIndexes, xLabel, hid
               })}
               {active !== null && points[active] && (
                 <>
-                  <Line x1={points[active].x} x2={points[active].x} y1={TOP_PAD} y2={TOP_PAD + CHART_H} stroke={MonoColors.textMeta} strokeWidth={1} strokeDasharray={[4, 4]} />
-                  {!candles && <Circle cx={points[active].x} cy={points[active].y} r={4.5} fill={MonoColors.accent} />}
+                  <Line x1={points[active].x} x2={points[active].x} y1={TOP_PAD} y2={TOP_PAD + CHART_H} stroke={MonoColors.textMeta} strokeOpacity={0.5} strokeWidth={1} strokeDasharray={[4, 4]} />
+                  {!candles && <Circle cx={points[active].x} cy={points[active].y} r={10} fill={MonoColors.accent} fillOpacity={0.22} />}
+                  {!candles && <Circle cx={points[active].x} cy={points[active].y} r={5} fill="#F5F5F5" stroke={MonoColors.surface} strokeWidth={2} />}
                 </>
               )}
             </Svg>
 
-            {!hideYLabels &&
+            {yLabelsOn &&
               axis.ticks.map(tick => (
                 <Text key={`y-${tick}`} style={[styles.yLabel, { top: yAt(tick) - 8, width: yGutter - 8 }]} accessibilityElementsHidden importantForAccessibility="no">
                   {yLabel(tick)}
@@ -222,6 +248,7 @@ const styles = StyleSheet.create({
   // Room between the card's edge and everything in it: the axis labels, the plot and the range pill.
   panel: { backgroundColor: MonoColors.surface, borderRadius: radius.lg, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20 },
   panelCompact: { borderRadius: radius.md, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8 },
+  panelBare: { backgroundColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingTop: 4, paddingBottom: 0 },
   body: { height: INNER_H },
   footer: { marginTop: 16 },
   dimmed: { opacity: 0.5 },
