@@ -1,16 +1,20 @@
 // The pieces of the Analysis screen (boards Analyze and Analyze-States). They only draw what they are given: the
-// score, the sentences and the links all arrive ready-made from data.ts and copy.ts. Silver (the accent) is for the
-// score and its bars; red appears only inside the existing striped "over" bar. No colour carries meaning alone:
-// the band, the points and the change are always written out.
+// score, the sentences and the links all arrive ready-made from data.ts and copy.ts. No card boxes: the page is one
+// column with hairlines between rows, like the Overview and the Portfolio. Silver (the accent) is for the score and its
+// bars; red appears only inside the existing striped "over" bar. No colour carries meaning alone: the band, the points
+// and the change are always written out.
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BarChart } from 'react-native-gifted-charts';
 
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { PAIR_EDGE, PAIR_Y_AXIS_WIDTH } from '@/core/chartScale';
 import { Icon, type IconName } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
+import { CHIP_FILL_POSITIVE } from '@/features/overview/palette';
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
-import type { EligibilityCheck, HealthBand, SavingsDrop } from '@/domain/health';
+import { forecastScores, type EligibilityCheck, type HealthBand, type SavingsDrop } from '@/domain/health';
 import { monthName, monthShortLabel } from '@/core/date';
 import { pct } from '@/core/money';
 import * as t from '@/i18n';
@@ -21,7 +25,9 @@ import type { TrendPoint } from './data';
 
 export type Go = (target: LinkTarget) => void;
 
-// ---------------------------------------------------------------- the score card
+const HERO_RING = 136;
+
+// ---------------------------------------------------------------- the score
 
 export function BandBadge({ band }: { band: HealthBand }) {
   const strong = band === 'healthy';
@@ -32,6 +38,7 @@ export function BandBadge({ band }: { band: HealthBand }) {
   );
 }
 
+// The top of the page: the ring, the band and the change from last month, the sentence, and where the score comes from.
 export function ScoreCard({ score, band, delta, summary, countedNote, onHow }: {
   score: number;
   band: HealthBand;
@@ -41,30 +48,30 @@ export function ScoreCard({ score, band, delta, summary, countedNote, onHow }: {
   onHow: () => void;
 }) {
   return (
-    <Card style={styles.scoreCard} testID="analysis-score-card">
-      <View style={styles.scoreTop}>
-        <ScoreRing score={score} outOfLabel={t.analysisOutOf()} accessibilityLabel={t.analysisScoreA11y(score, t.analysisBand(band))} testID="analysis-ring" />
-        <View style={styles.scoreSide}>
+    <View style={styles.hero} testID="analysis-score-card">
+      <View style={styles.heroTop}>
+        <ScoreRing score={score} size={HERO_RING} outOfLabel={t.analysisOutOf()} accessibilityLabel={t.analysisScoreA11y(score, t.analysisBand(band))} testID="analysis-ring" />
+        <View style={styles.heroSide}>
+          <Text style={styles.heroLabel}>{t.analysisScoreTitle()}</Text>
           <BandBadge band={band} />
           {delta && (
-            <View style={styles.deltaRow} testID="analysis-delta">
+            <View style={[styles.deltaChip, delta.sign > 0 && styles.deltaChipUp]} testID="analysis-delta">
               {delta.sign !== 0 && <Icon name={delta.sign > 0 ? 'arrow-up' : 'arrow-down'} size={16} color={delta.sign > 0 ? MonoColors.positive : MonoColors.textSecond} />}
               <Text style={[styles.delta, delta.sign > 0 && { color: MonoColors.positive }]}>{delta.text}</Text>
             </View>
           )}
-          <Text style={styles.scoreCaption}>{t.analysisScoreTitle()}</Text>
         </View>
       </View>
       <Text style={styles.summary} testID="analysis-summary">{summary}</Text>
       {countedNote && <Text style={styles.countedNote} testID="analysis-counted-note">{countedNote}</Text>}
       <View style={styles.note}>
-        <Icon name="lock" size={18} color={MonoColors.text} />
+        <Icon name="lock" size={16} color={MonoColors.textSecond} />
         <Text style={styles.noteText}>
           {t.analysisNote()}{' '}
           <Text style={styles.noteLink} onPress={onHow} accessibilityRole="link" accessibilityLabel={t.analysisHowLink()} testID="analysis-how-link">{t.analysisHowLink()}</Text>
         </Text>
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -78,9 +85,10 @@ const PART_ICON: Record<PartRow['id'], IconName> = {
   wealth: 'trend',
 };
 
-export function SectionHeader({ title, sub }: { title: string; sub?: string }) {
+// `first`: the header opens a tab, so it sits where the first card of the other tabs sits (no extra space on top).
+export function SectionHeader({ title, sub, first = false }: { title: string; sub?: string; first?: boolean }) {
   return (
-    <View style={styles.sectionHeader}>
+    <View style={[styles.sectionHeader, first && styles.sectionHeaderFirst]}>
       <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
       {sub ? <Text style={styles.sectionSub}>{sub}</Text> : null}
     </View>
@@ -88,12 +96,12 @@ export function SectionHeader({ title, sub }: { title: string; sub?: string }) {
 }
 
 // The one deduction (savingsDrop in src/domain/health), as the last line under the parts: it explains why the parts
-// add up to more than the score. Calm like the rest of the card: written out and signed, never red.
+// add up to more than the score. Calm like the rest: written out and signed, never red.
 function DropRow({ drop }: { drop: SavingsDrop }) {
   const from = pct(drop.fromBp);
   const to = pct(drop.toBp);
   return (
-    <View style={[styles.partRow, styles.rowDivider, styles.dropRow]} accessible accessibilityLabel={t.analysisDropA11y(drop.points, from, to)} testID="analysis-drop">
+    <View style={[styles.partRow, styles.rowDivider]} accessible accessibilityLabel={t.analysisDropA11y(drop.points, from, to)} testID="analysis-drop">
       <View style={styles.partIcon}><Icon name="arrow-down" size={20} color={MonoColors.text} /></View>
       <View style={styles.partBody}>
         <View style={styles.partTop}>
@@ -110,7 +118,7 @@ function DropRow({ drop }: { drop: SavingsDrop }) {
 
 export function PartsCard({ rows, drop, onGo }: { rows: PartRow[]; drop: SavingsDrop | null; onGo: Go }) {
   return (
-    <Card style={styles.listCard} testID="analysis-parts">
+    <View style={styles.list} testID="analysis-parts">
       {rows.map((row, i) => (
         <View key={row.id} style={[styles.partRow, i > 0 && styles.rowDivider]} accessible accessibilityLabel={row.a11y} testID={`analysis-part-${row.id}`}>
           <View style={styles.partIcon}><Icon name={PART_ICON[row.id]} size={20} color={MonoColors.textSecond} /></View>
@@ -147,7 +155,7 @@ export function PartsCard({ rows, drop, onGo }: { rows: PartRow[]; drop: Savings
         </View>
       ))}
       {drop && <DropRow drop={drop} />}
-    </Card>
+    </View>
   );
 }
 
@@ -155,25 +163,25 @@ export function PartsCard({ rows, drop, onGo }: { rows: PartRow[]; drop: Savings
 
 export function ImprovementList({ cards, onGo }: { cards: ImprovementCard[]; onGo: Go }) {
   return (
-    <View style={styles.stack} testID="analysis-improvements">
+    <View testID="analysis-improvements">
       {cards.map(card => (
-        <Card key={card.key} style={styles.improveCard} testID={`analysis-improve-${card.kind}`}>
-          <View style={styles.improveTop}>
-            <Text style={styles.improveTitle}>{card.title}</Text>
+        <View key={card.key} style={styles.block} testID={`analysis-improve-${card.kind}`}>
+          <View style={styles.blockTop}>
+            <Text style={styles.blockTitle}>{card.title}</Text>
             <View style={styles.pointsChip}><Text style={[styles.pointsChipText, card.kind === 'fixed' && { color: MonoColors.textSecond }]}>{card.chip}</Text></View>
           </View>
-          <Text style={styles.improveBody}>{card.body}</Text>
+          <Text style={styles.blockBody}>{card.body}</Text>
           {card.bar && (
             <View style={{ marginTop: 14 }}>
               <ProgressBar valueBp={card.bar.fillBp} label={card.title} overAmount={card.bar.overAmount} accessibilityLabel={card.foot ?? card.title} />
             </View>
           )}
-          {card.foot && <Text style={styles.improveFoot}>{card.foot}</Text>}
-          <Pressable onPress={() => onGo(card.link.target)} accessibilityRole="link" accessibilityLabel={card.link.label} android_ripple={undefined} style={styles.cardLink} testID={`analysis-improve-${card.kind}-link`}>
-            <Text style={styles.cardLinkText}>{card.link.label}</Text>
+          {card.foot && <Text style={styles.blockFoot}>{card.foot}</Text>}
+          <Pressable onPress={() => onGo(card.link.target)} accessibilityRole="link" accessibilityLabel={card.link.label} android_ripple={undefined} style={styles.blockLink} testID={`analysis-improve-${card.kind}-link`}>
+            <Text style={styles.blockLinkText}>{card.link.label}</Text>
             <Icon name="chevron-right" size={16} color={MonoColors.text} />
           </Pressable>
-        </Card>
+        </View>
       ))}
     </View>
   );
@@ -181,50 +189,130 @@ export function ImprovementList({ cards, onGo }: { cards: ImprovementCard[]; onG
 
 export function WatchCardView({ card, onGo }: { card: WatchCard; onGo: Go }) {
   return (
-    <Card style={styles.improveCard} testID="analysis-watch">
-      <View style={styles.improveTop}>
-        <Text style={styles.improveTitle}>{card.title}</Text>
+    <View style={styles.block} testID="analysis-watch">
+      <View style={styles.blockTop}>
+        <Text style={styles.blockTitle}>{card.title}</Text>
         <View style={styles.watchTag}><Text style={styles.watchTagText}>{card.tag}</Text></View>
       </View>
-      <Text style={styles.improveBody}>{card.body}</Text>
-      <Pressable onPress={() => onGo(card.link.target)} accessibilityRole="link" accessibilityLabel={card.link.label} android_ripple={undefined} style={styles.cardLink} testID="analysis-watch-link">
-        <Text style={styles.cardLinkText}>{card.link.label}</Text>
+      <Text style={styles.blockBody}>{card.body}</Text>
+      <Pressable onPress={() => onGo(card.link.target)} accessibilityRole="link" accessibilityLabel={card.link.label} android_ripple={undefined} style={styles.blockLink} testID="analysis-watch-link">
+        <Text style={styles.blockLinkText}>{card.link.label}</Text>
         <Icon name="chevron-right" size={16} color={MonoColors.text} />
       </Pressable>
-    </Card>
+    </View>
   );
 }
 
 export function GoodList({ sentences }: { sentences: string[] }) {
   return (
-    <Card style={styles.listCard} testID="analysis-good">
+    <View style={styles.list} testID="analysis-good">
       {sentences.map((text, i) => (
         <View key={i} style={[styles.goodRow, i > 0 && styles.rowDivider]}>
           <Icon name="check" size={18} color={MonoColors.accent} />
           <Text style={styles.goodText}>{text}</Text>
         </View>
       ))}
-    </Card>
+    </View>
   );
 }
 
 // ---------------------------------------------------------------- the 6-month trend: bars, then the exact values
 
+// 'YYYY-MM' plus some months (the key of a budget month, whatever its start day).
+function addMonths(period: string, n: number): string {
+  const [y, m] = period.split('-').map(Number);
+  const total = y * 12 + (m - 1) + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+const SCORE_TICKS = [0, 25, 50, 75, 100] as const;
+const BAR_HEIGHT = 130; // the same plot as the Reports trend
+const ESTIMATE_BAR = MonoColors.textDisabled; // grey, as the Reports' expense bars; the words "estimate" say it too
+// The library reads these and its types miss them (the same three as the Reports trend card).
+const NO_ANIMATION = { animationDuration: 0 };
+const DOTTED_RULES = { dashWidth: 2, dashGap: 6 };
+const AXIS_WIDTH = { yAxisLabelWidth: PAIR_Y_AXIS_WIDTH };
+const roundedTops = (width: number) => ({ barBorderTopLeftRadius: Math.min(width / 2, 8), barBorderTopRightRadius: Math.min(width / 2, 8) });
+
+// One bar per month that fills its share of the plot, the sizes worked out as the Reports does for its pairs.
+function barSizes(chartWidth: number, count: number): { bar: number; gap: number; slot: number } {
+  const plot = chartWidth - PAIR_Y_AXIS_WIDTH - PAIR_EDGE * 2;
+  if (chartWidth <= 0 || count <= 0 || plot <= 0) return { bar: 18, gap: 10, slot: 28 };
+  const slot = plot / count;
+  const gap = Math.max(6, slot * 0.3);
+  return { bar: Math.min(28, slot - gap), gap, slot };
+}
+
 export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilText: string | null }) {
-  const summary = points.map(p => `${monthName(p.period)} ${p.score ?? t.analysisTrendNone()}`).join(', ');
+  // The React Compiler freezes the data it memoizes, and gifted-charts writes a marker onto its input while cloning it;
+  // this component opts out of the compiler (the Reports trend card does the same).
+  'use no memo';
+  const [chartWidth, setChartWidth] = useState(0);
+  // The estimate needs the months that could be scored; the bars and the table beneath still list every month.
+  const scored = points.map((p, index) => ({ ...p, index })).filter((p): p is TrendPoint & { index: number; score: number } => p.score !== null);
+  // The estimate: the trend of the scored months carried on a couple of months (src/domain/health/forecast.ts).
+  const ahead = forecastScores(scored.map(p => ({ index: p.index, score: p.score }))) ?? [];
+  const lastPeriod = points[points.length - 1]?.period ?? '';
+  const futurePeriods = ahead.map((_, i) => addMonths(lastPeriod, i + 1));
+  const summary = points.map(p => `${monthName(p.period)} ${p.score ?? t.analysisTrendNone()}`).join(', ')
+    + (ahead.length > 0 ? `. ${t.analysisTrendForecastA11y(ahead.map((s, i) => `${monthName(futurePeriods[i])} ${s}`).join(', '))}` : '');
+  const label = (period: string, partial: boolean) => `${monthShortLabel(period).split(' ')[0]}${partial ? '*' : ''}`;
+  const { bar, gap, slot } = barSizes(chartWidth, points.length + ahead.length);
+  // The month sits centred under its bar: the label box is a whole slot wide, pulled back by half of what it has over the bar.
+  const labelStyle = { ...MonoText.caption, color: MonoColors.textSecond, textAlign: 'center' as const, marginLeft: -(slot - bar) / 2 };
+  const barData = [
+    ...points.map(p => ({ value: p.score ?? 0, label: label(p.period, p.partial), labelWidth: slot, frontColor: MonoColors.accent, labelTextStyle: labelStyle })),
+    ...ahead.map((score, i) => ({ value: score, label: label(futurePeriods[i], false), labelWidth: slot, frontColor: ESTIMATE_BAR, labelTextStyle: labelStyle })),
+  ];
   return (
-    <Card style={styles.trendCard} testID="analysis-trend">
-      <View style={styles.bars} accessible accessibilityRole="image" accessibilityLabel={t.analysisTrendA11y(summary)}>
-        {points.map(p => (
-          <View key={p.period} style={styles.barCol}>
-            <Text style={styles.barValue}>{p.score ?? '—'}</Text>
-            <View style={styles.barTrack}>
-              {p.score !== null && <View style={[styles.barFill, { height: `${Math.max(2, p.score)}%` }]} />}
-            </View>
-            <Text style={styles.barLabel}>{monthShortLabel(p.period).split(' ')[0]}{p.partial ? '*' : ''}</Text>
-          </View>
-        ))}
+    <View style={styles.trend} testID="analysis-trend">
+      <View style={styles.legend}>
+        <View style={[styles.swatch, { backgroundColor: MonoColors.accent }]} />
+        <Text style={styles.legendText}>{t.analysisTrendLegendScore()}</Text>
+        {ahead.length > 0 && (
+          <>
+            <View style={[styles.swatch, { backgroundColor: ESTIMATE_BAR }]} />
+            <Text style={styles.legendText}>{t.analysisTrendLegendEstimate()}</Text>
+          </>
+        )}
       </View>
+      <View style={styles.chartBox}>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t.analysisTrendA11y(summary)}
+        onLayout={event => setChartWidth(Math.round(event.nativeEvent.layout.width))}
+        testID="analysis-trend-bars"
+      >
+        <BarChart
+          data={barData}
+          height={BAR_HEIGHT}
+          barWidth={bar}
+          spacing={gap}
+          initialSpacing={PAIR_EDGE}
+          endSpacing={PAIR_EDGE}
+          {...roundedTops(bar)}
+          hideRules={false}
+          rulesColor={MonoColors.border}
+          rulesType="dashed"
+          {...DOTTED_RULES}
+          yAxisTextStyle={{ ...MonoText.caption, color: MonoColors.textMeta }}
+          xAxisLabelTextStyle={{ ...MonoText.caption, color: MonoColors.textSecond }}
+          noOfSections={SCORE_TICKS.length - 1}
+          yAxisLabelTexts={SCORE_TICKS.map(String)}
+          maxValue={100}
+          yAxisThickness={0}
+          xAxisThickness={0}
+          backgroundColor="transparent"
+          disablePress
+          disableScroll
+          isAnimated={false}
+          {...NO_ANIMATION}
+          {...AXIS_WIDTH}
+        />
+      </View>
+      </View>
+      {ahead.length > 0 && <Text style={styles.trendUntil} testID="analysis-trend-forecast-note">{t.analysisTrendForecastNote()}</Text>}
       {untilText && <Text style={styles.trendUntil}>{untilText}</Text>}
       <View style={styles.table} testID="analysis-trend-table">
         {points.map((p, i) => (
@@ -234,8 +322,15 @@ export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilTe
             <Text style={styles.tableBand}>{p.band ? t.analysisBand(p.band) : t.analysisTrendNone()}</Text>
           </View>
         ))}
+        {ahead.map((score, i) => (
+          <View key={futurePeriods[i]} style={[styles.tableRow, styles.rowDivider]} testID={`analysis-trend-estimate-${futurePeriods[i]}`}>
+            <Text style={[styles.tableMonth, styles.estimateText]}>{t.analysisTrendEstimate(monthName(futurePeriods[i]))}</Text>
+            <Text style={[styles.tableScore, styles.estimateText]}>{score}</Text>
+            <Text style={styles.tableBand} />
+          </View>
+        ))}
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -255,13 +350,15 @@ function checkText(c: EligibilityCheck): { need: string; have: string } {
 export function NotReady({ checks, onAdd }: { checks: EligibilityCheck[]; onAdd: () => void }) {
   return (
     <View testID="analysis-not-ready">
-      <Card style={styles.notReadyCard}>
-        <ScoreRing score={null} outOfLabel="" centerLabel={t.analysisNotReadyRing()} accessibilityLabel={t.analysisNotReadyTitle()} testID="analysis-ring" />
-        <Text style={styles.notReadyTitle}>{t.analysisNotReadyTitle()}</Text>
-        <Text style={styles.notReadyBody}>{t.analysisNotReadyBody()}</Text>
-      </Card>
+      <View style={styles.notReady}>
+        <ScoreRing score={null} size={HERO_RING} outOfLabel="" centerLabel={t.analysisNotReadyRing()} accessibilityLabel={t.analysisNotReadyTitle()} testID="analysis-ring" />
+        <View style={styles.notReadyText}>
+          <Text style={styles.notReadyTitle}>{t.analysisNotReadyTitle()}</Text>
+          <Text style={styles.notReadyBody}>{t.analysisNotReadyBody()}</Text>
+        </View>
+      </View>
       <SectionHeader title={t.analysisNeedTitle()} />
-      <Card style={styles.listCard}>
+      <View style={styles.list}>
         {checks.map((c, i) => {
           const text = checkText(c);
           return (
@@ -276,8 +373,8 @@ export function NotReady({ checks, onAdd }: { checks: EligibilityCheck[]; onAdd:
             </View>
           );
         })}
-      </Card>
-      <View style={{ marginTop: 16 }}>
+      </View>
+      <View style={{ marginTop: 20 }}>
         <Button label={t.analysisAddTransaction()} onPress={onAdd} testID="analysis-add-transaction" />
       </View>
     </View>
@@ -285,82 +382,86 @@ export function NotReady({ checks, onAdd }: { checks: EligibilityCheck[]; onAdd:
 }
 
 const styles = StyleSheet.create({
-  scoreCard: { padding: 20 },
-  scoreTop: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  scoreSide: { flex: 1, gap: 8, alignItems: 'flex-start' },
-  badge: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 3 },
+  // the score: ring and figures side by side, the sentence under them, all flush left
+  hero: { backgroundColor: MonoColors.card, borderRadius: radius.lg, padding: 18 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 22 },
+  heroSide: { flex: 1, gap: 10, alignItems: 'flex-start' },
+  heroLabel: { ...MonoText.label, color: MonoColors.textMeta, textTransform: 'uppercase' },
+  badge: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 4 },
   badgeGold: { borderColor: MonoColors.accent },
   badgeNeutral: { borderColor: MonoColors.textSecond },
-  badgeText: { ...MonoText.bodyStrong, fontSize: 12, lineHeight: 16 },
+  badgeText: { ...MonoText.bodyStrong, fontSize: 13, lineHeight: 18 },
   badgeTextGold: { color: MonoColors.accent },
   badgeTextNeutral: { color: MonoColors.text },
-  deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  delta: { ...MonoText.bodyS, color: MonoColors.textSecond },
-  scoreCaption: { ...MonoText.caption, color: MonoColors.textMeta },
-  summary: { ...MonoText.bodyS, fontSize: 14, lineHeight: 21, color: MonoColors.text, marginTop: 16 },
+  deltaChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: MonoColors.raised },
+  deltaChipUp: { backgroundColor: CHIP_FILL_POSITIVE },
+  delta: { ...MonoText.bodyS, fontSize: 13, lineHeight: 18, color: MonoColors.textSecond },
+  summary: { ...MonoText.bodyS, fontSize: 15, lineHeight: 23, color: MonoColors.text, marginTop: 22 },
   countedNote: { ...MonoText.caption, color: MonoColors.textSecond, marginTop: 8 },
-  note: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 14, padding: 12, borderWidth: 1, borderColor: MonoColors.border, borderRadius: radius.lg, backgroundColor: MonoColors.bg },
+  note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 14 },
   noteText: { ...MonoText.caption, color: MonoColors.textSecond, flex: 1, lineHeight: 17 },
   noteLink: { color: MonoColors.text, fontFamily: MonoText.bodyStrong.fontFamily, textDecorationLine: 'underline' },
 
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 28, paddingBottom: 12, paddingHorizontal: 4 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 36, paddingBottom: 10, paddingHorizontal: 4 },
+  sectionHeaderFirst: { paddingTop: 0 },
   sectionTitle: { ...MonoText.label, color: MonoColors.textMeta, textTransform: 'uppercase' },
   sectionSub: { ...MonoText.caption, color: MonoColors.textMeta },
-  stack: { gap: 12 },
-  listCard: { padding: 0, overflow: 'hidden' },
+
+  // lists have no box: a hairline on top and between the rows
+  list: { backgroundColor: MonoColors.card, borderRadius: radius.lg, overflow: 'hidden' },
   rowDivider: { borderTopWidth: 1, borderTopColor: MonoColors.border },
 
-  partRow: { flexDirection: 'row', gap: 14, paddingHorizontal: 18, paddingVertical: 18, minHeight: 76 },
-  dropRow: { backgroundColor: MonoColors.raised },
+  partRow: { flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingVertical: 18, minHeight: 76 },
   partIcon: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, borderColor: MonoColors.border, backgroundColor: MonoColors.raised, alignItems: 'center', justifyContent: 'center' },
   partBody: { flex: 1, minWidth: 0 },
   partTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   partNameRow: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
-  partName: { ...MonoText.bodyStrong, fontSize: 14, color: MonoColors.text },
+  partName: { ...MonoText.bodyStrong, fontSize: 15, color: MonoColors.text },
   partPoints: { ...MonoText.figureRow, color: MonoColors.text },
   partMax: { color: MonoColors.textMeta },
   partSkipped: { ...MonoText.caption, color: MonoColors.textSecond },
   partDetail: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 6, lineHeight: 18 },
   lowestTag: { borderWidth: 1, borderColor: MonoColors.border, backgroundColor: MonoColors.raised, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   lowestText: { ...MonoText.caption, color: MonoColors.textSecond },
-  track: { height: 6, borderRadius: 3, backgroundColor: MonoColors.border, marginTop: 14, overflow: 'hidden' },
-  trackFill: { height: 6, borderRadius: 3, backgroundColor: MonoColors.accent },
+  track: { height: 4, borderRadius: 2, backgroundColor: MonoColors.border, marginTop: 12, overflow: 'hidden' },
+  trackFill: { height: 4, borderRadius: 2, backgroundColor: MonoColors.accent },
   skipLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   skipLinkText: { ...MonoText.bodyStrong, fontSize: 13, color: MonoColors.text },
 
-  improveCard: { padding: 18 },
-  improveTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  improveTitle: { ...MonoText.bodyStrong, fontSize: 14, color: MonoColors.text, flex: 1 },
-  improveBody: { ...MonoText.bodyS, color: MonoColors.textSecond, marginTop: 8, lineHeight: 20 },
-  improveFoot: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 10 },
+  // an item that could raise the score, or a heads-up: one open block each
+  block: { backgroundColor: MonoColors.card, borderRadius: radius.lg, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 6, marginBottom: 12 },
+  blockTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  blockTitle: { ...MonoText.bodyStrong, fontSize: 15, color: MonoColors.text, flex: 1 },
+  blockBody: { ...MonoText.bodyS, color: MonoColors.textSecond, marginTop: 8, lineHeight: 20 },
+  blockFoot: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 10 },
   pointsChip: { borderWidth: 1, borderColor: MonoColors.border, backgroundColor: MonoColors.raised, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   pointsChipText: { ...MonoText.bodyStrong, fontSize: 12, lineHeight: 16, color: MonoColors.accent },
   watchTag: { borderWidth: 1, borderColor: MonoColors.textSecond, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   watchTagText: { ...MonoText.bodyStrong, fontSize: 12, lineHeight: 16, color: MonoColors.text },
-  cardLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, marginTop: 14, borderTopWidth: 1, borderTopColor: MonoColors.border },
-  cardLinkText: { ...MonoText.bodyStrong, fontSize: 13, color: MonoColors.text },
+  blockLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, marginTop: 6 },
+  blockLinkText: { ...MonoText.bodyStrong, fontSize: 13, color: MonoColors.text },
 
-  goodRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingVertical: 16, alignItems: 'flex-start' },
+  goodRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 16, alignItems: 'flex-start' },
   goodText: { ...MonoText.bodyS, color: MonoColors.textSecond, flex: 1, lineHeight: 19 },
 
-  trendCard: { padding: 16 },
-  bars: { flexDirection: 'row', gap: 8, height: 150, alignItems: 'stretch' },
-  barCol: { flex: 1, alignItems: 'center', gap: 4 },
-  barValue: { ...MonoText.caption, color: MonoColors.textSecond },
-  barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: MonoColors.raised, overflow: 'hidden' },
-  barFill: { width: '100%', borderRadius: 6, backgroundColor: MonoColors.accent },
-  barLabel: { ...MonoText.caption, color: MonoColors.textMeta },
-  trendUntil: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 8 },
-  table: { marginTop: 12 },
-  tableRow: { flexDirection: 'row', alignItems: 'center', minHeight: 34, gap: 8 },
+  trend: { backgroundColor: MonoColors.card, borderRadius: radius.lg, paddingVertical: 16 },
+  chartBox: { paddingHorizontal: 16, marginTop: 10 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingHorizontal: 16 },
+  swatch: { width: 8, height: 8, borderRadius: 2 },
+  legendText: { ...MonoText.caption, color: MonoColors.textSecond, marginRight: 6 },
+  trendUntil: { ...MonoText.caption, color: MonoColors.textMeta, marginTop: 8, marginHorizontal: 16 },
+  table: { marginTop: 14, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: MonoColors.border },
+  tableRow: { flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: 8 },
   tableMonth: { ...MonoText.bodyS, color: MonoColors.text, flex: 1 },
   tableScore: { ...MonoText.figureRow, color: MonoColors.text, width: 40, textAlign: 'right' },
+  estimateText: { color: MonoColors.textSecond },
   tableBand: { ...MonoText.bodyS, color: MonoColors.textSecond, width: 110, textAlign: 'right' },
 
-  notReadyCard: { alignItems: 'center', padding: 24, gap: 12 },
-  notReadyTitle: { ...MonoText.titleM, color: MonoColors.text, textAlign: 'center' },
-  notReadyBody: { ...MonoText.bodyS, color: MonoColors.textSecond, textAlign: 'center', lineHeight: 19 },
-  checkRow: { flexDirection: 'row', gap: 14, paddingHorizontal: 18, paddingVertical: 16, alignItems: 'center', minHeight: 68 },
+  notReady: { flexDirection: 'row', alignItems: 'center', gap: 22, backgroundColor: MonoColors.card, borderRadius: radius.lg, padding: 18 },
+  notReadyText: { flex: 1, gap: 8 },
+  notReadyTitle: { ...MonoText.titleM, color: MonoColors.text },
+  notReadyBody: { ...MonoText.bodyS, color: MonoColors.textSecond, lineHeight: 20 },
+  checkRow: { flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingVertical: 16, alignItems: 'center', minHeight: 68 },
   checkBox: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: MonoColors.textSecond, alignItems: 'center', justifyContent: 'center' },
   checkBoxOn: { backgroundColor: MonoColors.text, borderColor: MonoColors.text },
   checkText: { flex: 1 },

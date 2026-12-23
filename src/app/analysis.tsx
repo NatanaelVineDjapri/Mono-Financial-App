@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { Segmented } from '@/components/Segmented';
 import { HeaderButton } from '@/components/HeaderButton';
 import { HeaderRow } from '@/components/HeaderRow';
 import { Icon } from '@/components/Icon';
@@ -26,6 +27,8 @@ import {
   WatchCardView,
 } from '@/features/analysis/sections';
 import { AiAnalysisSection } from '@/features/analysis/ai/AiAnalysisSection';
+import { buildKpis } from '@/features/analysis/kpis';
+import { BudgetBars, InsightsCard, KpiGrid, OverviewScore, SpendingCard, type InsightRow } from '@/features/analysis/overview';
 import { useAnalysis } from '@/features/analysis/useAnalysis';
 import { MonthSheet } from '@/features/budgets/MonthSheet';
 import { useMonthStartDay } from '@/features/reports/useReport';
@@ -40,6 +43,12 @@ import {
   analysisSectionParts,
   analysisSectionPartsSub,
   analysisSectionTrend,
+  analysisSubtitle,
+  analysisTabOverview,
+  analysisTabScore,
+  analysisTabSpending,
+  analysisTabTrend,
+  analysisKpiFoot,
   analysisTitle,
   monthChipAccessibilityLabel,
   analysisTrendUntil,
@@ -50,7 +59,9 @@ import {
 import { MonoColors } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 
-function Body({ data, hidden, onGo, onHow, onAdd }: { data: AnalysisData; hidden: boolean; onGo: (t: LinkTarget) => void; onHow: () => void; onAdd: () => void }) {
+type Tab = 'overview' | 'score' | 'spending' | 'trend';
+
+function Body({ data, hidden, tab, onTab, onGo, onHow, onAdd }: { data: AnalysisData; hidden: boolean; tab: Tab; onTab: (tab: Tab) => void; onGo: (t: LinkTarget) => void; onHow: () => void; onAdd: () => void }) {
   const ctx = useMemo<CopyCtx>(() => ({ money: n => shown(rp(n), hidden) }), [hidden]);
   const { analysis } = data;
   const { result, insights, input } = analysis;
@@ -67,37 +78,84 @@ function Body({ data, hidden, onGo, onHow, onAdd }: { data: AnalysisData; hidden
   const watch = insights.watch ? watchCard(insights.watch, ctx) : null;
   const good = insights.good.map(g => goodSentence(g, ctx, monthName(data.previousPeriod)));
   const partial = data.trend.some(p => p.partial);
+  const kpis = buildKpis({ income: input.income, expense: input.expense, balance: input.balance, netWorthSeries: input.netWorthSeries, comparison: data.comparison });
+  const budgets = input.budgets.map(b => ({ id: b.categoryId, name: b.name, spent: b.spent, limit: b.limit }));
+
+  // The insights on the overview: what could raise the score first, then the heads-up, then what is going well.
+  const insightRows: InsightRow[] = [
+    ...improvements.slice(0, 2).map(card => ({ key: card.key, kind: 'improve' as const, text: card.title, onPress: () => onGo(card.link.target) })),
+    ...(watch ? [{ key: 'watch', kind: 'watch' as const, text: watch.title, onPress: () => onGo(watch.link.target) }] : []),
+    ...good.slice(0, 2).map((text, i) => ({ key: `good-${i}`, kind: 'good' as const, text, onPress: () => onTab('score') })),
+  ].slice(0, 4);
 
   return (
     <View testID="analysis-body">
-      <ScoreCard score={result.score} band={result.band} delta={delta} summary={summary} countedNote={countedNote(result.components, result.countedOf)} onHow={onHow} />
-
-      <SectionHeader title={analysisSectionParts()} sub={analysisSectionPartsSub(result.score)} />
-      <PartsCard rows={rows} drop={result.drop} onGo={onGo} />
-
-      <View style={styles.aiGap}>
-        <AiAnalysisSection data={data} />
+      <View style={styles.tabs}>
+        <Segmented
+          options={[
+            { value: 'overview', label: analysisTabOverview() },
+            { value: 'score', label: analysisTabScore() },
+            { value: 'spending', label: analysisTabSpending() },
+            { value: 'trend', label: analysisTabTrend() },
+          ]}
+          value={tab}
+          onChange={value => onTab(value as Tab)}
+          testID="analysis-tabs"
+        />
       </View>
 
-      {(improvements.length > 0 || watch) && (
-        <>
-          <SectionHeader title={analysisSectionImprove()} sub={improvements.length > 0 ? analysisSectionImproveSub() : undefined} />
-          <View style={styles.stack}>
-            {improvements.length > 0 && <ImprovementList cards={improvements} onGo={onGo} />}
-            {watch && <WatchCardView card={watch} onGo={onGo} />}
+      {tab === 'overview' && (
+        <View testID="analysis-tab-overview">
+          <OverviewScore score={result.score} band={result.band} delta={delta} summary={summary} onOpen={() => onTab('score')} />
+          <KpiGrid kpis={kpis} hidden={hidden} foot={analysisKpiFoot(monthName(data.previousPeriod), data.running)} />
+          <SpendingCard categories={data.spending.categories} total={data.spending.total} hidden={hidden} onSeeDetails={() => onTab('spending')} />
+          <InsightsCard rows={insightRows} />
+        </View>
+      )}
+
+      {tab === 'score' && (
+        <View testID="analysis-tab-score">
+          <ScoreCard score={result.score} band={result.band} delta={delta} summary={summary} countedNote={countedNote(result.components, result.countedOf)} onHow={onHow} />
+
+          <SectionHeader title={analysisSectionParts()} sub={analysisSectionPartsSub(result.score)} />
+          <PartsCard rows={rows} drop={result.drop} onGo={onGo} />
+
+          <View style={styles.aiGap}>
+            <AiAnalysisSection data={data} />
           </View>
-        </>
+
+          {(improvements.length > 0 || watch) && (
+            <>
+              <SectionHeader title={analysisSectionImprove()} sub={improvements.length > 0 ? analysisSectionImproveSub() : undefined} />
+              <View style={styles.stack}>
+                {improvements.length > 0 && <ImprovementList cards={improvements} onGo={onGo} />}
+                {watch && <WatchCardView card={watch} onGo={onGo} />}
+              </View>
+            </>
+          )}
+
+          {good.length > 0 && (
+            <>
+              <SectionHeader title={analysisSectionGood()} />
+              <GoodList sentences={good} />
+            </>
+          )}
+        </View>
       )}
 
-      {good.length > 0 && (
-        <>
-          <SectionHeader title={analysisSectionGood()} />
-          <GoodList sentences={good} />
-        </>
+      {tab === 'spending' && (
+        <View testID="analysis-tab-spending">
+          <SpendingCard categories={data.spending.categories} total={data.spending.total} hidden={hidden} spaced={false} />
+          <BudgetBars budgets={budgets} hidden={hidden} />
+        </View>
       )}
 
-      <SectionHeader title={analysisSectionTrend()} />
-      <TrendCard points={data.trend} untilText={partial ? analysisTrendUntil(formatDayMonth(data.today)) : null} />
+      {tab === 'trend' && (
+        <View testID="analysis-tab-trend">
+          <SectionHeader title={analysisSectionTrend()} first />
+          <TrendCard points={data.trend} untilText={partial ? analysisTrendUntil(formatDayMonth(data.today)) : null} />
+        </View>
+      )}
     </View>
   );
 }
@@ -109,6 +167,7 @@ export default function AnalysisScreen() {
   const startDay = useMonthStartDay();
   const [selected, setSelected] = useState<string | null>(null); // null = the running period
   const [monthSheetOpen, setMonthSheetOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>('overview');
   const query = useAnalysis(selected);
   const data = query.data;
 
@@ -145,13 +204,14 @@ export default function AnalysisScreen() {
           ) : undefined
         }
       />
+      <Text style={styles.subtitle}>{analysisSubtitle()}</Text>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         {data ? (
           <>
             <Text style={styles.range} accessibilityLabel={`${monthLabel(data.period)}. ${analysisPeriodRange(formatDateRangeCompact(data.rangeStart, data.rangeEnd), data.running)}`} testID="analysis-period-range">
               {analysisPeriodRange(formatDateRangeCompact(data.rangeStart, data.rangeEnd), data.running)}
             </Text>
-            <Body data={data} hidden={hidden} onGo={go} onHow={() => router.push('/analysis/how' as never)} onAdd={() => router.push('/tx/add' as never)} />
+            <Body data={data} hidden={hidden} tab={tab} onTab={setTab} onGo={go} onHow={() => router.push('/analysis/how' as never)} onAdd={() => router.push('/tx/add' as never)} />
           </>
         ) : query.isError ? (
           <View style={styles.center} testID="analysis-error">
@@ -188,8 +248,10 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, minWidth: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 12 },
   backText: { ...MonoText.body, color: MonoColors.text },
   content: { paddingHorizontal: 16 },
-  range: { ...MonoText.caption, color: MonoColors.textMeta, marginBottom: 12, paddingHorizontal: 4 },
-  stack: { gap: 12 },
+  subtitle: { ...MonoText.bodyS, color: MonoColors.textSecond, paddingHorizontal: 20, marginTop: -4, marginBottom: 12 },
+  tabs: { marginBottom: 16 },
+  range: { ...MonoText.caption, color: MonoColors.textMeta, marginBottom: 20, paddingHorizontal: 4 },
+  stack: {},
   aiGap: { marginTop: 16 },
   center: { alignItems: 'center', gap: 12, paddingVertical: 48 },
   muted: { ...MonoText.bodyS, color: MonoColors.textSecond, textAlign: 'center' },

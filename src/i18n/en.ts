@@ -4423,6 +4423,31 @@ export function analysisWeakPhrase(id: "savings" | "budget" | "emergency" | "fix
 export function analysisCalmPhrase(id: "savings" | "budget" | "emergency" | "fixed" | "wealth"): string { return ({ savings: `Spending is close to income, so little is left to save.`, budget: `A few budgets went over their limits, which is easy to adjust next period.`, emergency: `Your emergency fund is still growing, and every bit you set aside helps.`, fixed: `Fixed expenses take a large share of income, so they are worth reviewing.`, wealth: `Your net worth has been moving up and down lately.` })[id]; }
 export function analysisAddMissing(missing: string): string { return `Add ${missing} so the score is more complete.`; }
 export function analysisSectionTrend(): string { return `Score over 6 months`; }
+export function analysisSubtitle(): string { return 'Track your financial health and discover insights.'; }
+export function analysisTabsA11y(): string { return 'Analysis sections'; }
+export function analysisTabOverview(): string { return 'Overview'; }
+export function analysisTabScore(): string { return 'Score'; }
+export function analysisTabSpending(): string { return 'Spending'; }
+export function analysisTabTrend(): string { return 'Trend'; }
+export function analysisKpiBalance(): string { return 'Total balance'; }
+export function analysisKpiIncome(): string { return 'Total income'; }
+export function analysisKpiExpense(): string { return 'Total expense'; }
+export function analysisKpiCashflow(): string { return 'Cash flow'; }
+export function analysisKpiA11y(label: string, amount: string, change: string | null): string { return `${label}: ${amount}${change ? `, ${change}` : ''}`; }
+export function analysisKpiFoot(month: string, running: boolean): string { return running ? `Change against the same days of ${month}` : `Change against ${month}`; }
+export function analysisSpendingTitle(): string { return 'Spending overview'; }
+export function analysisSpendingEmpty(): string { return 'No spending in this period.'; }
+export function analysisSeeDetails(): string { return 'See details'; }
+export function analysisTrendLegendScore(): string { return 'Score'; }
+export function analysisTrendLegendEstimate(): string { return 'Estimate'; }
+export function analysisTrendEstimate(month: string): string { return `${month} · estimate`; }
+export function analysisTrendForecastNote(): string { return 'Grey bars: an estimate from the trend of your scores, not a promise.'; }
+export function analysisTrendForecastA11y(list: string): string { return `Estimate from the trend: ${list}`; }
+export function analysisSpendingTotal(): string { return 'Total'; }
+export function analysisInsightsTitle(): string { return 'Insights'; }
+export function analysisBudgetsTitle(): string { return 'Budgets'; }
+export function analysisBudgetsNone(): string { return 'No budgets set for this period.'; }
+export function analysisBudgetLine(spent: string, limit: string): string { return `${spent} of ${limit}`; }
 export function analysisTrendUntil(date: string): string { return `* until ${date}`; }
 export function analysisTrendColMonth(): string { return `Month`; }
 export function analysisTrendColScore(): string { return `Score`; }

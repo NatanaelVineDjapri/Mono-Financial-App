@@ -44,6 +44,15 @@ const OCTOBER: InsightInput = {
   daysLeft: 3,
 };
 
+const SPENDING: AnalysisData['spending'] = {
+  categories: [
+    { id: 4, label: 'Food & drink', icon: 'food', amountIdr: 1_425_000, shareBp: 5000, color: '#C7CDD6' },
+    { id: 1, label: 'Shopping', icon: 'shopping', amountIdr: 812_000, shareBp: 2850, color: '#9AA3B0' },
+    { id: 2, label: 'Bills', icon: 'bills', amountIdr: 1_150_000, shareBp: 2150, color: '#7A828E' },
+  ],
+  total: 3_387_000,
+};
+
 const TREND: TrendPoint[] = [
   { period: '2026-05', score: null, band: null, partial: false },
   { period: '2026-06', score: 52, band: 'weak', partial: false },
@@ -73,13 +82,22 @@ function dataFor(input: InsightInput, patch: Partial<AnalysisData> = {}): Analys
     previousPeriod: '2026-09',
     previousScore: 77,
     trend: TREND,
+    spending: SPENDING,
+    comparison: { income: 6_000_000, expense: 4_500_000 },
     ...patch,
   };
 }
 
-async function show(data: AnalysisData | undefined, extra: Partial<ReturnType<typeof useAnalysis>> = {}) {
+// The screen opens on its overview; most checks are about the score's own tab, so that is where `show` goes
+// unless a test names another one.
+type TabName = 'overview' | 'score' | 'spending' | 'trend';
+const TAB_LABEL: Record<TabName, string> = { overview: 'Ringkasan', score: 'Skor', spending: 'Pengeluaran', trend: 'Tren' };
+
+async function show(data: AnalysisData | undefined, extra: Partial<ReturnType<typeof useAnalysis>> = {}, tab: TabName = 'score') {
   mockUseAnalysis.mockReturnValue({ data, isError: false, refetch: jest.fn(), ...extra } as unknown as ReturnType<typeof useAnalysis>);
-  return await render(<SafeAreaProvider initialMetrics={METRICS}><AnalysisScreen /></SafeAreaProvider>);
+  const view = await render(<SafeAreaProvider initialMetrics={METRICS}><AnalysisScreen /></SafeAreaProvider>);
+  if (data && data.analysis.result.eligible && tab !== 'overview') await fireEvent.press(screen.getByLabelText(TAB_LABEL[tab]));
+  return view;
 }
 
 // The text inside a rendered element, read from its props (nested elements included).
@@ -152,11 +170,34 @@ describe('the October 2026 score (board Analyze)', () => {
   });
 
   test('six months: bars and, beneath them, the exact values with the running month starred', async () => {
-    await show(dataFor(OCTOBER));
+    await show(dataFor(OCTOBER), {}, 'trend');
     expect(screen.getByLabelText(/Skor kesehatan keuangan 6 bulan terakhir: .*October 83/)).toBeTruthy();
     expect(text('analysis-trend-row-2026-10')).toBe('October *83Sehat');
     expect(text('analysis-trend-row-2026-05')).toContain('Belum cukup data');
     expect(screen.getByText('* sampai 28 Oct')).toBeTruthy();
+  });
+
+  test('the trend goes on for two months as a dashed estimate, written in the table too and called an estimate', async () => {
+    await show(dataFor(OCTOBER), {}, 'trend');
+    // 52, 61, 70, 77, 83 (months 1 to 5) fit y = 45,2 + 7,8x: month 6 is 92, month 7 is 99,8 (100)
+    expect(text('analysis-trend-estimate-2026-11')).toBe('November · perkiraan92');
+    expect(text('analysis-trend-estimate-2026-12')).toBe('December · perkiraan100');
+    expect(screen.getByTestId('analysis-trend-forecast-note')).toBeTruthy();
+    expect(screen.getByLabelText(/Perkiraan dari tren: November 92, December 100/)).toBeTruthy();
+  });
+
+  test('with fewer than three scored months there is no estimate', async () => {
+    const trend: TrendPoint[] = [
+      { period: '2026-05', score: null, band: null, partial: false },
+      { period: '2026-06', score: null, band: null, partial: false },
+      { period: '2026-07', score: null, band: null, partial: false },
+      { period: '2026-08', score: null, band: null, partial: false },
+      { period: '2026-09', score: 77, band: 'fair', partial: false },
+      { period: '2026-10', score: 83, band: 'healthy', partial: true },
+    ];
+    await show(dataFor(OCTOBER, { trend }), {}, 'trend');
+    expect(screen.queryByTestId('analysis-trend-forecast-note')).toBeNull();
+    expect(screen.queryByTestId('analysis-trend-estimate-2026-11')).toBeNull();
   });
 
   test('"Cara menghitung" opens the how-to page', async () => {
@@ -172,6 +213,71 @@ describe('the October 2026 score (board Analyze)', () => {
     await show(dataFor(OCTOBER));
     expect(screen.queryByText(/Rp8\.880\.000/)).toBeNull();
     expect(screen.queryByText(/Rp812\.000/)).toBeNull();
+  });
+});
+
+describe('the tabs and the overview (board Analyze, redesigned)', () => {
+  test('it opens on the overview: the score, four figures with their change, the donut and the insights', async () => {
+    await show(dataFor(OCTOBER), {}, 'overview');
+    expect(screen.getByTestId('analysis-tab-overview')).toBeTruthy();
+    expect(text('analysis-ring-value')).toBe('83');
+    expect(text('analysis-band')).toBe('Sehat');
+    // balance +57,53 %, income +25 %, expense -5,40 %, cash flow 3.243.000 against 1.500.000
+    expect(screen.getByTestId('analysis-kpi-balance').props.accessibilityLabel).toBe('Total saldo: Rp8.880.000, +57,53%');
+    expect(screen.getByTestId('analysis-kpi-income').props.accessibilityLabel).toBe('Total pemasukan: Rp7.500.000, +25,00%');
+    expect(screen.getByTestId('analysis-kpi-expense').props.accessibilityLabel).toBe('Total pengeluaran: Rp4.257.000, −5,40%');
+    expect(screen.getByTestId('analysis-kpi-cashflow').props.accessibilityLabel).toBe('Arus kas: +Rp3.243.000, +116,20%');
+    expect(screen.getByText('Perubahan dibanding hari yang sama di September')).toBeTruthy();
+    expect(screen.getByTestId('analysis-spending')).toBeTruthy();
+    expect(screen.getByText('Food & drink')).toBeTruthy();
+    expect(screen.getByText('50,00%')).toBeTruthy();
+    expect(screen.getByTestId('analysis-insights')).toBeTruthy();
+  });
+
+  test('a rise in income is the only green in a figure; the expense change is never coloured', async () => {
+    await show(dataFor(OCTOBER), {}, 'overview');
+    expect(JSON.stringify(screen.getByTestId('analysis-kpi-income-change').props.style)).toContain('#4ADE80');
+    expect(JSON.stringify(screen.getByTestId('analysis-kpi-expense-change').props.style)).not.toMatch(/#4ADE80|#FF6B6B/);
+  });
+
+  test('with nothing earlier to compare with there is no change on any figure', async () => {
+    await show(dataFor(OCTOBER, { comparison: null }), {}, 'overview');
+    expect(screen.queryByTestId('analysis-kpi-income-change')).toBeNull();
+    expect(screen.queryByTestId('analysis-kpi-expense-change')).toBeNull();
+    expect(screen.queryByText(/Perubahan dibanding/)).toBeTruthy(); // the balance still has its own change
+  });
+
+  test('the ring and "Lihat rincian" lead to the other tabs', async () => {
+    await show(dataFor(OCTOBER), {}, 'overview');
+    await fireEvent.press(screen.getByTestId('analysis-spending-details'));
+    expect(screen.getByTestId('analysis-tab-spending')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Ringkasan'));
+    await fireEvent.press(screen.getByTestId('analysis-overview-ring'));
+    expect(screen.getByTestId('analysis-tab-score')).toBeTruthy();
+  });
+
+  test('an insight opens what it is about', async () => {
+    await show(dataFor(OCTOBER), {}, 'overview');
+    await fireEvent.press(screen.getAllByTestId('analysis-insight-improve')[0]);
+    expect(mockPush).toHaveBeenCalled();
+  });
+
+  test('spending: the donut table and every budget with what is used, the over one marked', async () => {
+    await show(dataFor(OCTOBER), {}, 'spending');
+    expect(screen.getByTestId('analysis-spending')).toBeTruthy();
+    expect(screen.getByTestId('analysis-budget-4').props.children).toBeTruthy();
+    expect(screen.getByText('Rp812.000 dari Rp700.000')).toBeTruthy();
+    expect(screen.getByText('Rp1.425.000 dari Rp1.800.000')).toBeTruthy();
+  });
+
+  test('hidden amounts hide the figures, their changes and the donut values', async () => {
+    await act(async () => {
+      useHideAmounts.setState({ hidden: true });
+    });
+    await show(dataFor(OCTOBER), {}, 'overview');
+    expect(screen.queryByText(/Rp8\.880\.000/)).toBeNull();
+    expect(screen.queryByText(/57,53/)).toBeNull();
+    expect(screen.queryByText(/Rp1\.425\.000/)).toBeNull();
   });
 });
 

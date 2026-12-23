@@ -12,6 +12,8 @@ import { MonoText } from '@/theme/typography';
 
 export const RING_SIZE = 128;
 const STROKE = 10;
+// The big ring of the score on top of the screen: bigger figure, thicker line.
+const strokeFor = (size: number) => (size >= 160 ? 12 : STROKE);
 export const FILL_MS = 600;
 
 function arcPath(size: number, stroke: number, sweepDeg: number): string {
@@ -69,21 +71,24 @@ export interface ScoreRingProps {
   outOfLabel: string;
   accessibilityLabel: string;
   centerLabel?: string; // shown instead of the figure when there is no score
+  size?: number; // default RING_SIZE
   testID?: string;
 }
 
-export function ScoreRing({ score, outOfLabel, accessibilityLabel, centerLabel, testID }: ScoreRingProps) {
+export function ScoreRing({ score, outOfLabel, accessibilityLabel, centerLabel, size = RING_SIZE, testID }: ScoreRingProps) {
   const reducedMotion = useReducedMotion();
   const fill = useRingFill(score ?? 0, reducedMotion);
   const sweep = Math.max(0, Math.min(359.9, (fill / 100) * 360));
-  const track = arcPath(RING_SIZE, STROKE, 359.9);
+  const stroke = strokeFor(size);
+  const big = size >= 160;
+  const track = arcPath(size, stroke, 359.9);
 
   return (
-    <View style={styles.wrap} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} testID={testID}>
+    <View style={[styles.wrap, { width: size, height: size }]} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} testID={testID}>
       {Platform.OS === 'web' ? null : (
-        <Canvas style={styles.canvas}>
-          <Path path={track} color={MonoColors.border} style="stroke" strokeWidth={STROKE} strokeCap="round" />
-          {sweep > 0.5 && <Path path={arcPath(RING_SIZE, STROKE, sweep)} color={MonoColors.accent} style="stroke" strokeWidth={STROKE} strokeCap="round" />}
+        <Canvas style={[styles.canvas, { width: size, height: size }]}>
+          <Path path={track} color={MonoColors.border} style="stroke" strokeWidth={stroke} strokeCap="round" />
+          {sweep > 0.5 && <Path path={arcPath(size, stroke, sweep)} color={MonoColors.accent} style="stroke" strokeWidth={stroke} strokeCap="round" />}
         </Canvas>
       )}
       <View style={styles.center} pointerEvents="none">
@@ -95,7 +100,7 @@ export function ScoreRing({ score, outOfLabel, accessibilityLabel, centerLabel, 
         ) : (
           <>
             {/* the written figure is the real value, not the animated one */}
-            <Text style={styles.score} testID={testID ? `${testID}-value` : undefined}>{score}</Text>
+            <Text style={[styles.score, big && styles.scoreBig]} testID={testID ? `${testID}-value` : undefined}>{score}</Text>
             <Text style={styles.of}>{outOfLabel}</Text>
           </>
         )}
@@ -110,5 +115,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   score: { ...MonoText.figureXL, color: MonoColors.text },
   dash: { ...MonoText.figureXL, color: MonoColors.textMeta },
+  scoreBig: { fontSize: 60, lineHeight: 66, letterSpacing: -0.6 },
   of: { ...MonoText.caption, color: MonoColors.textMeta },
 });

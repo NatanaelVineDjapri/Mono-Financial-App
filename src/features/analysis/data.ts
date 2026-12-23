@@ -4,12 +4,13 @@
 //
 // Net worth history comes from v_net_worth_by_month, which is per calendar month end, the same as Reports; with
 // a month start day other than 1 the series is therefore read at calendar month ends.
-import { daysBetween, periodEnd, periodOfDate, periodStart, previousPeriod } from '@/core/date';
+import { addDays, daysBetween, periodEnd, periodOfDate, periodStart, previousPeriod } from '@/core/date';
 import type { Db } from '@/data/db/types';
 import * as analysisRepo from '@/data/repo/analysis';
 import { listBudgetStatus } from '@/data/repo/budgets';
 import { monthlyRecurringEstimate } from '@/data/repo/recurring';
-import { listPeriodFlow, type PeriodFlowRow } from '@/data/repo/reports';
+import { getFlowBetween, listPeriodFlow, type PeriodFlowRow } from '@/data/repo/reports';
+import { getCategoryStats, type CategoryStatsResult } from '@/domain/categoryStats';
 import { getNetWorth, getNetWorthHistory } from '@/domain/net-worth';
 import { getMonthStartDay } from '@/domain/transactionsList';
 import { buildInsights, computeHealth, type HealthBand, type HealthResult, type Insights, type InsightInput } from '@/domain/health';
@@ -31,6 +32,13 @@ export interface TrendPoint {
   partial: boolean; // the running period, scored up to today
 }
 
+// The previous period over the same stretch as this one (the same number of days from its start while this one is
+// still running, the whole period once it is over). null when nothing was recorded then: there is no change to show.
+export interface PeriodComparison {
+  income: number;
+  expense: number;
+}
+
 export interface AnalysisData {
   period: string;
   currentPeriod: string;
@@ -43,6 +51,8 @@ export interface AnalysisData {
   previousPeriod: string;
   previousScore: number | null; // only when the previous period could be scored
   trend: TrendPoint[];
+  spending: CategoryStatsResult; // the period's expenses by category (four largest and the rest), for the donut
+  comparison: PeriodComparison | null;
 }
 
 interface Shared {
@@ -137,10 +147,22 @@ export async function getAnalysis(db: Db, requestedPeriod: string, todayIso: str
   const analysis = byPeriod.get(period) as PeriodAnalysis;
   const previousResult = (byPeriod.get(prevPeriod) as PeriodAnalysis).result;
 
+  const running = period === currentPeriod;
+  const rangeStart = periodStart(period, startDay);
+  const rangeEnd = running && today < periodEnd(period, startDay) ? today : periodEnd(period, startDay);
+  const prevStart = periodStart(prevPeriod, startDay);
+  const prevEnd = periodEnd(prevPeriod, startDay);
+  const sameStretchEnd = addDays(prevStart, daysBetween(rangeStart, rangeEnd));
+  const [spending, previousFlow] = await Promise.all([
+    getCategoryStats(db, period, 'expense', false),
+    getFlowBetween(db, prevStart, running && sameStretchEnd < prevEnd ? sameStretchEnd : prevEnd),
+  ]);
+  const comparison = previousFlow.income === 0 && previousFlow.expense === 0 ? null : previousFlow;
+
   return {
     period,
     currentPeriod,
-    running: period === currentPeriod,
+    running,
     rangeStart: periodStart(period, startDay),
     rangeEnd: period === currentPeriod && today < periodEnd(period, startDay) ? today : periodEnd(period, startDay),
     today,
@@ -148,6 +170,8 @@ export async function getAnalysis(db: Db, requestedPeriod: string, todayIso: str
     analysis,
     previousPeriod: prevPeriod,
     previousScore: previousResult.eligible ? previousResult.score : null,
+    spending,
+    comparison,
     trend: trendPeriods.map(p => {
       const r = (byPeriod.get(p) as PeriodAnalysis).result;
       return { period: p, score: r.eligible ? r.score : null, band: r.eligible ? r.band : null, partial: p === currentPeriod && today < periodEnd(p, startDay) };

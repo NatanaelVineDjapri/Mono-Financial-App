@@ -4420,6 +4420,31 @@ export function analysisWeakPhrase(id: "savings" | "budget" | "emergency" | "fix
 export function analysisCalmPhrase(id: "savings" | "budget" | "emergency" | "fixed" | "wealth"): string { return ({ savings: `Pengeluaran hampir sama dengan pemasukan, jadi hanya sedikit yang tersisa untuk ditabung.`, budget: `Beberapa anggaran melewati batas, dan itu bisa disesuaikan di periode berikutnya.`, emergency: `Dana daruratmu masih bertumbuh, dan setiap yang kamu sisihkan membantu.`, fixed: `Pengeluaran tetap mengambil porsi besar dari pemasukan, jadi layak ditinjau.`, wealth: `Kekayaan bersihmu belakangan naik turun.` })[id]; }
 export function analysisAddMissing(missing: string): string { return `Tambahkan ${missing} supaya skor lebih lengkap.`; }
 export function analysisSectionTrend(): string { return `Skor 6 bulan`; }
+export function analysisSubtitle(): string { return 'Pantau kesehatan keuanganmu dan temukan wawasan.'; }
+export function analysisTabsA11y(): string { return 'Bagian analisis'; }
+export function analysisTabOverview(): string { return 'Ringkasan'; }
+export function analysisTabScore(): string { return 'Skor'; }
+export function analysisTabSpending(): string { return 'Pengeluaran'; }
+export function analysisTabTrend(): string { return 'Tren'; }
+export function analysisKpiBalance(): string { return 'Total saldo'; }
+export function analysisKpiIncome(): string { return 'Total pemasukan'; }
+export function analysisKpiExpense(): string { return 'Total pengeluaran'; }
+export function analysisKpiCashflow(): string { return 'Arus kas'; }
+export function analysisKpiA11y(label: string, amount: string, change: string | null): string { return `${label}: ${amount}${change ? `, ${change}` : ''}`; }
+export function analysisKpiFoot(month: string, running: boolean): string { return running ? `Perubahan dibanding hari yang sama di ${month}` : `Perubahan dibanding ${month}`; }
+export function analysisSpendingTitle(): string { return 'Ringkasan pengeluaran'; }
+export function analysisSpendingEmpty(): string { return 'Belum ada pengeluaran di periode ini.'; }
+export function analysisSeeDetails(): string { return 'Lihat rincian'; }
+export function analysisTrendLegendScore(): string { return 'Skor'; }
+export function analysisTrendLegendEstimate(): string { return 'Perkiraan'; }
+export function analysisTrendEstimate(month: string): string { return `${month} · perkiraan`; }
+export function analysisTrendForecastNote(): string { return 'Batang abu-abu: perkiraan dari tren skormu, bukan jaminan.'; }
+export function analysisTrendForecastA11y(list: string): string { return `Perkiraan dari tren: ${list}`; }
+export function analysisSpendingTotal(): string { return 'Total'; }
+export function analysisInsightsTitle(): string { return 'Wawasan'; }
+export function analysisBudgetsTitle(): string { return 'Anggaran'; }
+export function analysisBudgetsNone(): string { return 'Belum ada anggaran di periode ini.'; }
+export function analysisBudgetLine(spent: string, limit: string): string { return `${spent} dari ${limit}`; }
 export function analysisTrendUntil(date: string): string { return `* sampai ${date}`; }
 export function analysisTrendColMonth(): string { return `Bulan`; }
 export function analysisTrendColScore(): string { return `Skor`; }
