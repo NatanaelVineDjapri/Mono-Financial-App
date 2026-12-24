@@ -16,6 +16,7 @@ export interface AccountFormValues {
   openingBalance: number;
   openingDate: string;
   icon: string | null;
+  isLiquid: boolean; // the person's tick: money she can use right away
 }
 
 export interface AccountValidationContext {

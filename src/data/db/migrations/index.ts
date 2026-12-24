@@ -22,6 +22,7 @@ import { excludeAdjustmentsFromBudget } from './v20_budget_without_adjustments';
 import { addAccountCardImages } from './v21_account_card_images';
 import { addLocationSources } from './v22_location_sources';
 import { ensureLocationSources } from './v23_ensure_location_sources';
+import { addAccountLiquidity } from './v24_account_liquidity';
 
 export type Migration = (db: Db) => Promise<void>;
 
@@ -79,6 +80,7 @@ export const migrations: Record<number, Migration> = {
   20: addAccountCardImages,
   21: addLocationSources,
   22: ensureLocationSources,
+  23: addAccountLiquidity,
 };
 
 // The schema_version a database reaches once every migration above has run (never written by hand).

@@ -3,7 +3,7 @@ import { MAX_NAME_LENGTH, MAX_OPENING_BALANCE, accountErrorFor, validateAccount,
 const TODAY = '2026-10-28';
 
 function values(overrides: Partial<AccountFormValues> = {}): AccountFormValues {
-  return { name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: '2026-01-01', icon: 'bca', ...overrides };
+  return { name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: '2026-01-01', icon: 'bca', isLiquid: true, ...overrides };
 }
 
 const codes = (v: AccountFormValues, ctx = { today: TODAY, otherNames: [] as string[] }) => validateAccount(v, ctx).map(e => e.code);

@@ -64,9 +64,9 @@ function AccountEditScreen() {
     if (!data) return null;
     if (data.edit) {
       const e = data.edit;
-      return { name: e.name, type: e.type as PlainAccountType, openingBalance: e.openingBalance, openingDate: e.openingDate, icon: e.icon };
+      return { name: e.name, type: e.type as PlainAccountType, openingBalance: e.openingBalance, openingDate: e.openingDate, icon: e.icon, isLiquid: e.isLiquid };
     }
-    return { name: '', type: 'bank', openingBalance: 0, openingDate: today, icon: null };
+    return { name: '', type: 'bank', openingBalance: 0, openingDate: today, icon: null, isLiquid: true };
   }, [data, today]);
 
   const context = useMemo<AccountValidationContext | null>(() => {

@@ -1,4 +1,4 @@
-import { openTestDb } from '../../db/openTestDb';
+import { openMigratedTestDb, openTestDb } from '../../db/openTestDb';
 import { addPocket, archivePocket, createAccount, getAccount, getPocket, listAccounts, listAccountsForOverview, listPockets, reorderAccounts, updateAccount } from '../accounts';
 
 const NOW = '2026-01-01T00:00:00+07:00';
@@ -59,7 +59,7 @@ describe('accounts repo', () => {
   });
 
   test('reorderAccounts updates sort_order in a transaction', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb(); // the overview also reads the liquid tick, which came with migration 24
     const a = await createAccount(db, { name: 'A', type: 'cash', openingBalance: 0, openingDate: '2026-01-01' }, NOW);
     const b = await createAccount(db, { name: 'B', type: 'cash', openingBalance: 0, openingDate: '2026-01-01' }, NOW);
     const c = await createAccount(db, { name: 'C', type: 'cash', openingBalance: 0, openingDate: '2026-01-01' }, NOW);

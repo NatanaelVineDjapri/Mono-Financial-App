@@ -50,10 +50,10 @@ const SAMPLE: AccountsOverview = {
   incomplete: false,
   accountCount: 4,
   groups: [
-    { type: 'bank', subtotal: 6842500, accounts: [{ id: 1, name: 'BCA Tabungan', type: 'bank', icon: 'bca', balance: 6842500, missingRates: 0 }] },
-    { type: 'cash', subtotal: 450000, accounts: [{ id: 2, name: 'Cash wallet', type: 'cash', icon: 'cash', balance: 450000, missingRates: 0 }] },
-    { type: 'ewallet', subtotal: 312500, accounts: [{ id: 3, name: 'GoPay', type: 'ewallet', icon: 'gopay', balance: 312500, missingRates: 0 }] },
-    { type: 'savings', subtotal: 1275000, accounts: [{ id: 4, name: 'Jago Pocket', type: 'savings', icon: 'jago', balance: 1275000, missingRates: 0 }] },
+    { type: 'bank', subtotal: 6842500, accounts: [{ id: 1, name: 'BCA Tabungan', type: 'bank', icon: 'bca', isLiquid: true, balance: 6842500, missingRates: 0 }] },
+    { type: 'cash', subtotal: 450000, accounts: [{ id: 2, name: 'Cash wallet', type: 'cash', icon: 'cash', isLiquid: true, balance: 450000, missingRates: 0 }] },
+    { type: 'ewallet', subtotal: 312500, accounts: [{ id: 3, name: 'GoPay', type: 'ewallet', icon: 'gopay', isLiquid: true, balance: 312500, missingRates: 0 }] },
+    { type: 'savings', subtotal: 1275000, accounts: [{ id: 4, name: 'Jago Pocket', type: 'savings', icon: 'jago', isLiquid: true, balance: 1275000, missingRates: 0 }] },
   ],
 };
 
@@ -72,6 +72,7 @@ const WITH_VALAS: AccountsOverview = {
           name: 'Valas',
           type: 'forex',
           icon: null,
+          isLiquid: true,
           balance: 6312500,
           missingRates: 0,
           pockets: [

@@ -12,6 +12,7 @@ export interface NewAccount {
   openingDate: string;
   icon?: string | null;
   sortOrder?: number;
+  isLiquid?: boolean; // default true
 }
 
 export interface AccountRow {
@@ -23,6 +24,7 @@ export interface AccountRow {
   icon: string | null;
   sort_order: number;
   archived: number;
+  is_liquid: number; // 1 = the person counts it as liquid
   created_at: string;
 }
 
@@ -36,8 +38,10 @@ export interface AccountBalance {
 }
 
 export async function createAccount(db: Db, input: NewAccount, now: string): Promise<number> {
+  // is_liquid has its own default (1: liquid), so it is only written for an account that is not.
+  const notLiquid = input.isLiquid === false;
   const result = await db.runAsync(
-    'insert into accounts (name, type, opening_balance, opening_date, icon, sort_order, created_at) values ($name, $type, $openingBalance, $openingDate, $icon, $sortOrder, $now)',
+    `insert into accounts (name, type, opening_balance, opening_date, icon, sort_order${notLiquid ? ', is_liquid' : ''}, created_at) values ($name, $type, $openingBalance, $openingDate, $icon, $sortOrder${notLiquid ? ', 0' : ''}, $now)`,
     {
       $name: input.name,
       $type: input.type,
@@ -54,7 +58,7 @@ export async function createAccount(db: Db, input: NewAccount, now: string): Pro
 export async function updateAccount(
   db: Db,
   id: number,
-  patch: Partial<Pick<NewAccount, 'name' | 'type' | 'openingBalance' | 'openingDate' | 'icon' | 'sortOrder'>> & { archived?: boolean },
+  patch: Partial<Pick<NewAccount, 'name' | 'type' | 'openingBalance' | 'openingDate' | 'icon' | 'sortOrder' | 'isLiquid'>> & { archived?: boolean },
 ): Promise<void> {
   const fields: string[] = [];
   const params: Record<string, string | number | null> = { $id: id };
@@ -64,6 +68,7 @@ export async function updateAccount(
   if (patch.openingDate !== undefined) { fields.push('opening_date = $openingDate'); params.$openingDate = patch.openingDate; }
   if (patch.icon !== undefined) { fields.push('icon = $icon'); params.$icon = patch.icon; }
   if (patch.sortOrder !== undefined) { fields.push('sort_order = $sortOrder'); params.$sortOrder = patch.sortOrder; }
+  if (patch.isLiquid !== undefined) { fields.push('is_liquid = $isLiquid'); params.$isLiquid = patch.isLiquid ? 1 : 0; }
   if (patch.archived !== undefined) { fields.push('archived = $archived'); params.$archived = patch.archived ? 1 : 0; }
   if (fields.length === 0) return;
   await db.runAsync(`update accounts set ${fields.join(', ')} where id = $id`, params);
@@ -119,11 +124,12 @@ export async function listAccountsForForm(db: Db): Promise<AccountFormRow[]> {
 export interface AccountOverviewRow extends AccountBalance {
   icon: string | null;
   sort_order: number;
+  is_liquid: number;
 }
 
 export async function listAccountsForOverview(db: Db): Promise<AccountOverviewRow[]> {
   return db.getAllAsync<AccountOverviewRow>(
-    `select vb.*, a.icon, a.sort_order
+    `select vb.*, a.icon, a.sort_order, a.is_liquid
      from v_account_balance vb
      join accounts a on a.id = vb.id
      where vb.archived = 0

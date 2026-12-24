@@ -18,6 +18,7 @@ import { countedNote, goodSentence, improvementCard, partRows, summarySentence, 
 import type { AnalysisData } from '@/features/analysis/data';
 import {
   GoodList,
+  LiquidityTrendCard,
   ImprovementList,
   NotReady,
   PartsCard,
@@ -49,6 +50,7 @@ import {
   analysisTabSpending,
   analysisTabTrend,
   analysisKpiFoot,
+  analysisLiquidityTitle,
   analysisTitle,
   monthChipAccessibilityLabel,
   analysisTrendUntil,
@@ -154,6 +156,9 @@ function Body({ data, hidden, tab, onTab, onGo, onHow, onAdd }: { data: Analysis
         <View testID="analysis-tab-trend">
           <SectionHeader title={analysisSectionTrend()} first />
           <TrendCard points={data.trend} untilText={partial ? analysisTrendUntil(formatDayMonth(data.today)) : null} />
+
+          <SectionHeader title={analysisLiquidityTitle()} />
+          <LiquidityTrendCard months={data.liquidity} hidden={hidden} targetPercent={data.liquidTargetPercent} />
         </View>
       )}
     </View>

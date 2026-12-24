@@ -58,6 +58,7 @@ export interface AccountsOverviewAccount {
   name: string;
   type: AccountType;
   icon: string | null;
+  isLiquid: boolean; // the person's tick: counts as money to use right away
   balance: number; // rupiah; for a forex account, the sum of its pockets
   missingRates: number;
   pockets?: AccountsOverviewPocket[]; // forex accounts only
@@ -80,14 +81,14 @@ export interface AccountsOverview {
 
 async function withPockets(db: Db, row: AccountOverviewRow): Promise<AccountsOverviewAccount> {
   if (row.type !== 'forex') {
-    return { id: row.id, name: row.name, type: row.type, icon: row.icon, balance: row.balance, missingRates: row.missing_rates };
+    return { id: row.id, name: row.name, type: row.type, icon: row.icon, isLiquid: row.is_liquid === 1, balance: row.balance, missingRates: row.missing_rates };
   }
   const [balances, values] = await Promise.all([repo.listPocketBalances(db, row.id), repo.listPockets(db, row.id)]);
   const valueByCurrency = new Map(values.map(v => [v.currency, v.value_idr]));
   const pockets = balances
     .filter(p => !p.archived)
     .map(p => ({ currency: p.currency, balance: p.balance, minorFactor: p.minor_factor, valueIdr: valueByCurrency.get(p.currency) ?? null }));
-  return { id: row.id, name: row.name, type: row.type, icon: row.icon, balance: row.balance, missingRates: row.missing_rates, pockets };
+  return { id: row.id, name: row.name, type: row.type, icon: row.icon, isLiquid: row.is_liquid === 1, balance: row.balance, missingRates: row.missing_rates, pockets };
 }
 
 export async function getAccountsOverview(db: Db): Promise<AccountsOverview> {

@@ -14,6 +14,7 @@ import { BankTile } from '@/components/BankCard';
 import { Button } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
+import { MonoSwitch } from '@/components/MonoSwitch';
 import { useHideAmounts } from '@/components/hide-amounts-store';
 import { formatShortDate } from '@/core/date';
 import { rp, shown } from '@/core/money';
@@ -48,6 +49,8 @@ import {
   nfcFillFromCard,
   nfcLinkedCardRow,
   nfcUnlinkRow,
+  accountLiquidHint,
+  accountLiquidLabel,
   openingBalanceHelp,
   openingBalanceLabel,
   saveButtonLabel,
@@ -277,6 +280,15 @@ export function AccountForm({ mode, initial, context, onChooseValas, valasExists
           <Text style={styles.help}>{openingBalanceHelp()}</Text>
         </View>
 
+        {/* the person's own tick: counts as money to use right away (the Overview's liquid ring, the Analysis history) */}
+        <View style={styles.liquidRow} testID="account-liquid-row">
+          <View style={styles.liquidText}>
+            <Text style={styles.cardLinkText}>{accountLiquidLabel()}</Text>
+            <Text style={styles.liquidHint}>{accountLiquidHint()}</Text>
+          </View>
+          <MonoSwitch value={values.isLiquid} onValueChange={isLiquid => set({ isLiquid })} label={accountLiquidLabel()} testID="account-liquid-switch" />
+        </View>
+
         {brands.length > 0 && (
           <View testID="account-icons">
             <Text style={styles.label}>{accountIconSectionLabel()}</Text>
@@ -412,6 +424,9 @@ const styles = StyleSheet.create({
   privacy: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   cardLink: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: FIELD_BORDER, backgroundColor: FIELD_FILL, borderRadius: 14 },
   cardLinkBody: { flex: 1 },
+  liquidRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: FIELD_BORDER, backgroundColor: FIELD_FILL, borderRadius: 14 },
+  liquidText: { flex: 1, gap: 2 },
+  liquidHint: { ...MonoText.caption, color: MonoColors.textMeta },
   cardLinkText: { ...MonoText.bodyStrong, color: MonoColors.text, flex: 1 },
   privacyText: { ...MonoText.caption, color: MonoColors.textMeta, flex: 1 },
 

@@ -26,7 +26,7 @@ export async function saveNewAccount(db: Db, values: AccountFormValues, now: str
   try {
     const id = await createAccount(
       db,
-      { name: values.name.trim(), type: values.type, openingBalance: values.openingBalance, openingDate: values.openingDate, icon: values.icon },
+      { name: values.name.trim(), type: values.type, openingBalance: values.openingBalance, openingDate: values.openingDate, icon: values.icon, isLiquid: values.isLiquid },
       now,
     );
     return { ok: true, value: { id } };
@@ -48,6 +48,7 @@ export async function saveAccountChanges(
       openingBalance: values.openingBalance,
       openingDate: values.openingDate,
       icon: values.icon,
+      isLiquid: values.isLiquid,
     });
     return { ok: true, value: null };
   } catch (error) {

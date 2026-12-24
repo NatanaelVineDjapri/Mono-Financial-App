@@ -14,6 +14,7 @@ export interface CreateAccountInput {
   openingBalance: number;
   openingDate: string;
   icon?: string | null;
+  isLiquid?: boolean;
 }
 
 export async function createAccount(db: Db, input: CreateAccountInput, now: string): Promise<number> {
@@ -30,6 +31,7 @@ export interface RenameAccountInput {
   openingBalance?: number;
   openingDate?: string;
   icon?: string | null;
+  isLiquid?: boolean;
 }
 
 export async function updateAccount(db: Db, id: number, patch: RenameAccountInput): Promise<void> {

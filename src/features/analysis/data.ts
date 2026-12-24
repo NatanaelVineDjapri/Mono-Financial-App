@@ -11,6 +11,7 @@ import { listBudgetStatus } from '@/data/repo/budgets';
 import { monthlyRecurringEstimate } from '@/data/repo/recurring';
 import { getFlowBetween, listPeriodFlow, type PeriodFlowRow } from '@/data/repo/reports';
 import { getCategoryStats, type CategoryStatsResult } from '@/domain/categoryStats';
+import { getLiquidityByMonth, getLiquidTarget, type LiquidityMonth } from '@/domain/liquidity';
 import { getNetWorth, getNetWorthHistory } from '@/domain/net-worth';
 import { getMonthStartDay } from '@/domain/transactionsList';
 import { buildInsights, computeHealth, type HealthBand, type HealthResult, type Insights, type InsightInput } from '@/domain/health';
@@ -53,6 +54,8 @@ export interface AnalysisData {
   trend: TrendPoint[];
   spending: CategoryStatsResult; // the period's expenses by category (four largest and the rest), for the donut
   comparison: PeriodComparison | null;
+  liquidTargetPercent: number | null; // the person's "at least this share liquid", whole percent
+  liquidity: LiquidityMonth[]; // the liquid / not liquid split at the end of each trend month (the person's tick on each account)
 }
 
 interface Shared {
@@ -153,9 +156,11 @@ export async function getAnalysis(db: Db, requestedPeriod: string, todayIso: str
   const prevStart = periodStart(prevPeriod, startDay);
   const prevEnd = periodEnd(prevPeriod, startDay);
   const sameStretchEnd = addDays(prevStart, daysBetween(rangeStart, rangeEnd));
-  const [spending, previousFlow] = await Promise.all([
+  const [spending, previousFlow, liquidity, liquidTargetPercent] = await Promise.all([
     getCategoryStats(db, period, 'expense', false),
     getFlowBetween(db, prevStart, running && sameStretchEnd < prevEnd ? sameStretchEnd : prevEnd),
+    getLiquidityByMonth(db, trendPeriods),
+    getLiquidTarget(db),
   ]);
   const comparison = previousFlow.income === 0 && previousFlow.expense === 0 ? null : previousFlow;
 
@@ -172,6 +177,8 @@ export async function getAnalysis(db: Db, requestedPeriod: string, todayIso: str
     previousScore: previousResult.eligible ? previousResult.score : null,
     spending,
     comparison,
+    liquidity,
+    liquidTargetPercent,
     trend: trendPeriods.map(p => {
       const r = (byPeriod.get(p) as PeriodAnalysis).result;
       return { period: p, score: r.eligible ? r.score : null, band: r.eligible ? r.band : null, partial: p === currentPeriod && today < periodEnd(p, startDay) };

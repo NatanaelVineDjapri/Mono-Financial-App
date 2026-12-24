@@ -53,6 +53,15 @@ const SPENDING: AnalysisData['spending'] = {
   total: 3_387_000,
 };
 
+const LIQUIDITY: AnalysisData['liquidity'] = [
+  { period: '2026-05', liquid: 0, notLiquid: 0, total: 0, liquidBp: 0, notLiquidBp: 0 },
+  { period: '2026-06', liquid: 4_000_000, notLiquid: 1_000_000, total: 5_000_000, liquidBp: 8000, notLiquidBp: 2000 },
+  { period: '2026-07', liquid: 4_500_000, notLiquid: 1_500_000, total: 6_000_000, liquidBp: 7500, notLiquidBp: 2500 },
+  { period: '2026-08', liquid: 5_000_000, notLiquid: 1_500_000, total: 6_500_000, liquidBp: 7692, notLiquidBp: 2308 },
+  { period: '2026-09', liquid: 5_500_000, notLiquid: 2_000_000, total: 7_500_000, liquidBp: 7333, notLiquidBp: 2667 },
+  { period: '2026-10', liquid: 7_605_000, notLiquid: 1_275_000, total: 8_880_000, liquidBp: 8564, notLiquidBp: 1436 },
+];
+
 const TREND: TrendPoint[] = [
   { period: '2026-05', score: null, band: null, partial: false },
   { period: '2026-06', score: 52, band: 'weak', partial: false },
@@ -84,6 +93,8 @@ function dataFor(input: InsightInput, patch: Partial<AnalysisData> = {}): Analys
     trend: TREND,
     spending: SPENDING,
     comparison: { income: 6_000_000, expense: 4_500_000 },
+    liquidity: LIQUIDITY,
+    liquidTargetPercent: null,
     ...patch,
   };
 }
@@ -184,6 +195,38 @@ describe('the October 2026 score (board Analyze)', () => {
     expect(text('analysis-trend-estimate-2026-12')).toBe('December · perkiraan100');
     expect(screen.getByTestId('analysis-trend-forecast-note')).toBeTruthy();
     expect(screen.getByLabelText(/Perkiraan dari tren: November 92, December 100/)).toBeTruthy();
+  });
+
+  test('liquid money over the same months: a bar each, and beneath them the liquid amount and its share', async () => {
+    await show(dataFor(OCTOBER), {}, 'trend');
+    expect(screen.getByTestId('analysis-liquidity')).toBeTruthy();
+    expect(screen.getByLabelText(/Porsi likuid per bulan: .*October 85,64%/)).toBeTruthy();
+    const october = text('analysis-liquidity-row-2026-10');
+    expect(october).toContain('Rp7.605.000');
+    expect(october).toContain('85,64%');
+    expect(text('analysis-liquidity-row-2026-06')).toContain('80,00%');
+    // a month before there was any money says so instead of 0 %
+    expect(text('analysis-liquidity-row-2026-05')).toContain('belum ada uang');
+  });
+
+  test('a liquid target is written above the bars, and without one nothing is said', async () => {
+    await show(dataFor(OCTOBER, { liquidTargetPercent: 70 }), {}, 'trend');
+    expect(text('analysis-liquidity-target')).toBe('Target: minimal 70% likuid');
+    expect(screen.getByTestId('analysis-liquidity-bars')).toBeTruthy();
+  });
+
+  test('no liquid target, no target line', async () => {
+    await show(dataFor(OCTOBER), {}, 'trend');
+    expect(screen.queryByTestId('analysis-liquidity-target')).toBeNull();
+  });
+
+  test('hidden amounts hide the liquid figures and shares too', async () => {
+    await act(async () => {
+      useHideAmounts.setState({ hidden: true });
+    });
+    await show(dataFor(OCTOBER), {}, 'trend');
+    expect(text('analysis-liquidity-row-2026-10')).not.toMatch(/Rp7\.605|85,64/);
+    expect(screen.queryByLabelText(/85,64/)).toBeNull();
   });
 
   test('with fewer than three scored months there is no estimate', async () => {

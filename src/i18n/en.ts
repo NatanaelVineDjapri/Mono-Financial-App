@@ -4438,6 +4438,32 @@ export function analysisKpiFoot(month: string, running: boolean): string { retur
 export function analysisSpendingTitle(): string { return 'Spending overview'; }
 export function analysisSpendingEmpty(): string { return 'No spending in this period.'; }
 export function analysisSeeDetails(): string { return 'See details'; }
+export function liquidTargetNowTitle(): string { return 'Right now'; }
+export function liquidTargetTitle(): string { return 'Liquid target'; }
+export function liquidTargetField(): string { return 'Minimum liquid share (%)'; }
+export function liquidTargetHelper(): string { return 'The least share of your money you want to keep liquid, from 1 to 100.'; }
+export function liquidTargetInvalid(): string { return 'Enter a whole number from 1 to 100.'; }
+export function liquidTargetSave(): string { return 'Save target'; }
+export function liquidTargetRemove(): string { return 'Remove target'; }
+export function liquidTargetSet(): string { return 'Set a liquid target'; }
+export function liquidTargetEditA11y(): string { return 'Change the liquid target'; }
+export function liquidTargetLine(percent: number): string { return `Target: at least ${percent}% liquid`; }
+export function liquidTargetMet(): string { return 'On target'; }
+export function liquidTargetBelow(points: string): string { return `${points} points below the target`; }
+export function liquidTargetBelowPlain(): string { return 'Below the target'; }
+export function accountLiquidLabel(): string { return 'Liquid'; }
+export function accountLiquidHint(): string { return 'Money you can use right away. Switch it off for savings you do not touch.'; }
+export function liquidityTitle(): string { return 'Liquid and not liquid'; }
+export function liquidityCaption(): string { return 'By your ticks on each account'; }
+export function liquidLabel(): string { return 'Liquid'; }
+export function notLiquidLabel(): string { return 'Not liquid'; }
+export function liquidityA11y(values: string): string { return `Liquid and not liquid money: ${values}`; }
+export function liquidityHint(): string { return 'Mark an account as not liquid when you edit it.'; }
+export function analysisLiquidityTitle(): string { return 'Liquid money over 6 months'; }
+export function analysisLiquidityCaption(): string { return 'The share of your money that is liquid, at the end of each month'; }
+export function analysisLiquidityA11y(list: string): string { return `Liquid share by month: ${list}`; }
+export function analysisLiquidityColShare(): string { return 'Share'; }
+export function analysisLiquidityNone(): string { return 'no money yet'; }
 export function analysisTrendLegendScore(): string { return 'Score'; }
 export function analysisTrendLegendEstimate(): string { return 'Estimate'; }
 export function analysisTrendEstimate(month: string): string { return `${month} · estimate`; }

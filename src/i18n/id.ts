@@ -4435,6 +4435,32 @@ export function analysisKpiFoot(month: string, running: boolean): string { retur
 export function analysisSpendingTitle(): string { return 'Ringkasan pengeluaran'; }
 export function analysisSpendingEmpty(): string { return 'Belum ada pengeluaran di periode ini.'; }
 export function analysisSeeDetails(): string { return 'Lihat rincian'; }
+export function liquidTargetNowTitle(): string { return 'Saat ini'; }
+export function liquidTargetTitle(): string { return 'Target likuid'; }
+export function liquidTargetField(): string { return 'Porsi likuid minimal (%)'; }
+export function liquidTargetHelper(): string { return 'Porsi uangmu yang paling sedikit ingin kamu jaga tetap likuid, dari 1 sampai 100.'; }
+export function liquidTargetInvalid(): string { return 'Masukkan bilangan bulat dari 1 sampai 100.'; }
+export function liquidTargetSave(): string { return 'Simpan target'; }
+export function liquidTargetRemove(): string { return 'Hapus target'; }
+export function liquidTargetSet(): string { return 'Atur target likuid'; }
+export function liquidTargetEditA11y(): string { return 'Ubah target likuid'; }
+export function liquidTargetLine(percent: number): string { return `Target: minimal ${percent}% likuid`; }
+export function liquidTargetMet(): string { return 'Sesuai target'; }
+export function liquidTargetBelow(points: string): string { return `${points} poin di bawah target`; }
+export function liquidTargetBelowPlain(): string { return 'Di bawah target'; }
+export function accountLiquidLabel(): string { return 'Likuid'; }
+export function accountLiquidHint(): string { return 'Uang yang bisa langsung dipakai. Matikan untuk tabungan yang tidak mau disentuh.'; }
+export function liquidityTitle(): string { return 'Likuid dan tidak likuid'; }
+export function liquidityCaption(): string { return 'Sesuai centangmu di tiap akun'; }
+export function liquidLabel(): string { return 'Likuid'; }
+export function notLiquidLabel(): string { return 'Tidak likuid'; }
+export function liquidityA11y(values: string): string { return `Uang likuid dan tidak likuid: ${values}`; }
+export function liquidityHint(): string { return 'Tandai akun sebagai tidak likuid lewat Ubah akun.'; }
+export function analysisLiquidityTitle(): string { return 'Uang likuid 6 bulan'; }
+export function analysisLiquidityCaption(): string { return 'Porsi uangmu yang likuid, di akhir tiap bulan'; }
+export function analysisLiquidityA11y(list: string): string { return `Porsi likuid per bulan: ${list}`; }
+export function analysisLiquidityColShare(): string { return 'Porsi'; }
+export function analysisLiquidityNone(): string { return 'belum ada uang'; }
 export function analysisTrendLegendScore(): string { return 'Skor'; }
 export function analysisTrendLegendEstimate(): string { return 'Perkiraan'; }
 export function analysisTrendEstimate(month: string): string { return `${month} · perkiraan`; }

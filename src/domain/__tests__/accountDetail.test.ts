@@ -110,7 +110,7 @@ describe('getAccountEditData', () => {
 describe('saving accounts', () => {
   test('a new account is stored as typed (trimmed name) and starts at its opening balance', async () => {
     const db = (await openMigratedTestDb());
-    const result = await saveNewAccount(db, { name: '  BCA Tabungan ', type: 'bank', openingBalance: 1200000, openingDate: '2026-01-01', icon: 'bca' }, NOW);
+    const result = await saveNewAccount(db, { name: '  BCA Tabungan ', type: 'bank', openingBalance: 1200000, openingDate: '2026-01-01', icon: 'bca', isLiquid: true }, NOW);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(await getAccountDetail(db, result.value.id, '2026-10-28')).toMatchObject({ name: 'BCA Tabungan', type: 'bank', icon: 'bca', openingBalance: 1200000, balance: 1200000 });
@@ -118,15 +118,15 @@ describe('saving accounts', () => {
 
   test('a duplicate name (any case) comes back as a message', async () => {
     const db = (await openMigratedTestDb());
-    await saveNewAccount(db, { name: 'GoPay', type: 'ewallet', openingBalance: 0, openingDate: '2026-01-01', icon: null }, NOW);
-    const again = await saveNewAccount(db, { name: 'gopay', type: 'ewallet', openingBalance: 0, openingDate: '2026-01-01', icon: null }, NOW);
+    await saveNewAccount(db, { name: 'GoPay', type: 'ewallet', openingBalance: 0, openingDate: '2026-01-01', icon: null, isLiquid: true }, NOW);
+    const again = await saveNewAccount(db, { name: 'gopay', type: 'ewallet', openingBalance: 0, openingDate: '2026-01-01', icon: null, isLiquid: true }, NOW);
     expect(again).toEqual({ ok: false, message: 'You already have an account with this name.' });
   });
 
   test('editing recalculates the balance (a view), and the type can change between normal types', async () => {
     const { db, bca } = await fixture();
     const before = (await getAccountDetail(db, bca, '2026-10-28'))!;
-    const result = await saveAccountChanges(db, bca, { name: 'BCA Utama', type: 'savings', openingBalance: 2200000, openingDate: '2026-01-01', icon: 'bca' });
+    const result = await saveAccountChanges(db, bca, { name: 'BCA Utama', type: 'savings', openingBalance: 2200000, openingDate: '2026-01-01', icon: 'bca', isLiquid: true });
     expect(result).toEqual({ ok: true, value: null });
     const after = (await getAccountDetail(db, bca, '2026-10-28'))!;
     expect(after).toMatchObject({ name: 'BCA Utama', type: 'savings', openingBalance: 2200000 });
@@ -135,11 +135,11 @@ describe('saving accounts', () => {
 
   test('the schema guards come back as messages: a date past the oldest record, a balance below zero', async () => {
     const { db, bca } = await fixture();
-    const late = await saveAccountChanges(db, bca, { name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: '2026-07-01', icon: null }, { firstRecordOn: '2026-06-25' });
+    const late = await saveAccountChanges(db, bca, { name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: '2026-07-01', icon: null, isLiquid: true }, { firstRecordOn: '2026-06-25' });
     expect(late).toEqual({ ok: false, message: 'This account has records from 25 Jun 2026. Pick that day or an earlier one.' });
 
     // Opening balance down to zero: 0 + 15.000.000 in - 10.357.500 out is still above zero, so it is allowed.
-    const lower = await saveAccountChanges(db, bca, { name: 'BCA Tabungan', type: 'bank', openingBalance: 0, openingDate: '2026-01-01', icon: null });
+    const lower = await saveAccountChanges(db, bca, { name: 'BCA Tabungan', type: 'bank', openingBalance: 0, openingDate: '2026-01-01', icon: null, isLiquid: true });
     expect(lower.ok).toBe(true);
   });
 });

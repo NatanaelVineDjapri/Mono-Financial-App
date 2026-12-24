@@ -103,6 +103,7 @@ export interface AccountEditData {
   icon: string | null;
   openingBalance: number;
   openingDate: string;
+  isLiquid: boolean;
   movement: number; // money in − money out
   firstRecordOn: string | null;
 }
@@ -117,6 +118,7 @@ export async function getAccountEditData(db: Db, accountId: number): Promise<Acc
     icon: account.icon,
     openingBalance: account.opening_balance,
     openingDate: account.opening_date,
+    isLiquid: account.is_liquid === 1,
     movement: movement.money_in - movement.money_out,
     firstRecordOn: movement.first_record_on,
   };

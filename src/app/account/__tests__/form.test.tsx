@@ -9,7 +9,7 @@ import { MonoColors } from '@/theme/tokens';
 const TODAY = '2026-10-28';
 const METRICS = { insets: { top: 0, left: 0, right: 0, bottom: 0 }, frame: { x: 0, y: 0, width: 400, height: 800 } };
 
-const FRESH: AccountFormValues = { name: '', type: 'bank', openingBalance: 0, openingDate: TODAY, icon: null };
+const FRESH: AccountFormValues = { name: '', type: 'bank', openingBalance: 0, openingDate: TODAY, icon: null, isLiquid: true };
 const CONTEXT: AccountValidationContext = { today: TODAY, otherNames: ['Cash wallet', 'GoPay'] };
 
 function renderForm(props: Partial<AccountFormProps> = {}) {
@@ -162,6 +162,24 @@ describe('validation: nothing at first, then what is wrong', () => {
   });
 });
 
+describe('liquid', () => {
+  test('a new account is liquid; the switch turns it off and what was ticked is submitted', async () => {
+    const { view, onSubmit } = await renderForm();
+    const result = await view;
+    expect(result.getByTestId('account-liquid-switch').props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.changeText(result.getByTestId('account-name'), 'Jago Pocket');
+    await fireEvent.press(result.getByTestId('account-liquid-switch'));
+    expect(result.getByTestId('account-liquid-switch').props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(result.getByRole('button', { name: 'Create account' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Jago Pocket', isLiquid: false }));
+  });
+
+  test('an account that was set to not liquid opens with the switch off', async () => {
+    const result = await (await renderForm({ mode: 'edit', initial: { ...FRESH, name: 'Jago', isLiquid: false } })).view;
+    expect(result.getByTestId('account-liquid-switch').props.accessibilityState).toMatchObject({ checked: false });
+  });
+});
+
 describe('saving', () => {
   test('a valid account is submitted with what was typed', async () => {
     const { view, onSubmit } = await renderForm();
@@ -172,7 +190,7 @@ describe('saving', () => {
     await fireEvent.press(result.getByTestId('bank-country-id'));
     await fireEvent.press(result.getByTestId('account-icon-bca'));
     await fireEvent.press(result.getByRole('button', { name: 'Create account' }));
-    expect(onSubmit).toHaveBeenCalledWith({ name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: TODAY, icon: 'bca' });
+    expect(onSubmit).toHaveBeenCalledWith({ name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: TODAY, icon: 'bca', isLiquid: true });
   });
 
   test('Save is off while it saves, so a second tap cannot save twice', async () => {
@@ -200,7 +218,7 @@ describe('saving', () => {
 });
 
 describe('editing an account', () => {
-  const EXISTING: AccountFormValues = { name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: '2026-01-01', icon: 'bca' };
+  const EXISTING: AccountFormValues = { name: 'BCA Tabungan', type: 'bank', openingBalance: 1200000, openingDate: '2026-01-01', icon: 'bca', isLiquid: true };
   const editing: AccountValidationContext = { today: TODAY, otherNames: ['Cash wallet'], editing: { movement: 5642500, firstRecordOn: '2026-06-25' } };
 
   test('is filled, titled "Edit account", with "Save changes"', async () => {

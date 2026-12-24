@@ -15,8 +15,9 @@ import { CHIP_FILL_POSITIVE } from '@/features/overview/palette';
 import { MonoColors, radius } from '@/theme/tokens';
 import { MonoText } from '@/theme/typography';
 import { forecastScores, type EligibilityCheck, type HealthBand, type SavingsDrop } from '@/domain/health';
+import type { LiquidityMonth } from '@/domain/liquidity';
 import { monthName, monthShortLabel } from '@/core/date';
-import { pct } from '@/core/money';
+import { pct, rp, shown, shownPct } from '@/core/money';
 import * as t from '@/i18n';
 
 import type { ImprovementCard, LinkTarget, PartRow, WatchCard } from './copy';
@@ -243,47 +244,26 @@ function barSizes(chartWidth: number, count: number): { bar: number; gap: number
   return { bar: Math.min(28, slot - gap), gap, slot };
 }
 
-export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilText: string | null }) {
+interface PercentBar {
+  key: string;
+  label: string;
+  value: number; // 0 to 100
+  color: string;
+}
+
+// Bars on a fixed 0 to 100 axis, the Reports trend's chart: dotted rules, the figures on the left, a month under each bar.
+function PercentBars({ data, accessibilityLabel, testID, referenceValue }: { data: PercentBar[]; accessibilityLabel: string; testID: string; referenceValue?: number }) {
   // The React Compiler freezes the data it memoizes, and gifted-charts writes a marker onto its input while cloning it;
   // this component opts out of the compiler (the Reports trend card does the same).
   'use no memo';
   const [chartWidth, setChartWidth] = useState(0);
-  // The estimate needs the months that could be scored; the bars and the table beneath still list every month.
-  const scored = points.map((p, index) => ({ ...p, index })).filter((p): p is TrendPoint & { index: number; score: number } => p.score !== null);
-  // The estimate: the trend of the scored months carried on a couple of months (src/domain/health/forecast.ts).
-  const ahead = forecastScores(scored.map(p => ({ index: p.index, score: p.score }))) ?? [];
-  const lastPeriod = points[points.length - 1]?.period ?? '';
-  const futurePeriods = ahead.map((_, i) => addMonths(lastPeriod, i + 1));
-  const summary = points.map(p => `${monthName(p.period)} ${p.score ?? t.analysisTrendNone()}`).join(', ')
-    + (ahead.length > 0 ? `. ${t.analysisTrendForecastA11y(ahead.map((s, i) => `${monthName(futurePeriods[i])} ${s}`).join(', '))}` : '');
-  const label = (period: string, partial: boolean) => `${monthShortLabel(period).split(' ')[0]}${partial ? '*' : ''}`;
-  const { bar, gap, slot } = barSizes(chartWidth, points.length + ahead.length);
+  const { bar, gap, slot } = barSizes(chartWidth, data.length);
   // The month sits centred under its bar: the label box is a whole slot wide, pulled back by half of what it has over the bar.
   const labelStyle = { ...MonoText.caption, color: MonoColors.textSecond, textAlign: 'center' as const, marginLeft: -(slot - bar) / 2 };
-  const barData = [
-    ...points.map(p => ({ value: p.score ?? 0, label: label(p.period, p.partial), labelWidth: slot, frontColor: MonoColors.accent, labelTextStyle: labelStyle })),
-    ...ahead.map((score, i) => ({ value: score, label: label(futurePeriods[i], false), labelWidth: slot, frontColor: ESTIMATE_BAR, labelTextStyle: labelStyle })),
-  ];
+  const barData = data.map(d => ({ value: d.value, label: d.label, labelWidth: slot, frontColor: d.color, labelTextStyle: labelStyle }));
   return (
-    <View style={styles.trend} testID="analysis-trend">
-      <View style={styles.legend}>
-        <View style={[styles.swatch, { backgroundColor: MonoColors.accent }]} />
-        <Text style={styles.legendText}>{t.analysisTrendLegendScore()}</Text>
-        {ahead.length > 0 && (
-          <>
-            <View style={[styles.swatch, { backgroundColor: ESTIMATE_BAR }]} />
-            <Text style={styles.legendText}>{t.analysisTrendLegendEstimate()}</Text>
-          </>
-        )}
-      </View>
-      <View style={styles.chartBox}>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={t.analysisTrendA11y(summary)}
-        onLayout={event => setChartWidth(Math.round(event.nativeEvent.layout.width))}
-        testID="analysis-trend-bars"
-      >
+    <View style={styles.chartBox}>
+      <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} onLayout={event => setChartWidth(Math.round(event.nativeEvent.layout.width))} testID={testID}>
         <BarChart
           data={barData}
           height={BAR_HEIGHT}
@@ -301,6 +281,7 @@ export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilTe
           noOfSections={SCORE_TICKS.length - 1}
           yAxisLabelTexts={SCORE_TICKS.map(String)}
           maxValue={100}
+          {...(referenceValue === undefined ? {} : { showReferenceLine1: true, referenceLine1Position: referenceValue, referenceLine1Config: { color: MonoColors.text, thickness: 1, dashWidth: 6, dashGap: 5 } })}
           yAxisThickness={0}
           xAxisThickness={0}
           backgroundColor="transparent"
@@ -311,7 +292,37 @@ export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilTe
           {...AXIS_WIDTH}
         />
       </View>
+    </View>
+  );
+}
+
+export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilText: string | null }) {
+  // The estimate needs the months that could be scored; the bars and the table beneath still list every month.
+  const scored = points.map((p, index) => ({ ...p, index })).filter((p): p is TrendPoint & { index: number; score: number } => p.score !== null);
+  // The estimate: the trend of the scored months carried on a couple of months (src/domain/health/forecast.ts).
+  const ahead = forecastScores(scored.map(p => ({ index: p.index, score: p.score }))) ?? [];
+  const lastPeriod = points[points.length - 1]?.period ?? '';
+  const futurePeriods = ahead.map((_, i) => addMonths(lastPeriod, i + 1));
+  const summary = points.map(p => `${monthName(p.period)} ${p.score ?? t.analysisTrendNone()}`).join(', ')
+    + (ahead.length > 0 ? `. ${t.analysisTrendForecastA11y(ahead.map((s, i) => `${monthName(futurePeriods[i])} ${s}`).join(', '))}` : '');
+  const label = (period: string, partial: boolean) => `${monthShortLabel(period).split(' ')[0]}${partial ? '*' : ''}`;
+  const data: PercentBar[] = [
+    ...points.map(p => ({ key: p.period, label: label(p.period, p.partial), value: p.score ?? 0, color: MonoColors.accent })),
+    ...ahead.map((score, i) => ({ key: futurePeriods[i], label: label(futurePeriods[i], false), value: score, color: ESTIMATE_BAR })),
+  ];
+  return (
+    <View style={styles.trend} testID="analysis-trend">
+      <View style={styles.legend}>
+        <View style={[styles.swatch, { backgroundColor: MonoColors.accent }]} />
+        <Text style={styles.legendText}>{t.analysisTrendLegendScore()}</Text>
+        {ahead.length > 0 && (
+          <>
+            <View style={[styles.swatch, { backgroundColor: ESTIMATE_BAR }]} />
+            <Text style={styles.legendText}>{t.analysisTrendLegendEstimate()}</Text>
+          </>
+        )}
       </View>
+      <PercentBars data={data} accessibilityLabel={t.analysisTrendA11y(summary)} testID="analysis-trend-bars" />
       {ahead.length > 0 && <Text style={styles.trendUntil} testID="analysis-trend-forecast-note">{t.analysisTrendForecastNote()}</Text>}
       {untilText && <Text style={styles.trendUntil}>{untilText}</Text>}
       <View style={styles.table} testID="analysis-trend-table">
@@ -327,6 +338,35 @@ export function TrendCard({ points, untilText }: { points: TrendPoint[]; untilTe
             <Text style={[styles.tableMonth, styles.estimateText]}>{t.analysisTrendEstimate(monthName(futurePeriods[i]))}</Text>
             <Text style={[styles.tableScore, styles.estimateText]}>{score}</Text>
             <Text style={styles.tableBand} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// The share of the money that was liquid at the end of each of the months, as bars, with the exact figures beneath.
+export function LiquidityTrendCard({ months, hidden, targetPercent }: { months: LiquidityMonth[]; hidden: boolean; targetPercent: number | null }) {
+  const percent = (m: LiquidityMonth) => (m.total > 0 ? m.liquidBp / 100 : 0);
+  const label = (m: LiquidityMonth) => monthShortLabel(m.period).split(' ')[0];
+  const share = (m: LiquidityMonth) => (m.total > 0 ? shownPct(pct(m.liquidBp), hidden) : t.analysisLiquidityNone());
+  const summary = months.map(m => `${monthName(m.period)} ${m.total > 0 ? shownPct(pct(m.liquidBp), hidden) : t.analysisLiquidityNone()}`).join(', ');
+  return (
+    <View style={styles.trend} testID="analysis-liquidity">
+      <Text style={[styles.trendUntil, styles.liquidCaption]}>{t.analysisLiquidityCaption()}</Text>
+      {targetPercent !== null && <Text style={[styles.trendUntil, styles.liquidCaption]} testID="analysis-liquidity-target">{t.liquidTargetLine(targetPercent)}</Text>}
+      <PercentBars referenceValue={targetPercent ?? undefined} data={months.map(m => ({ key: m.period, label: label(m), value: percent(m), color: MonoColors.accent }))} accessibilityLabel={t.analysisLiquidityA11y(summary)} testID="analysis-liquidity-bars" />
+      <View style={styles.table} testID="analysis-liquidity-table">
+        <View style={styles.tableRow}>
+          <Text style={[styles.tableMonth, styles.tableHead]}>{t.analysisTrendColMonth()}</Text>
+          <Text style={[styles.tableAmount, styles.tableHead]}>{t.liquidLabel()}</Text>
+          <Text style={[styles.tableShare, styles.tableHead]}>{t.analysisLiquidityColShare()}</Text>
+        </View>
+        {months.map(m => (
+          <View key={m.period} style={[styles.tableRow, styles.rowDivider]} testID={`analysis-liquidity-row-${m.period}`}>
+            <Text style={styles.tableMonth}>{monthName(m.period)}</Text>
+            <Text style={styles.tableAmount}>{m.total > 0 ? shown(rp(m.liquid), hidden) : '—'}</Text>
+            <Text style={styles.tableShare}>{share(m)}</Text>
           </View>
         ))}
       </View>
@@ -455,6 +495,10 @@ const styles = StyleSheet.create({
   tableMonth: { ...MonoText.bodyS, color: MonoColors.text, flex: 1 },
   tableScore: { ...MonoText.figureRow, color: MonoColors.text, width: 40, textAlign: 'right' },
   estimateText: { color: MonoColors.textSecond },
+  tableHead: { ...MonoText.caption, color: MonoColors.textMeta },
+  tableAmount: { ...MonoText.bodyS, color: MonoColors.text, width: 110, textAlign: 'right' },
+  tableShare: { ...MonoText.bodyStrong, color: MonoColors.text, width: 64, textAlign: 'right' },
+  liquidCaption: { marginTop: 0, marginBottom: 10 },
   tableBand: { ...MonoText.bodyS, color: MonoColors.textSecond, width: 110, textAlign: 'right' },
 
   notReady: { flexDirection: 'row', alignItems: 'center', gap: 22, backgroundColor: MonoColors.card, borderRadius: radius.lg, padding: 18 },

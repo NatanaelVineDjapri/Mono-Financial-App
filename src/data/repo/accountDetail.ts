@@ -12,11 +12,12 @@ export interface AccountRecordRow {
   opening_balance: number;
   opening_date: string;
   archived: number;
+  is_liquid: number;
 }
 
 export async function getAccountRecord(db: Db, id: number): Promise<AccountRecordRow | null> {
   return db.getFirstAsync<AccountRecordRow>(
-    'select id, name, type, icon, opening_balance, opening_date, archived from accounts where id = $id',
+    'select id, name, type, icon, opening_balance, opening_date, archived, is_liquid from accounts where id = $id',
     { $id: id },
   );
 }

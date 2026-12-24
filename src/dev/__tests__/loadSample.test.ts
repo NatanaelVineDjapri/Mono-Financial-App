@@ -5,7 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { openTestDb } from '../../data/db/openTestDb';
+import { openMigratedTestDb, openTestDb } from '../../data/db/openTestDb';
 import { listAccountBalances, listAccountsForOverview } from '../../domain/balances';
 import { getNetWorth } from '../../domain/net-worth';
 import { addValasFixture, setSampleAccountIcons } from '../loadSample';
@@ -25,7 +25,7 @@ describe('tools/sample_data.sql', () => {
 
 describe('setSampleAccountIcons', () => {
   test('sets each sample account to its real bank icon slug, by name, without touching the numbers', async () => {
-    const db = openTestDb();
+    const db = await openMigratedTestDb(); // the overview also reads the liquid tick, which came with migration 24
     await db.execAsync(SAMPLE_SQL);
 
     await setSampleAccountIcons(db);

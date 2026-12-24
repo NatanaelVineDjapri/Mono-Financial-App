@@ -12,6 +12,7 @@ import { DeferredMount } from '@/components/DeferredMount';
 import { useTabBarClearance } from '@/components/TabBar';
 import { Reveal } from '@/components/Intro';
 import { markAppReady } from '@/core/appReady';
+import { liquiditySplit } from '@/domain/liquidity';
 import { accountShares } from '@/domain/overview';
 import { defaultTransactionFilters } from '@/domain/transactionFilters';
 import { useCardImages } from '@/features/accounts/cardImage';
@@ -31,6 +32,8 @@ import { useNetWorthDaily } from '@/features/overview/useNetWorthDaily';
 import { QuickActionsRow } from '@/features/overview/QuickActionsRow';
 import { useAvatarPose } from '@/features/profile/useAvatarPose';
 import { useNeedsWelcome } from '@/features/welcome/useNeedsWelcome';
+import { LiquidityCard } from '@/features/overview/LiquidityCard';
+import { useLiquidTarget } from '@/features/overview/useLiquidTarget';
 import { WhereYourMoneyCard } from '@/features/overview/NetWorthCards';
 import { OverviewEmpty } from '@/features/overview/OverviewEmpty';
 import { OverviewHeader } from '@/features/overview/OverviewHeader';
@@ -66,6 +69,7 @@ export default function OverviewScreen() {
   const { data: accountsData, isLoading: accountsLoading } = useAccountsOverview();
   const { data: overview } = useOverviewData();
   const { data: netWorthDaily } = useNetWorthDaily(accountsData?.netWorth);
+  const { data: liquidTarget } = useLiquidTarget();
   const { data: recurringData } = useRecurringDue();
   const { data: unreadCount } = useQuery({ queryKey: [...queryKeys.notifications, 'unread'], queryFn: () => countUnread(db), staleTime: 0 });
   // Transactions waiting for a check are on the same page, so the bell counts them too.
@@ -107,6 +111,7 @@ export default function OverviewScreen() {
   const onScan = useCallback(() => router.push('/tx/scan' as never), [router]);
   const onOpenNotifications = useCallback(() => router.push('/notifications' as never), [router]);
   const onOpenAnalysis = useCallback(() => router.push('/analysis' as never), [router]);
+  const onEditLiquidTarget = useCallback(() => router.push('/liquid-target' as never), [router]);
   const onBackup = useCallback(() => router.push('/backup' as never), [router]);
 
   const header = <OverviewHeader initial={avatarInitial(displayName)} avatarPose={avatarPose} nickname={displayName} greeting={greeting} onAvatarPress={onOpenMore} onBellPress={onOpenNotifications} unreadCount={(unreadCount ?? 0) + (reviewCount ?? 0)} streak={streak} onStreakPress={onOpenAchievements} />;
@@ -199,6 +204,7 @@ export default function OverviewScreen() {
         <DeferredMount placeholderHeight={1400}>
           {overview && <CashFlowCard months={overview.cashFlow} />}
           <WhereYourMoneyCard shares={accountShares(accounts)} />
+          <LiquidityCard split={liquiditySplit(accounts)} targetPercent={liquidTarget ?? null} onEditTarget={onEditLiquidTarget} />
           {goals && goals.length > 0 && <GoalCard goal={goals[0]} onOpenAll={onOpenGoals} />}
 
           {overview && <TopCategoriesCard shares={overview.topShares} onOpenReports={onOpenReports} />}
