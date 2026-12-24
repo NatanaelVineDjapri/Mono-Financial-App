@@ -59,18 +59,18 @@ export function ValasFormScreen({ editId }: { editId?: number }) {
 
   const onSubmit = async (values: ValasFormValues): Promise<ValasFormResult> => {
     if (editId != null) {
-      const result = await actions.rename(editId, values.name);
+      const result = await actions.rename(editId, values.name, values.isLiquid);
       if (!result.ok) return result;
       router.back();
       return { ok: true };
     }
-    const result = await actions.create({ name: values.name, pockets: pocketsFromRows(values.rows, MINOR_FACTORS), openingDate: values.openingDate });
+    const result = await actions.create({ name: values.name, pockets: pocketsFromRows(values.rows, MINOR_FACTORS), openingDate: values.openingDate, isLiquid: values.isLiquid });
     if (!result.ok) return result;
     router.replace({ pathname: '/account/[id]', params: { id: String(result.value) } } as never);
     return { ok: true };
   };
 
-  const initial: ValasFormValues = existing ? { name: existing.name, rows: [], openingDate: existing.openingDate } : { name: 'Valas', rows: [], openingDate: today };
+  const initial: ValasFormValues = existing ? { name: existing.name, rows: [], openingDate: existing.openingDate, isLiquid: existing.isLiquid } : { name: 'Valas', rows: [], openingDate: today, isLiquid: true };
 
   return (
     <ValasForm

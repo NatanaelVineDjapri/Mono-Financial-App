@@ -24,6 +24,7 @@ export interface ValasDetail {
   id: number;
   name: string;
   openingDate: string;
+  isLiquid: boolean;
   pockets: ValasPocket[]; // not archived, in currency order
   totalIdr: number; // sum of the pockets that have a rate
   missingRates: number; // pockets with money and no rate
@@ -69,6 +70,7 @@ export async function getValasDetail(db: Db, accountId: number, todayIso: string
     id: account.id,
     name: account.name,
     openingDate: account.opening_date,
+    isLiquid: account.is_liquid === 1,
     pockets,
     totalIdr: total?.balance ?? 0,
     missingRates: total?.missing_rates ?? 0,

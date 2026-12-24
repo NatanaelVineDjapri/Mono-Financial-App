@@ -33,11 +33,12 @@ export function saveNewValasAccount(db: Db, input: CreateForexAccountInput, now:
   return run(() => createForexAccount(db, input, now));
 }
 
-export function saveValasName(db: Db, accountId: number, name: string): Promise<ValasSaveResult<null>> {
+// The name and, when given, the person's tick "Liquid" (left as it is when `isLiquid` is left out).
+export function saveValasName(db: Db, accountId: number, name: string, isLiquid?: boolean): Promise<ValasSaveResult<null>> {
   const trimmed = name.trim();
   if (trimmed.length < 1 || trimmed.length > 40) return Promise.resolve({ ok: false, message: valasForexError('name_invalid') });
   return run(async () => {
-    await updateAccount(db, accountId, { name: trimmed });
+    await updateAccount(db, accountId, { name: trimmed, ...(isLiquid === undefined ? {} : { isLiquid }) });
     return null;
   });
 }

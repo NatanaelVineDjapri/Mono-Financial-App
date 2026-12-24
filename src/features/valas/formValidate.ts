@@ -10,6 +10,7 @@ export interface ValasFormValues {
   name: string;
   rows: readonly ValasFormRow[]; // create only: the new account's first pockets
   openingDate: string;
+  isLiquid: boolean; // the person's tick: money she can use right away
 }
 
 export interface ValasFormContext {

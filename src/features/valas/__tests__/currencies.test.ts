@@ -46,7 +46,7 @@ describe('the currency list', () => {
 
 describe('validateValasForm', () => {
   const ctx = { today: '2026-10-28', otherNames: ['BCA Tabungan'], minorFactors: MINOR_FACTORS, requirePockets: true };
-  const ok = { name: 'Valas', rows: [{ currency: 'USD', text: '250,00' }], openingDate: '2026-10-01' };
+  const ok = { name: 'Valas', rows: [{ currency: 'USD', text: '250,00' }], openingDate: '2026-10-01', isLiquid: true };
 
   test('a good form has no errors', () => {
     expect(validateValasForm(ok, ctx)).toEqual([]);

@@ -112,8 +112,8 @@ export function useValasActions() {
   );
 
   const rename = useCallback(
-    async (accountId: number, name: string) => {
-      const result = await saveValasName(db, accountId, name);
+    async (accountId: number, name: string, isLiquid?: boolean) => {
+      const result = await saveValasName(db, accountId, name, isLiquid);
       if (result.ok) await invalidateAfterWrite(queryClient);
       return result;
     },

@@ -39,6 +39,7 @@ export interface CreateForexAccountInput {
   pockets: readonly PocketInput[];
   openingDate: string; // 'YYYY-MM-DD'
   icon?: string | null;
+  isLiquid?: boolean; // default true
 }
 
 function checkAmount(minor: number): void {
@@ -80,7 +81,7 @@ export async function createForexAccount(db: Db, input: CreateForexAccountInput,
   await db.withExclusiveTransactionAsync(async txn => {
     id = await createValasAccount(
       txn,
-      { name, openingDate: input.openingDate, icon: input.icon, pockets: input.pockets.map(p => ({ currency: p.currency, openingBalance: p.openingMinor })) },
+      { name, openingDate: input.openingDate, icon: input.icon, isLiquid: input.isLiquid, pockets: input.pockets.map(p => ({ currency: p.currency, openingBalance: p.openingMinor })) },
       now,
     );
   });

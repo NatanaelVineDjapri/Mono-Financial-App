@@ -10,6 +10,8 @@ import { getNetWorth } from '../../../domain/net-worth';
 import { createRecurring } from '../../../domain/recurring';
 import { addExpense, addIncome, addTransfer } from '../../../domain/transactions';
 import { addForexPocket, archiveForexPocket, createForexAccount, ForexError, getForexAccountId } from '../forexAccount';
+import { saveValasName } from '../save';
+import { getValasDetail } from '../valasDetail';
 
 const OPENED = '2026-10-01';
 const NOW = '2026-10-28T09:00:00+07:00';
@@ -95,6 +97,26 @@ describe('createForexAccount', () => {
   test('an opening date in the future is refused', async () => {
     const { db } = await fixture();
     expect(await catchCode(() => createForexAccount(db, { name: 'Valas', openingDate: '2026-10-29', pockets: [{ currency: 'USD', openingMinor: 1 }] }, NOW))).toBe('future_date');
+  });
+});
+
+describe('liquid', () => {
+  test('the Valas account is liquid unless the person says it is not; she can change it later, with its name', async () => {
+    const { db } = await fixture();
+    const valas = await createForexAccount(db, { name: 'Valas', openingDate: OPENED, isLiquid: false, pockets: [{ currency: 'USD', openingMinor: 25000 }] }, NOW);
+    expect((await getValasDetail(db, valas, '2026-10-28'))!.isLiquid).toBe(false);
+    expect(await saveValasName(db, valas, 'Valas saya', true)).toEqual({ ok: true, value: null });
+    expect(await getValasDetail(db, valas, '2026-10-28')).toMatchObject({ name: 'Valas saya', isLiquid: true });
+    // without a tick given, the rename leaves it alone
+    await saveValasName(db, valas, 'Valas', false);
+    await saveValasName(db, valas, 'Valas dua');
+    expect(await getValasDetail(db, valas, '2026-10-28')).toMatchObject({ name: 'Valas dua', isLiquid: false });
+  });
+
+  test('left out, a new Valas account is liquid', async () => {
+    const { db } = await fixture();
+    const valas = await createForexAccount(db, { name: 'Valas', openingDate: OPENED, pockets: [{ currency: 'USD', openingMinor: 25000 }] }, NOW);
+    expect((await getValasDetail(db, valas, '2026-10-28'))!.isLiquid).toBe(true);
   });
 });
 

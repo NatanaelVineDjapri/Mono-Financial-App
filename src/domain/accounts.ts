@@ -118,6 +118,7 @@ export interface CreateValasAccountInput {
   name: string;
   openingDate: string;
   icon?: string | null;
+  isLiquid?: boolean;
   pockets: { currency: string; openingBalance: number }[];
 }
 
@@ -127,7 +128,7 @@ export async function createValasAccount(db: Db, input: CreateValasAccountInput,
   try {
     const accountId = await repo.createAccount(
       db,
-      { name: input.name, type: 'forex', openingBalance: 0, openingDate: input.openingDate, icon: input.icon },
+      { name: input.name, type: 'forex', openingBalance: 0, openingDate: input.openingDate, icon: input.icon, isLiquid: input.isLiquid },
       now,
     );
     for (const pocket of input.pockets) {

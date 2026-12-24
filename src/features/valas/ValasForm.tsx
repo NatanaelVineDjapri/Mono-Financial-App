@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
+import { MonoSwitch } from '@/components/MonoSwitch';
 import { Amount } from '@/components/Amount';
 import { CurrencyFlag } from '@/components/CurrencyFlag';
 import { formatShortDate } from '@/core/date';
@@ -25,6 +26,8 @@ import {
   cancelLabel,
   closeLabel,
   currencyName,
+  accountLiquidHint,
+  accountLiquidLabel,
   fieldsNeedAttention,
   valasAddCurrency,
   valasArchiveHelp,
@@ -84,6 +87,7 @@ export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAd
   const [name, setName] = useState(initial.name);
   const [rows, setRows] = useState<readonly ValasFormRow[]>(initial.rows);
   const [openingDate, setOpeningDate] = useState(initial.openingDate);
+  const [isLiquid, setIsLiquid] = useState(initial.isLiquid);
   const [submitted, setSubmitted] = useState(false);
   const [touchedName, setTouchedName] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -103,7 +107,7 @@ export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAd
     return () => subscription.remove();
   }, [dateOpen, sheetOpen]);
 
-  const values = useMemo<ValasFormValues>(() => ({ name, rows, openingDate }), [name, rows, openingDate]);
+  const values = useMemo<ValasFormValues>(() => ({ name, rows, openingDate, isLiquid }), [name, rows, openingDate, isLiquid]);
   const errors = useMemo(() => validateValasForm(values, { today, otherNames, minorFactors: MINOR_FACTORS, requirePockets: mode === 'add' }), [values, today, otherNames, mode]);
 
   const nameError = errors.find(e => e.field === 'name');
@@ -190,6 +194,15 @@ export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAd
             testID="valas-name"
           />
           {showName && nameError && <ErrorLine error={{ text: valasFieldError(nameError.code) }} testID="valas-name-error" />}
+        </View>
+
+        {/* the person's own tick: counts as money to use right away (the Overview's liquid ring, the Analysis history) */}
+        <View style={styles.liquidRow} testID="valas-liquid-row">
+          <View style={styles.liquidText}>
+            <Text style={styles.liquidTitle}>{accountLiquidLabel()}</Text>
+            <Text style={styles.liquidHint}>{accountLiquidHint()}</Text>
+          </View>
+          <MonoSwitch value={isLiquid} onValueChange={value => { setIsLiquid(value); clear(); }} label={accountLiquidLabel()} testID="valas-liquid-switch" />
         </View>
 
         {mode === 'add' ? (
@@ -336,6 +349,10 @@ export function ValasForm({ mode, initial, today, otherNames, pockets = [], onAd
 }
 
 const styles = StyleSheet.create({
+  liquidRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: FIELD_BORDER, backgroundColor: FIELD_FILL, borderRadius: 14 },
+  liquidText: { flex: 1, gap: 2 },
+  liquidTitle: { ...MonoText.bodyStrong, color: MonoColors.text },
+  liquidHint: { ...MonoText.caption, color: MonoColors.textMeta },
   screen: { flex: 1, backgroundColor: MonoColors.bg },
   header: { paddingHorizontal: 12 },
   headerRow: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },

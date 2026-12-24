@@ -155,6 +155,7 @@ describe('the exchange form (Tx-Exchange)', () => {
 // ---------------------------------------------------------------- detail
 
 const DETAIL: ValasDetail = {
+  isLiquid: true,
   id: 4,
   name: 'Valas',
   openingDate: '2026-01-01',
@@ -248,7 +249,7 @@ describe('the Valas detail (Valas-Detail)', () => {
 
 function renderValasForm(props: Partial<ValasFormProps> = {}) {
   const onSubmit = jest.fn(async () => ({ ok: true as const }));
-  const view = render(wrap(<ValasForm mode="add" initial={{ name: 'Valas', rows: [], openingDate: TODAY }} today={TODAY} otherNames={['BCA Tabungan']} onCancel={jest.fn()} onSubmit={onSubmit} {...props} />));
+  const view = render(wrap(<ValasForm mode="add" initial={{ name: 'Valas', rows: [], openingDate: TODAY, isLiquid: true }} today={TODAY} otherNames={['BCA Tabungan']} onCancel={jest.fn()} onSubmit={onSubmit} {...props} />));
   return { view, onSubmit };
 }
 
@@ -274,11 +275,11 @@ describe('creating the Valas account (Valas-Edit)', () => {
     await fireEvent.press(result.getByTestId('valas-remove-JPY'));
     expect(result.queryByTestId('valas-amount-JPY')).toBeNull();
     await fireEvent.press(result.getByTestId('valas-save'));
-    expect(onSubmit).toHaveBeenCalledWith({ name: 'Valas', rows: [{ currency: 'USD', text: '250,00' }], openingDate: TODAY });
+    expect(onSubmit).toHaveBeenCalledWith({ name: 'Valas', rows: [{ currency: 'USD', text: '250,00' }], openingDate: TODAY, isLiquid: true });
   });
 
   test('an opening balance that is not a number is marked and not saved', async () => {
-    const { view, onSubmit } = renderValasForm({ initial: { name: 'Valas', rows: [{ currency: 'USD', text: 'abc' }], openingDate: TODAY } });
+    const { view, onSubmit } = renderValasForm({ initial: { name: 'Valas', rows: [{ currency: 'USD', text: 'abc' }], openingDate: TODAY, isLiquid: true } });
     const result = await view;
     await fireEvent.press(result.getByTestId('valas-save'));
     expect(onSubmit).not.toHaveBeenCalled();
@@ -286,7 +287,7 @@ describe('creating the Valas account (Valas-Edit)', () => {
   });
 
   test('a name another account already has is refused', async () => {
-    const { view, onSubmit } = renderValasForm({ initial: { name: 'bca tabungan', rows: [{ currency: 'USD', text: '' }], openingDate: TODAY } });
+    const { view, onSubmit } = renderValasForm({ initial: { name: 'bca tabungan', rows: [{ currency: 'USD', text: '' }], openingDate: TODAY, isLiquid: true } });
     const result = await view;
     await fireEvent.press(result.getByTestId('valas-save'));
     expect(onSubmit).not.toHaveBeenCalled();
@@ -297,7 +298,7 @@ describe('creating the Valas account (Valas-Edit)', () => {
     const onArchivePocket = jest.fn(async () => ({ ok: true as const }));
     const { view } = renderValasForm({
       mode: 'edit',
-      initial: { name: 'Valas', rows: [], openingDate: TODAY },
+      initial: { name: 'Valas', rows: [], openingDate: TODAY, isLiquid: true },
       pockets: [
         { currency: 'USD', balance: 25000, minorFactor: 100 },
         { currency: 'SGD', balance: 0, minorFactor: 100 },
@@ -308,6 +309,23 @@ describe('creating the Valas account (Valas-Edit)', () => {
     expect(result.getByTestId('valas-archive-USD').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(result.getByTestId('valas-archive-SGD'));
     expect(onArchivePocket).toHaveBeenCalledWith('SGD');
+  });
+});
+
+describe('the Liquid switch on the Valas form', () => {
+  test('it is on for a new account and what the person leaves it at goes to the save', async () => {
+    const { view, onSubmit } = renderValasForm({ initial: { name: 'Valas', rows: [{ currency: 'USD', text: '250,00' }], openingDate: TODAY, isLiquid: true } });
+    const result = await view;
+    expect(result.getByTestId('valas-liquid-switch').props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(result.getByTestId('valas-liquid-switch'));
+    expect(result.getByTestId('valas-liquid-switch').props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(result.getByTestId('valas-save'));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ isLiquid: false }));
+  });
+
+  test('an account that was set to not liquid opens with the switch off', async () => {
+    const result = await renderValasForm({ mode: 'edit', initial: { name: 'Valas', rows: [], openingDate: TODAY, isLiquid: false } }).view;
+    expect(result.getByTestId('valas-liquid-switch').props.accessibilityState).toMatchObject({ checked: false });
   });
 });
 
