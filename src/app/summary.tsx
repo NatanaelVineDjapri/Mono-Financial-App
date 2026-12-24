@@ -27,6 +27,7 @@ import { TwoLineChart } from '@/features/summary/TwoLineChart';
 import { useSummary, useSummaryHistory } from '@/features/summary/useSummary';
 import {
   summaryAllAccounts,
+  summaryLiquidOnly,
   summaryBack,
   summaryCorrection,
   summaryEmpty,
@@ -140,8 +141,11 @@ function MonthRow({ row }: { row: HistoryRow }) {
 function HistoryTab({ hidden }: { hidden: boolean }) {
   const [months, setMonths] = useState<HistoryMonths>(6);
   const [accountId, setAccountId] = useState<number | null>(null);
+  const [liquidOnly, setLiquidOnly] = useState(false);
   const accounts = useAccountsOverview().data?.accounts ?? [];
-  const { data } = useSummaryHistory(months, accountId);
+  const { data } = useSummaryHistory(months, accountId, liquidOnly);
+  // "Liquid only" means something only when some accounts are liquid and some are not.
+  const mixed = accounts.some(a => a.isLiquid) && accounts.some(a => !a.isLiquid);
   return (
     <View style={styles.block} testID="summary-history">
       <View style={styles.chips}>
@@ -149,8 +153,9 @@ function HistoryTab({ hidden }: { hidden: boolean }) {
       </View>
       {accounts.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.accountChips}>
-          <Chip label={summaryAllAccounts()} selected={accountId === null} onPress={() => setAccountId(null)} testID="summary-account-all" />
-          {accounts.map(a => <Chip key={a.id} label={a.name} selected={accountId === a.id} onPress={() => setAccountId(a.id)} testID={`summary-account-${a.id}`} />)}
+          <Chip label={summaryAllAccounts()} selected={accountId === null && !liquidOnly} onPress={() => { setAccountId(null); setLiquidOnly(false); }} testID="summary-account-all" />
+          {mixed && <Chip label={summaryLiquidOnly()} selected={liquidOnly} onPress={() => { setAccountId(null); setLiquidOnly(true); }} testID="summary-account-liquid" />}
+          {accounts.map(a => <Chip key={a.id} label={a.name} selected={accountId === a.id} onPress={() => { setAccountId(a.id); setLiquidOnly(false); }} testID={`summary-account-${a.id}`} />)}
         </ScrollView>
       )}
       {!data ? (

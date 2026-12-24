@@ -109,14 +109,15 @@ export async function getSummary(db: Db, range: SummaryRange, todayIso: string):
   return { ...totals, range, start, end, running, categories: categoriesOf(rows), spendByDay, isEmpty: rows.length === 0 };
 }
 
-export async function getSummaryHistory(db: Db, months: HistoryMonths, todayIso: string, accountId: number | null): Promise<HistoryRow[]> {
+// `liquidOnly`: only what went through the accounts the person ticked as liquid.
+export async function getSummaryHistory(db: Db, months: HistoryMonths, todayIso: string, accountId: number | null, liquidOnly = false): Promise<HistoryRow[]> {
   const today = todayIso.slice(0, 10);
   const startDay = await getMonthStartDay(db);
   const current = periodOfDate(today, startDay);
   const periods = [current];
   while (periods.length < months) periods.unshift(previousPeriod(periods[0], startDay));
 
-  const rows = await listPeriodCategoryRows(db, periods[0], current, accountId);
+  const rows = await listPeriodCategoryRows(db, periods[0], current, accountId, liquidOnly);
   return periods.map(period => {
     const totals = zero();
     for (const row of rows) if (row.period === period) addTo(totals, row.kind, row.category_name, row.amount_idr);

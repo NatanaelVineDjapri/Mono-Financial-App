@@ -66,6 +66,21 @@ describe('getSummaryHistory', () => {
   });
 });
 
+describe('getSummaryHistory, liquid only', () => {
+  test('only the records of the accounts ticked as liquid; with every account liquid it is the same as all', async () => {
+    const db = await sampleDb();
+    const all = (await getSummaryHistory(db, 3, TODAY, null))[2];
+    expect((await getSummaryHistory(db, 3, TODAY, null, true))[2]).toMatchObject({ income: all.income, expense: all.expense });
+    // one account that is not liquid leaves its records out: what is left is the other accounts' total
+    const [first] = await db.getAllAsync<{ id: number }>('select id from accounts order by id');
+    const mine = (await getSummaryHistory(db, 3, TODAY, first.id))[2];
+    await db.runAsync('update accounts set is_liquid = 0 where id = ?', [first.id]);
+    const liquid = (await getSummaryHistory(db, 3, TODAY, null, true))[2];
+    expect(liquid.income).toBe(all.income - mine.income);
+    expect(liquid.expense).toBe(all.expense - mine.expense);
+  });
+});
+
 describe('the spending calendar', () => {
   test('levels are quarters of the biggest day', () => {
     expect([0, 1, 25, 26, 75, 100].map(v => heatLevel(v, 100))).toEqual([0, 1, 1, 2, 3, 4]);

@@ -4448,6 +4448,7 @@ export function liquidTargetLine(percent: number): string { return `Target: mini
 export function liquidTargetMet(): string { return 'Sesuai target'; }
 export function liquidTargetBelow(points: string): string { return `${points} poin di bawah target`; }
 export function liquidTargetBelowPlain(): string { return 'Di bawah target'; }
+export function summaryLiquidOnly(): string { return 'Hanya likuid'; }
 export function accountLiquidLabel(): string { return 'Likuid'; }
 export function accountLiquidHint(): string { return 'Uang yang bisa langsung dipakai. Matikan untuk tabungan yang tidak mau disentuh.'; }
 export function liquidityTitle(): string { return 'Likuid dan tidak likuid'; }

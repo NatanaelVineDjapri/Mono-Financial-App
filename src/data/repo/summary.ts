@@ -35,14 +35,16 @@ export interface PeriodCategoryRow {
 }
 
 // Per period, kind and category, optionally for one account only.
-export async function listPeriodCategoryRows(db: Db, fromPeriod: string, toPeriod: string, accountId: number | null): Promise<PeriodCategoryRow[]> {
+// `liquidOnly`: only the records of the accounts the person ticked as liquid (accounts.is_liquid, migration 24).
+export async function listPeriodCategoryRows(db: Db, fromPeriod: string, toPeriod: string, accountId: number | null, liquidOnly = false): Promise<PeriodCategoryRow[]> {
   return db.getAllAsync<PeriodCategoryRow>(
     `select t.period, t.kind, c.name as category_name, sum(t.amount_idr) as amount_idr
      from v_tx t
      join categories c on c.id = t.category_id
      where t.kind in ('income','expense') and t.period between $from and $to
        and ($account is null or t.account_id = $account)
+       and ($liquid = 0 or t.account_id in (select id from accounts where is_liquid = 1))
      group by t.period, t.kind, c.name`,
-    { $from: fromPeriod, $to: toPeriod, $account: accountId },
+    { $from: fromPeriod, $to: toPeriod, $account: accountId, $liquid: liquidOnly ? 1 : 0 },
   );
 }

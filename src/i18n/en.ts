@@ -4451,6 +4451,7 @@ export function liquidTargetLine(percent: number): string { return `Target: at l
 export function liquidTargetMet(): string { return 'On target'; }
 export function liquidTargetBelow(points: string): string { return `${points} points below the target`; }
 export function liquidTargetBelowPlain(): string { return 'Below the target'; }
+export function summaryLiquidOnly(): string { return 'Liquid only'; }
 export function accountLiquidLabel(): string { return 'Liquid'; }
 export function accountLiquidHint(): string { return 'Money you can use right away. Switch it off for savings you do not touch.'; }
 export function liquidityTitle(): string { return 'Liquid and not liquid'; }

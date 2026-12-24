@@ -1229,6 +1229,7 @@ export const liquidTargetLine = pick(en.liquidTargetLine, id.liquidTargetLine);
 export const liquidTargetMet = pick(en.liquidTargetMet, id.liquidTargetMet);
 export const liquidTargetBelow = pick(en.liquidTargetBelow, id.liquidTargetBelow);
 export const liquidTargetBelowPlain = pick(en.liquidTargetBelowPlain, id.liquidTargetBelowPlain);
+export const summaryLiquidOnly = pick(en.summaryLiquidOnly, id.summaryLiquidOnly);
 export const accountLiquidLabel = pick(en.accountLiquidLabel, id.accountLiquidLabel);
 export const accountLiquidHint = pick(en.accountLiquidHint, id.accountLiquidHint);
 export const liquidityTitle = pick(en.liquidityTitle, id.liquidityTitle);

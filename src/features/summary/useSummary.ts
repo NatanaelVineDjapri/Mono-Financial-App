@@ -15,11 +15,11 @@ export function useSummary(range: SummaryRange) {
   });
 }
 
-export function useSummaryHistory(months: HistoryMonths, accountId: number | null) {
+export function useSummaryHistory(months: HistoryMonths, accountId: number | null, liquidOnly = false) {
   const db = useDb();
   return useQuery({
-    queryKey: [...queryKeys.reports, 'summary-history', months, accountId ?? 'all'],
-    queryFn: () => getSummaryHistory(db, months, today(), accountId),
+    queryKey: [...queryKeys.reports, 'summary-history', months, accountId ?? (liquidOnly ? 'liquid' : 'all')],
+    queryFn: () => getSummaryHistory(db, months, today(), accountId, liquidOnly),
     placeholderData: keepPreviousData,
   });
 }
